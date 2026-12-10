@@ -11,6 +11,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.121.0",
+    date: "2026-12-11",
+    title: "Bulan tagihan paket lintas bulan kini Anda pilih, durasi sesi dibatasi 8 jam, dan tiga lubang bukti audit ditutup",
+    items: [
+      "**Tagihan paket yang melintasi dua bulan: Anda yang memilih bulannya.** Saat satu paket pertemuan mencakup dua bulan (mis. Januari–Februari), baris antrean paket menampilkan pilihan **Bulan tagihan** berisi bulan-bulan yang benar-benar dicakup sesi itu. Pilihan tersimpan dan tampil kembali sebagai \"Bulan tagihan\" saat tagihan dibuka. Nominal, tarif, dan total tidak berubah. Bila bulan yang dipilih sudah punya tagihan lain untuk murid yang sama, tagihan baru **ditolak** dengan pesan — bukan menimpa. Paket yang seluruhnya satu bulan tetap berjalan seperti dulu, tanpa pilihan tambahan.",
+      "**Durasi sesi dibatasi maksimal 8 jam.** Salah ketik seperti 24 jam kini ditolak dengan pesan \"Durasi sesi maksimal 8 jam\" di jalur buat, ubah, jadwalkan ulang, dan seri. Batas 8 jam adalah keputusan pemilik (2026-12-11) dan tidak akan dinaikkan tanpa keputusan baru.",
+      "**Bukti data besar akhirnya ada.** Satu tes mengisi basis data dengan 200 murid, 2.000 sesi, 50 laporan, 50 tagihan, dan 100 pengeluaran, lalu mengukur jadwal mendatang, daftar murid, ringkasan keuangan, dan riwayat sesi satu murid. Tidak ada kode produksi yang diubah untuk \"optimasi\" — angka durasinya dicatat apa adanya.",
+      "**Rute uang dibuktikan tidak bisa dilewati.** Penjaga sumber mengunci gerbang PIN layar Uang, status buka-kunci yang hanya hidup di memori, tidak adanya penyimpanan status terbuka di browser, dan masking angka di Detail Murid serta Laporan. Muat ulang tetap mengunci (kontrak B2 tidak berubah).",
+      "**Pemeriksaan:** `npx tsc -b` lulus · suite penuh lulus · `npx eslint .` lulus · `npm run build` lulus · `npm run check:docs` 0 pelanggaran · spec Playwright yang menyentuh antrean paket dijalankan.",
+    ],
+  },
+  {
     version: "v1.120.0",
     date: "2026-12-11",
     title: "Migrasi basis data akhirnya teruji, tanggal laporan memakai WIB, dan hapus murid tidak meninggalkan tautan yatim",

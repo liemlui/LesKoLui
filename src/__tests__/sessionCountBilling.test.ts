@@ -252,6 +252,86 @@ describe("session-count billing", () => {
     });
   });
 
+  it("lets the tutor bill a cross-month package in either covered month without changing the total", async () => {
+    const {
+      createSessionCountInvoice,
+      getPaymentByReport,
+      getReportById,
+      listSessionCountBillingProgress,
+      billingMonthOptions,
+    } = await import("../db/repos");
+    await db.students.add(student("chosen-month", "session_count", 3));
+    await db.sessions.bulkAdd([
+      session("chosen-jan", "chosen-month", "2026-01-28"),
+      session("chosen-feb-1", "chosen-month", "2026-02-04"),
+      session("chosen-feb-2", "chosen-month", "2026-02-11"),
+    ]);
+
+    const progress = (await listSessionCountBillingProgress())
+      .find((row) => row.studentId === "chosen-month");
+    expect(billingMonthOptions(progress!.nextBatchSessions)).toEqual(["2026-01", "2026-02"]);
+
+    // Bulan pilihan tutor berbeda dari bulan sesi terakhir (default 2026-02).
+    const result = await createSessionCountInvoice("chosen-month", { month: "2026-01" });
+    expect(result).toMatchObject({ month: "2026-01", sessionCount: 3, totalCost: 3 * RATE });
+    await expect(getReportById(result.reportId)).resolves.toMatchObject({ month: "2026-01" });
+    await expect(getPaymentByReport(result.reportId)).resolves.toMatchObject({
+      month: "2026-01",
+      totalCost: 3 * RATE,
+    });
+  });
+
+  it("keeps the single-month case option-free and unchanged", async () => {
+    const { createSessionCountInvoice, billingMonthOptions } = await import("../db/repos");
+    await db.students.add(student("single-month", "session_count", 2));
+    await db.sessions.bulkAdd([
+      session("single-1", "single-month", "2026-03-03"),
+      session("single-2", "single-month", "2026-03-10"),
+    ]);
+
+    expect(billingMonthOptions([
+      { date: "2026-03-03" },
+      { date: "2026-03-10" },
+    ])).toEqual(["2026-03"]);
+
+    const result = await createSessionCountInvoice("single-month");
+    expect(result).toMatchObject({ month: "2026-03", totalCost: 2 * RATE });
+  });
+
+  it("refuses a chosen month that collides with another invoice for the same student and month", async () => {
+    const { createManualPayment, createSessionCountInvoice } = await import("../db/repos");
+    await db.students.add(student("month-clash", "session_count", 2));
+    await db.sessions.bulkAdd([
+      session("clash-jan", "month-clash", "2026-01-20"),
+      session("clash-feb", "month-clash", "2026-02-03"),
+    ]);
+    await createManualPayment({
+      studentId: "month-clash",
+      month: "2026-01",
+      totalCost: 90_000,
+      status: "UNPAID",
+    });
+
+    await expect(createSessionCountInvoice("month-clash", { month: "2026-01" }))
+      .rejects.toThrow("Sudah ada tagihan");
+    expect(await db.reports.count()).toBe(0);
+    expect(await db.payments.count()).toBe(1);
+  });
+
+  it("refuses a month that the package sessions do not cover", async () => {
+    const { createSessionCountInvoice } = await import("../db/repos");
+    await db.students.add(student("month-outside", "session_count", 2));
+    await db.sessions.bulkAdd([
+      session("outside-jan", "month-outside", "2026-01-20"),
+      session("outside-feb", "month-outside", "2026-02-03"),
+    ]);
+
+    await expect(createSessionCountInvoice("month-outside", { month: "2026-03" }))
+      .rejects.toThrow("tidak tercakup");
+    expect(await db.reports.count()).toBe(0);
+    expect(await db.payments.count()).toBe(0);
+  });
+
   it("issues successive non-overlapping batches and leaves the remainder visible", async () => {
     const { createSessionCountInvoice, listSessionCountBillingProgress } = await import("../db/repos");
     await db.students.add(student("batches", "session_count", 2));

@@ -9,10 +9,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   listSessionCountBillingProgress, createSessionCountInvoice, cancelSessionCountInvoice,
+  billingMonthOptions,
 } from "../../db/repos";
 import type { SessionCountBillingProgress } from "../../db/repos";
 import type { Payment, Student } from "../../db/types";
-import { formatRupiah } from "../../lib/format";
+import { formatRupiah, monthLabel } from "../../lib/format";
 
 export type ConfirmState = {
   title: string;
@@ -51,6 +52,8 @@ export function useSessionCountBilling({
   const [focusStudentId, setFocusStudentId] = useState<string | null>(() => requestedStudentId || null);
   const [sessionCountInvoiceBusy, setSessionCountInvoiceBusy] = useState<Record<string, boolean>>({});
   const [sessionCountCancelBusy, setSessionCountCancelBusy] = useState<Record<string, boolean>>({});
+  /** Bulan tagihan pilihan tutor per murid; hanya dipakai bila paket lintas bulan. */
+  const [sessionCountMonthChoice, setSessionCountMonthChoice] = useState<Record<string, string>>({});
   const appliedFocusRef = useRef(false);
 
   // Deep-link focus (searchParams studentId) → buka baris antrean paket yang relevan.
@@ -73,15 +76,21 @@ export function useSessionCountBilling({
   const doCreateSessionCountInvoice = async (
     progress: SessionCountBillingProgress,
     finalBatch: boolean,
+    month?: string,
   ) => {
     setSessionCountInvoiceBusy((current) => ({ ...current, [progress.studentId]: true }));
     try {
-      const result = await createSessionCountInvoice(progress.studentId, { finalBatch });
+      const result = await createSessionCountInvoice(progress.studentId, { finalBatch, month });
       
       setFocusStudentId(null);
       setExpandedSessionCountStudent(null);
+      setSessionCountMonthChoice((current) => {
+        const next = { ...current };
+        delete next[progress.studentId];
+        return next;
+      });
       setMessage(
-        `Tagihan ${result.finalBatch ? "penutup" : "paket"} ${result.sessionCount} pertemuan untuk ${progress.studentName} berhasil diterbitkan (${formatRupiah(result.totalCost)}) ✓`
+        `Tagihan ${result.finalBatch ? "penutup" : "paket"} ${result.sessionCount} pertemuan untuk ${progress.studentName} berhasil diterbitkan (${formatRupiah(result.totalCost)}) — ${monthLabel(result.month)} ✓`
         + (result.activatedBillingPolicy
           ? ` Siklus tagihan kini ${result.activatedBillingPolicy === "manual" ? "Manual" : "Bulanan"}.`
           : "")
@@ -108,18 +117,25 @@ export function useSessionCountBilling({
     if (!canIssue || sessionCountInvoiceBusy[progress.studentId]) return;
     const sessionCount = finalBatch ? progress.unbilledCount : progress.targetCount;
     const pendingPolicyLabel = progress.pendingBillingPolicy === "manual" ? "Manual" : "Bulanan";
+    const batchMonths = billingMonthOptions(progress.nextBatchSessions);
+    const defaultMonth = batchMonths[batchMonths.length - 1];
+    const chosenMonth = sessionCountMonthChoice[progress.studentId] ?? defaultMonth;
+    const spansMonths = batchMonths.length > 1;
     setConfirmState({
       title: finalBatch ? "Terbitkan Tagihan Penutup" : "Terbitkan Tagihan Paket",
       message:
         `Terbitkan tagihan ${finalBatch ? "penutup" : "paket"} ${sessionCount} pertemuan untuk ${progress.studentName}?\n\n`
         + `Nominal ${formatRupiah(progress.nextBatchTotal)} akan langsung dibuat sebagai invoice belum lunas.`
+        + (spansMonths && chosenMonth
+          ? `\n\nBulan tagihan: ${monthLabel(chosenMonth)} (pilihan Anda, bukan otomatis).`
+          : "")
         + (progress.pendingBillingPolicy
           ? ` Jika antrean menjadi kosong, siklus tagihan otomatis beralih ke ${pendingPolicyLabel}.`
           : ""),
       confirmLabel: "Terbitkan",
       onConfirm: () => {
         setConfirmState(null);
-        void doCreateSessionCountInvoice(progress, finalBatch);
+        void doCreateSessionCountInvoice(progress, finalBatch, spansMonths ? chosenMonth : undefined);
       },
     });
   };
@@ -194,6 +210,8 @@ export function useSessionCountBilling({
     setFocusStudentId,
     sessionCountInvoiceBusy,
     sessionCountCancelBusy,
+    sessionCountMonthChoice,
+    setSessionCountMonthChoice,
     doCreateSessionCountInvoice,
     handleCreateSessionCountInvoice,
     doCancelSessionCountInvoice,

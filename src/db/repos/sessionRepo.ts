@@ -4,7 +4,7 @@
 import { db } from "../db";
 import type { CaptureDraft, Payment, Session } from "../types";
 import {
-  MIN_DURATION, DURATION_STEP, reportStatus, billingPolicyOf, manualSessionCost,
+  MIN_DURATION, MAX_DURATION, DURATION_STEP, reportStatus, billingPolicyOf, manualSessionCost,
 } from "../types";
 import { timestamp, nowTimeWIB, subtractHoursFromTime, monthRange, timeToMin } from "./helpers";
 import { todayWIB } from "../../lib/format";
@@ -91,6 +91,16 @@ export function sessionCost(rate: number, durationHours: number, perSession: boo
   return perSession ? Math.round(rate) : Math.round(durationHours * rate);
 }
 
+/**
+ * Satu-satunya validasi rentang durasi. Batas atas (S5) menjaga salah ketik
+ * seperti 24 jam tidak pernah tersimpan; pesannya menyebut batasnya.
+ */
+function assertDurationWithinBounds(hours: number): void {
+  if (hours < MIN_DURATION) throw new Error(`Duration must be >= ${MIN_DURATION} hours`);
+  if (hours > MAX_DURATION) throw new Error(`Durasi sesi maksimal ${MAX_DURATION} jam`);
+  if (hours % DURATION_STEP !== 0) throw new Error(`Duration must be multiple of ${DURATION_STEP}`);
+}
+
 async function isPerSessionStudent(studentId: string): Promise<boolean> {
   const student = await db.students.get(studentId);
   return student != null && billingPolicyOf(student) === "session_count";
@@ -102,12 +112,7 @@ export async function createSession(
   const student = await db.students.get(input.studentId);
   if (!student) throw new Error("Student not found");
 
-  if (input.durationHours < MIN_DURATION) {
-    throw new Error(`Duration must be >= ${MIN_DURATION} hours`);
-  }
-  if (input.durationHours % DURATION_STEP !== 0) {
-    throw new Error(`Duration must be multiple of ${DURATION_STEP}`);
-  }
+  assertDurationWithinBounds(input.durationHours);
 
   const id = crypto.randomUUID();
   const now = timestamp();
@@ -198,6 +203,9 @@ export async function markSessionDone(
 ): Promise<void> {
   const session = await db.sessions.get(id);
   if (!session) throw new Error("Session not found");
+  if (data.durationHours !== undefined) {
+    assertDurationWithinBounds(data.durationHours);
+  }
   const duration = data.durationHours ?? session.durationHours;
   const perSession = await isPerSessionStudent(session.studentId);
   const tout = nowTimeWIB();
@@ -262,8 +270,7 @@ export async function listPastScheduledSessions(beforeDate: string): Promise<Ses
 
 export async function updateSession(id: string, patch: Partial<Session>): Promise<void> {
   if (patch.durationHours !== undefined) {
-    if (patch.durationHours < MIN_DURATION) throw new Error(`Duration must be >= ${MIN_DURATION} hours`);
-    if (patch.durationHours % DURATION_STEP !== 0) throw new Error(`Duration must be multiple of ${DURATION_STEP}`);
+    assertDurationWithinBounds(patch.durationHours);
   }
 
   const finalPatch: Partial<Session> = { ...patch, updatedAt: timestamp() };
@@ -667,8 +674,7 @@ export async function rescheduleSession(
   if (!session) throw new Error("Session not found");
   if (session.status !== "SCHEDULED") throw new Error("Only scheduled sessions can be rescheduled");
   if (input.date < todayWIB()) throw new Error("Tanggal pengganti tidak boleh sudah lewat");
-  if (input.durationHours < MIN_DURATION) throw new Error(`Duration must be >= ${MIN_DURATION} hours`);
-  if (input.durationHours % DURATION_STEP !== 0) throw new Error(`Duration must be multiple of ${DURATION_STEP}`);
+  assertDurationWithinBounds(input.durationHours);
 
   const perSession = await isPerSessionStudent(session.studentId);
   const replacementId = crypto.randomUUID();
@@ -805,6 +811,7 @@ export async function scheduleSession(
 ): Promise<string> {
   const student = await db.students.get(input.studentId);
   if (!student) throw new Error("Student not found");
+  assertDurationWithinBounds(input.durationHours);
   const id = crypto.randomUUID();
   const now = timestamp();
   const rateSnapshot = student.hourlyRate;
@@ -835,8 +842,7 @@ export async function scheduleBatch(
     throw new Error("Batch schedule must use the same student");
   }
   for (const item of items) {
-    if (item.durationHours < MIN_DURATION) throw new Error(`Duration must be >= ${MIN_DURATION} hours`);
-    if (item.durationHours % DURATION_STEP !== 0) throw new Error(`Duration must be multiple of ${DURATION_STEP}`);
+    assertDurationWithinBounds(item.durationHours);
   }
   const student = await db.students.get(studentId);
   if (!student) throw new Error("Student not found");
@@ -924,8 +930,7 @@ export async function updateSeriesSessions(
   mode: EditMode
 ): Promise<void> {
   if (patch.durationHours !== undefined) {
-    if (patch.durationHours < MIN_DURATION) throw new Error(`Duration must be >= ${MIN_DURATION} hours`);
-    if (patch.durationHours % DURATION_STEP !== 0) throw new Error(`Duration must be multiple of ${DURATION_STEP}`);
+    assertDurationWithinBounds(patch.durationHours);
   }
   if (!session.seriesId || mode === "this") {
     await updateSession(session.id, patch);

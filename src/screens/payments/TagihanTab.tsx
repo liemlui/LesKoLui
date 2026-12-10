@@ -3,11 +3,11 @@ import { useLiveQuery } from "dexie-react-hooks";
 import {
   createManualPayment, syncReportPayment,
   markPaymentTransferredById, markPaymentUnpaidById, updatePaymentAmountById,
-  listAllBillableSessions, listInvoiceSnapshotPoints,
+  listAllBillableSessions, listInvoiceSnapshotPoints, billingMonthOptions,
 } from "../../db/repos";
 import type { InvoiceCancellation } from "../../db/repos";
 import type { Payment, Student, Settings, Session, MonthlyReport } from "../../db/types";
-import { formatRupiah, todayWIB, periodLabel } from "../../lib/format";
+import { formatRupiah, todayWIB, periodLabel, monthLabel } from "../../lib/format";
 import { MAX_PAYMENT_AMOUNT, isValidCurrencyAmount, parseCurrencyDigits } from "../../lib/money";
 import { invoiceAgeDays, ageBucket, AGE_BUCKET_LABEL, type AgeBucket } from "../../lib/finance";
 import { db } from "../../db/db";
@@ -149,6 +149,7 @@ export default function TagihanTab({
     expandedSessionCountStudent, setExpandedSessionCountStudent,
     focusStudentId, setFocusStudentId,
     sessionCountInvoiceBusy, sessionCountCancelBusy,
+    sessionCountMonthChoice, setSessionCountMonthChoice,
     handleCreateSessionCountInvoice, handleCancelSessionCountInvoice,
   } = sessionCount;
   // ── K-05 · K-07: pencarian & pesan kosong (keputusan pemilik e2 + K-07) ──
@@ -723,7 +724,7 @@ export default function TagihanTab({
                 >?</button>
               </div>
               <p className="mt-0.5 rounded-lg bg-[var(--accent-tint)] px-2 py-1 text-xs font-medium text-[var(--ink-accent)]">
-                Lintas bulan — tidak dipengaruhi pilihan Bulan Keuangan. Sesi tertua ditagih lebih dahulu.
+                Sesi tertua ditagih lebih dahulu. Bila satu paket melintasi dua bulan, Anda memilih bulan tagihannya.
               </p>
             </div>
             <span className="flex-shrink-0 rounded-full bg-[var(--accent-tint)] px-2 py-1 text-xs font-semibold text-[var(--ink-accent)]">
@@ -745,6 +746,7 @@ export default function TagihanTab({
               const pendingPolicyLabel = progress.pendingBillingPolicy === "manual" ? "Manual" : "Bulanan";
               const invalidTarget = progress.targetCount <= 0;
               const currentCount = Math.min(progress.unbilledCount, progress.targetCount);
+              const batchMonths = billingMonthOptions(progress.nextBatchSessions);
               return (
                 <article key={progress.studentId} className={`rounded-xl border p-3 ${focusStudentId === progress.studentId ? "ring-2 ring-[var(--border-accent)] ring-offset-1" : ""} ${ready ? "border-[var(--border-accent)] bg-[var(--accent-tint)]/40" : "border-[var(--border)]"}`}>
                   <button
@@ -814,6 +816,33 @@ export default function TagihanTab({
                           ))}
                         </div>
                       )}
+                    </div>
+                  )}
+
+                  {expanded && batchMonths.length > 1 && (
+                    <div className="mt-2 rounded-lg border border-[var(--border-accent)] bg-[var(--surface-strong)] p-2">
+                      <label
+                        htmlFor={`bulan-tagihan-${progress.studentId}`}
+                        className="text-xs font-bold text-[var(--ink-strong)]"
+                      >
+                        Bulan tagihan
+                      </label>
+                      <select
+                        id={`bulan-tagihan-${progress.studentId}`}
+                        value={sessionCountMonthChoice[progress.studentId] ?? batchMonths[batchMonths.length - 1]}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          setSessionCountMonthChoice((current) => ({ ...current, [progress.studentId]: value }));
+                        }}
+                        className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-2 text-sm font-medium text-[var(--ink-strong)]"
+                      >
+                        {batchMonths.map((month) => (
+                          <option key={month} value={month}>{monthLabel(month)}</option>
+                        ))}
+                      </select>
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
+                        Paket ini melintasi {batchMonths.map((month) => monthLabel(month)).join(" dan ")}. Nominal tidak berubah; hanya bulan yang ditagihkan.
+                      </p>
                     </div>
                   )}
 

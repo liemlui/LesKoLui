@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { DEFAULT_RATE, MIN_DURATION } from "../db/types";
+import { DEFAULT_RATE, MIN_DURATION, MAX_DURATION } from "../db/types";
 import { db } from "../db/db";
 import { defaultInvoiceDueAt } from "../lib/finance";
 import { dateInWIB } from "../lib/format";
@@ -472,6 +472,77 @@ describe("Session CRUD", () => {
         studentId: sid, date: wibDate(), durationHours: 0.5, subjects: [], shortNote: "x", status: "DONE",
       })
     ).rejects.toThrow(`Duration must be >= ${MIN_DURATION}`);
+  });
+
+  it("accepts exactly MAX_DURATION and rejects longer durations with the stated limit", async () => {
+    const {
+      createStudent, createSession, updateSession, rescheduleSession,
+      scheduleBatch, scheduleSession, markSessionDone, updateSeriesSessions,
+    } = await import("../db/repos");
+    const sid = await createStudent({
+      name: "Batas Durasi", level: "IBDP", subjects: [], parentContact: { phone: "088" },
+      hourlyRate: DEFAULT_RATE, active: true, enrolledAt: wibDate(-30),
+    });
+    const pesan = `Durasi sesi maksimal ${MAX_DURATION} jam`;
+
+    // 8 jam tepat: lolos dan biayanya mengikuti durasi.
+    const okId = await createSession({
+      studentId: sid, date: wibDate(), durationHours: MAX_DURATION,
+      subjects: [], shortNote: "", status: "DONE",
+    });
+    const ok = await db.sessions.get(okId);
+    expect(ok!.durationHours).toBe(MAX_DURATION);
+    expect(ok!.cost).toBe(DEFAULT_RATE * MAX_DURATION);
+
+    // 8,5 dan 24 jam: ditolak di jalur buat.
+    for (const durationHours of [8.5, 24]) {
+      await expect(createSession({
+        studentId: sid, date: wibDate(), durationHours,
+        subjects: [], shortNote: "", status: "DONE",
+      })).rejects.toThrow(pesan);
+    }
+
+    const targetId = await createSession({
+      studentId: sid, date: wibDate(), durationHours: 1,
+      subjects: [], shortNote: "", status: "DONE",
+    });
+    // Jalur ubah satu sesi.
+    await expect(updateSession(targetId, { durationHours: 24 })).rejects.toThrow(pesan);
+    // Jalur seri lewat satu sesi.
+    await expect(updateSeriesSessions(
+      { id: targetId, date: wibDate() }, { durationHours: 8.5 }, "this",
+    )).rejects.toThrow(pesan);
+    // Jalur jadwalkan ulang.
+    const scheduledId = await scheduleSession({
+      studentId: sid, date: wibDate(2), time: "10:00", durationHours: 1,
+    });
+    await expect(rescheduleSession(scheduledId, {
+      date: wibDate(2), time: "10:00", durationHours: 12,
+    })).rejects.toThrow(pesan);
+    // Jalur catat sesi terjadwal yang membawa durasi baru.
+    await expect(markSessionDone(scheduledId, {
+      shortNote: "x", durationHours: 9,
+    })).rejects.toThrow(pesan);
+    // Jalur buat satu jadwal.
+    await expect(scheduleSession({
+      studentId: sid, date: wibDate(3), time: "10:00", durationHours: 24,
+    })).rejects.toThrow(pesan);
+
+    // Jalur seri: pembuatan massal dan perubahan massal.
+    const seriesId = crypto.randomUUID();
+    await scheduleBatch([
+      { studentId: sid, date: wibDate(7), time: "10:00", durationHours: 2 },
+    ], seriesId);
+    const seriesSession = (await db.sessions.toArray())
+      .find((item) => item.seriesId === seriesId)!;
+    await expect(updateSeriesSessions(
+      { id: seriesSession.id, seriesId, date: seriesSession.date },
+      { durationHours: 24 },
+      "all",
+    )).rejects.toThrow(pesan);
+    await expect(scheduleBatch([
+      { studentId: sid, date: wibDate(14), time: "10:00", durationHours: 24 },
+    ])).rejects.toThrow(pesan);
   });
 
   it("creates scheduled session and lists upcoming", async () => {

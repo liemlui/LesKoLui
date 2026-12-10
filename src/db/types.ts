@@ -118,6 +118,12 @@ export function levelLabel(student: Pick<Student, "level" | "curriculum" | "grad
 
 export const DEFAULT_RATE = 200_000;   // IDR per hour
 export const MIN_DURATION = 1;         // hours
+/**
+ * Batas atas durasi satu sesi (keputusan pemilik 2026-12-11: 8 jam).
+ * Jangan dinaikkan tanpa keputusan pemilik baru — angka ini menolak salah ketik
+ * durasi, bukan menebak sesi yang sah.
+ */
+export const MAX_DURATION = 8;         // hours
 export const DURATION_STEP = 0.5;      // hours
 export const PHOTO_MAX_PX = 640;       // longest side — cukup untuk tampil di laporan PDF
 

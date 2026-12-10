@@ -7,7 +7,7 @@ import type {
 } from "../types";
 import { billingPolicyOf, reportStatus } from "../types";
 import { timestamp, monthRange, packageCoveredSessionIds } from "./helpers";
-import { dateInWIB, todayWIB } from "../../lib/format";
+import { dateInWIB, monthLabel, todayWIB } from "../../lib/format";
 import { logAudit } from "./auditRepo";
 import { compareSessionsChronologically, isBillableSession } from "./sessionRepo";
 import { isValidCurrencyAmount } from "../../lib/money";
@@ -296,6 +296,21 @@ export interface SessionCountInvoiceResult {
 
 export interface CreateSessionCountInvoiceOptions {
   finalBatch?: boolean;
+  /**
+   * Bulan penagihan pilihan tutor (YYYY-MM). Kosong berarti perilaku lama:
+   * bulan sesi terakhir di batch. Hanya bulan yang benar-benar tercakup sesi
+   * paket yang diterima (keputusan D2).
+   */
+  month?: string;
+}
+
+const MONTH_KEY_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** Bulan kalender (YYYY-MM) yang dicakup sesi-sesi paket, urut lama → baru. */
+export function billingMonthOptions(
+  sessions: readonly Pick<Session, "date">[],
+): string[] {
+  return [...new Set(sessions.map((session) => session.date.slice(0, 7)))].sort();
 }
 
 function validSessionCount(value: number | undefined): value is number {
@@ -386,7 +401,28 @@ async function createSessionCountInvoiceAtomic(
     const selected = finalBatch ? pending : pending.slice(0, targetCount);
     const periodStart = selected[0].date;
     const periodEnd = selected[selected.length - 1].date;
-    const month = periodEnd.slice(0, 7);
+    const defaultMonth = periodEnd.slice(0, 7);
+    // D2: bila paket melintasi dua bulan, tutor yang menentukan bulan tagihan.
+    // Tanpa pilihan eksplisit, perilaku lama (bulan sesi terakhir) dipertahankan.
+    const month = options.month ?? defaultMonth;
+    if (!MONTH_KEY_PATTERN.test(month)) {
+      throw new Error("Bulan tagihan tidak valid");
+    }
+    if (!billingMonthOptions(selected).includes(month)) {
+      throw new Error(`Bulan ${monthLabel(month)} tidak tercakup dalam sesi paket ini`);
+    }
+    if (options.month !== undefined && month !== defaultMonth) {
+      const existingMonthPayment = await db.payments
+        .where("[studentId+month]")
+        .equals([studentId, month])
+        .first();
+      if (existingMonthPayment) {
+        throw new Error(
+          `Sudah ada tagihan ${student.name} untuk ${monthLabel(month)}. `
+          + "Pilih bulan lain atau batalkan tagihan lama lebih dulu.",
+        );
+      }
+    }
     const totalHours = selected.reduce((sum, session) => sum + session.durationHours, 0);
     const totalCost = selected.reduce((sum, session) => sum + session.cost, 0);
     const selectedIds = selected.map((session) => session.id);
@@ -465,7 +501,7 @@ export function createSessionCountInvoice(
   studentId: string,
   options: CreateSessionCountInvoiceOptions = {},
 ): Promise<SessionCountInvoiceResult> {
-  const inflightKey = `${studentId}:${options.finalBatch === true ? "final" : "regular"}`;
+  const inflightKey = `${studentId}:${options.finalBatch === true ? "final" : "regular"}:${options.month ?? ""}`;
   const existing = sessionCountInvoiceInflight.get(inflightKey);
   if (existing) return existing;
 
