@@ -71,9 +71,11 @@ Putaran 2026-12-11 sudah **mengirim v1.121.0** (F7 · S5 · S1 · A3) dan menutu
 
 #### P5 — hasil cek manual pemilik (menunggu isian)
 
-- **Masalah.** Butir `PEKERJAAN.md` §5 hanya boleh ditutup oleh isian pemilik pada
-  `.design-audit/audit/2026-12-10/panduan-cek-manual.html`. Dua putaran berturut-turut tidak
-  menerima isian itu, jadi tidak ada satu butir pun yang dicentang.
+- **Masalah.** Butir `PEKERJAAN.md` §5 hanya boleh ditutup oleh isian pemilik. Panduan yang berlaku
+  sekarang: `.design-audit/audit/2026-12-11/panduan-cek-manual.html` — 8 butir terbuka, dipakai
+  dengan **data asli di HP**, dan tiap butir menunjuk bagian layar yang harus dilihat. Panduan lama
+  2026-12-10 sudah basi (v1.119.0 dan nomor langkahnya tidak cocok). Tiga putaran berturut-turut
+  belum menerima isian itu, jadi tidak ada satu butir pun yang dicentang.
 - **Sasaran.** Bila pesan pertama sesi memuat teks hasil cek manual pemilik, proses sebagai
   **keputusan pemilik yang final**:
   - `LULUS` → **jangan diuji ulang**; centang butirnya dan kutip bukti yang disebut pemilik.
