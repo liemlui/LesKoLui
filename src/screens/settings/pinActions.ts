@@ -28,13 +28,15 @@ export interface PinActionArgs {
   backupDrive: undefined;
   restoreDrive: undefined;
   exportCsv: undefined;
+  /** Bersihkan baris sesi batal lama (keputusan pemilik 2026-12-11). */
+  purgeCancelled: undefined;
 }
 
 export type PinAction = keyof PinActionArgs;
 
 /** Daftar aksi ber-PIN — satu-satunya sumber kebenaran untuk kunci perutean. */
 export const PIN_ACTION_KEYS = [
-  "exportBackup", "restore", "resetAll", "backupDrive", "restoreDrive", "exportCsv",
+  "exportBackup", "restore", "resetAll", "backupDrive", "restoreDrive", "exportCsv", "purgeCancelled",
 ] as const satisfies readonly PinAction[];
 
 /**
@@ -72,6 +74,7 @@ export async function jalankanAksiPin(
   if (state.aksi === "backupDrive") return handlers.backupDrive(undefined);
   if (state.aksi === "restoreDrive") return handlers.restoreDrive(undefined);
   if (state.aksi === "exportCsv") return handlers.exportCsv(undefined);
+  if (state.aksi === "purgeCancelled") return handlers.purgeCancelled(undefined);
   // Dijangkau hanya bila ada aksi baru yang ditambahkan tanpa perutean.
   throw new Error(`Aksi ber-PIN "${(state as { aksi: string }).aksi}" belum punya perutean.`);
 }

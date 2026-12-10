@@ -115,6 +115,19 @@ describe("validateBackupData students", () => {
     expect(result.errors.some((e) => e.message.includes("harus format YYYY-MM-DD"))).toBe(true);
   });
 
+  it("tidak memperingatkan field sah murid sebagai 'Field ekstra' — regresi 2026-12-11", () => {
+    const data = emptyData();
+    data.students = [{
+      id: "s1", name: "Test", level: "MYP", subjects: [],
+      parentContact: { phone: "0800" }, hourlyRate: 100_000, active: true, enrolledAt: "2026-01-01",
+      curriculum: "Cambridge", grade: "Grade 10", school: "SMA Tunas",
+      studentPhone: "0812", billingSessionCount: 8,
+    }];
+    const result = validateBackupData(data, db.verno);
+    expect(result.valid).toBe(true);
+    expect(result.warnings.filter((w) => w.message.includes("Field ekstra"))).toEqual([]);
+  });
+
   it("warns about extra fields on student", () => {
     const data = emptyData();
     data.students = [{

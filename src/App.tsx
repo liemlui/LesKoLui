@@ -200,7 +200,8 @@ function Layout() {
     return () => mo.disconnect();
   }, []);
 
-  const onTaskScreen = useLocation().pathname.startsWith("/capture");
+  const location = useLocation();
+  const onTaskScreen = location.pathname.startsWith("/capture");
 
   return (
     <ErrorBoundary>
@@ -313,7 +314,12 @@ function Layout() {
       <PinResetInvite />
 
       <Suspense fallback={<div className="p-4 space-y-4"><Skeleton variant="card" /><Skeleton variant="text" lines={4} /></div>}>
-        <Outlet />
+        {/* Batas galat per layar (keputusan pemilik 2026-12-11). Sebelum ini hanya ada
+            satu batas untuk seluruh shell: satu layar gagal → seluruh aplikasi mati.
+            `key` memakai pathname supaya berpindah layar otomatis memulihkan tampilan. */}
+        <ErrorBoundary key={location.pathname} fallback={<ScreenErrorFallback />}>
+          <Outlet />
+        </ErrorBoundary>
       </Suspense>
       <BottomNav />
       <PwaPrompts />
@@ -328,6 +334,30 @@ function Layout() {
 function ToastOverlay() {
   const { toasts, dismiss } = useToastCtx();
   return <ToastContainer toasts={toasts} onDismiss={dismiss} />;
+}
+
+/**
+ * Tampilan pengganti bila SATU layar gagal dirender. Navigasi bawah tetap hidup
+ * karena berada di luar batas galat ini; tombol ini hanya jalan pintas pulang.
+ */
+function ScreenErrorFallback() {
+  const navigate = useNavigate();
+  return (
+    <div className="p-6 text-center space-y-3" role="alert">
+      <p className="text-4xl">😵</p>
+      <p className="text-lg font-bold text-[var(--ink-strong)]">Layar ini gagal dimuat</p>
+      <p className="text-sm text-[var(--ink-muted)]">
+        Data Anda tidak berubah. Layar lain tetap bisa dibuka lewat navigasi di bawah.
+      </p>
+      <button
+        type="button"
+        onClick={() => navigate("/")}
+        className="mt-2 px-6 py-2.5 rounded-xl bg-[var(--brand-solid)] text-[var(--on-strong)] font-semibold text-sm transition-colors"
+      >
+        Kembali ke Beranda
+      </button>
+    </div>
+  );
 }
 
 const router = createBrowserRouter([

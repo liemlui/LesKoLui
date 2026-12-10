@@ -141,3 +141,4 @@ di sini hanya penunjuknya.
 12. **Kalau menemukan fakta yang bertentangan dengan dokumen:** perbaiki dokumennya di sesi yang sama. Jangan biarkan dua dokumen saling bertentangan.
 13. **Kalau menemukan pekerjaan yang belum selesai tetapi tidak ada di daftar:** langsung tambahkan ke `PEKERJAAN.md` bagian 4 beserta tanggal dan sumbernya. Jangan menunggu izin.
 14. **Seri `arsitektur/` sudah diarsipkan** dan isinya adalah potret lama. Untuk keadaan hari ini, yang berlaku adalah kode, `package.json`, `src/lib/version.ts`, dan riwayat rilis di [`RIWAYAT-RILIS.md`](RIWAYAT-RILIS.md).
+15. **Satu berkas prompt, satu lokasi** — [`kerja/PROMPT-SESI-BERIKUTNYA.md`](kerja/PROMPT-SESI-BERIKUTNYA.md). Jangan membuat `PROMPT-*.md` baru; ganti isi berkas itu. Sisa eksekusi (skrip, anchor, log, profil) dihapus sebelum tugas ditutup. Arsip yang bukan informasi koding/aplikasi dihapus, bukan ditumpuk. Aturan lengkapnya di [`kerja/ATURAN-AI.md`](kerja/ATURAN-AI.md) §9.

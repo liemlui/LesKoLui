@@ -168,15 +168,17 @@ describe("ManageSessionSheet — panel dari bawah dengan aksi yang terlihat", ()
     expect(markup("terjadwal")).toContain("Aksi lain");
   });
 
-  it("membedakan akibat 'Batalkan sesi' dari 'Hapus' — keputusan pemilik 2026-10-15", () => {
-    // Keluhan pemilik apa adanya: "hapus jadwal dan batalkan sesi juga membuat
-    // binggung". Karena itu tiap aksi wajib menyebut akibatnya sendiri, dan
-    // kalimat `hapus` harus menyebut bedanya secara eksplisit.
+  it("membedakan akibat 'Batalkan sesi' dari 'Hapus' — diperbarui 2026-12-11", () => {
+    // Keputusan pemilik 2026-12-11 mengubah arti "Batalkan sesi": jadwal yang
+    // dibatalkan DIHAPUS dan tidak disimpan sebagai riwayat (dulu ditandai
+    // "Dibatalkan" dan tetap terlihat). Tes ini mengunci kontrak yang baru,
+    // termasuk menolak kalimat lama kembali.
     const batal = aksiSesi({ kontek: "terjadwal", berseri: false });
     const hapus = batal.find((aksi) => aksi.id === "hapus");
     const batalkan = batal.find((aksi) => aksi.id === "batalkan-sesi");
-    expect(batalkan?.keterangan).toContain("tetap terlihat di riwayat murid");
+    expect(batalkan?.keterangan).toContain("dihapus dari jadwal");
     expect(batalkan?.keterangan).toContain("tidak masuk tagihan");
+    expect(batalkan?.keterangan).not.toContain("tetap terlihat di riwayat murid");
     expect(hapus?.label).toBe("Hapus permanen");
     expect(hapus?.keterangan).toContain("Berbeda dari");
     expect(hapus?.keterangan).toContain("tidak bisa dikembalikan");

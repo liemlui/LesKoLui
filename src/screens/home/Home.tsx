@@ -20,6 +20,7 @@ import MonthView from "./MonthView";
 import WeekView from "./WeekView";
 import DayView from "./DayView";
 import AddScheduleModal from "./AddScheduleModal";
+import BulkCancelModal from "./BulkCancelModal";
 import ManageSessionSheet from "./ManageSessionSheet";
 import type { SesiKontek } from "./manageSession";
 import OperationalSnapshot from "./OperationalSnapshot";
@@ -37,6 +38,7 @@ export default function Home() {
   const [selectedDay, setSelectedDay] = useState<string | null>(today);
 
   const [addDate,    setAddDate]    = useState<string | null>(null);
+  const [bulkOpen,   setBulkOpen]   = useState(false);
   // Satu target untuk semua pengelolaan sesi dari Beranda (G3-01 L4): konteksnya
   // yang menentukan aksi mana yang muncul, bukan dua modal berbeda.
   const [manageTarget, setManageTarget] = useState<{ session: Session; kontek: SesiKontek } | null>(null);
@@ -194,6 +196,18 @@ export default function Home() {
         )}
         {...actions} />
 
+      {/* Pembatalan masal (keputusan pemilik 2026-12-11): liburan panjang dengan
+          jadwal berulang tidak perlu dibatalkan satu per satu. */}
+      <div className="mx-4 -mt-1 mb-3">
+        <button
+          type="button"
+          onClick={() => setBulkOpen(true)}
+          className="w-full min-h-[44px] rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] transition-colors"
+        >
+          Batalkan beberapa sesi sekaligus (liburan)
+        </button>
+      </div>
+
       {/* "Perlu keputusan" — pengganti akses uang yang dilepas dari Beranda:
           hanya JUMLAH tagihan, tanpa satu pun nominal (TASK-08 Langkah 3). */}
       {unpaidSummary.count > 0 && (
@@ -279,6 +293,14 @@ export default function Home() {
       {addDate && (
         <AddScheduleModal date={addDate} students={students ?? []}
           onClose={() => setAddDate(null)} onResult={msg} />
+      )}
+      {bulkOpen && (
+        <BulkCancelModal
+          today={today}
+          students={students ?? []}
+          onClose={() => setBulkOpen(false)}
+          onDone={(n) => { setBulkOpen(false); msg(`${n} sesi dibatalkan`); }}
+        />
       )}
       {manageTarget && (
         <ManageSessionSheet

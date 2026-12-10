@@ -28,6 +28,7 @@ export {
   createSession, createSessionWithCloseoutDraft, markSessionDone,
   markSessionDoneWithCloseoutDraft, updateSession, deleteSession,
   cancelSession, markSessionNoShow, rescheduleSession,
+  cancelSessions, listScheduledBetween, purgeCancelledSessions, countCancelledSessions,
   listSessionsByStudent, listSessionsForMonth, listSessionsByStudentMonth,
   listSessionsByStudentRange,
   isBillableSession, compareSessionsChronologically,

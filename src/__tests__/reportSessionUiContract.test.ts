@@ -84,12 +84,13 @@ describe("D16 — 'Batalkan sesi' dan 'Hapus permanen' tidak berbunyi sama", () 
     expect(teksSesi).toContain('label: "Hapus permanen"');
   });
 
-  it("kalimat akibat keduanya menyebut bedanya secara eksplisit", () => {
-    const batalkan = [...teksSesi.matchAll(/keterangan: "([^"]*Dibatalkan[^"]*)"/g)].map((m) => m[1]);
+  it("kalimat akibat keduanya menyebut bedanya secara eksplisit — arti batal diperbarui 2026-12-11", () => {
+    const batalkan = [...teksSesi.matchAll(/keterangan: "([^"]*dihapus dari jadwal[^"]*)"/g)].map((m) => m[1]);
     expect(batalkan.length).toBeGreaterThanOrEqual(2);
     for (const kalimat of batalkan) {
-      expect(kalimat).toContain("tetap terlihat di riwayat murid");
       expect(kalimat).toContain("tidak masuk tagihan");
+      // Kontrak lama (tetap terlihat di riwayat) sengaja DITOLAK sekarang.
+      expect(kalimat).not.toContain("tetap terlihat di riwayat murid");
     }
     const hapus = teksSesi.slice(teksSesi.indexOf('"hapus": {'));
     expect(hapus).toContain("Berbeda dari");

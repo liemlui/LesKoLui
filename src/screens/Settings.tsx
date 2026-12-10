@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { saveSettings } from "../db/repos";
+import { saveSettings, purgeCancelledSessions } from "../db/repos";
 import { useToastCtx } from "../components/ToastProvider";
 import { compressPhoto } from "../lib/foto";
 import { settingsLoadGate } from "../lib/settingsPresentation";
@@ -493,6 +493,11 @@ export default function SettingsPage() {
     backupDrive: () => aksiBackup.doDriveBackup(),
     restoreDrive: () => aksiBackup.doDriveRestore(),
     exportCsv: () => aksiBackup.doExportCsv(),
+    purgeCancelled: async () => {
+      const n = await purgeCancelledSessions();
+      if (n > 0) toastCtx.success(`${n} sesi batal lama dibersihkan ✓`);
+      else toastCtx.info("Tidak ada sesi batal lama yang perlu dibersihkan.");
+    },
   };
 
   const runPinAction = async () => {
@@ -536,6 +541,11 @@ export default function SettingsPage() {
       title: "Hapus Semua Data (Permanen)",
       description: "Tindakan ini PERMANEN dan tidak bisa dibatalkan — semua murid, sesi, tagihan, laporan, dan pengeluaran akan hilang. Masukkan PIN untuk lanjut.",
       confirmLabel: "Hapus Permanen",
+    },
+    purgeCancelled: {
+      title: "Bersihkan Sesi Batal Lama",
+      description: "Baris sesi berstatus “Dibatalkan” dari aturan lama akan dihapus permanen. Sesi yang masih dirujuk laporan atau tagihan tidak ikut dihapus. Masukkan PIN untuk lanjut.",
+      confirmLabel: "Bersihkan",
     },
     backupDrive: {
       title: "Backup ke Google Drive",
@@ -641,7 +651,10 @@ export default function SettingsPage() {
 
       <DangerZoneDivider />
 
-      <DangerZoneSection onRequirePin={() => requireFinancialPin("resetAll")} />
+      <DangerZoneSection
+        onRequirePin={() => requireFinancialPin("resetAll")}
+        onPurgeCancelled={() => requireFinancialPin("purgeCancelled")}
+      />
 
 
       {/* S-08: bersihkan cache melepas service worker — setelah itu app butuh internet. */}

@@ -165,9 +165,18 @@ function validateStudent(
     pushError(errors, "students", `students.${id}.active harus boolean.`, id, "active");
   }
   validateDateString(errors, "students", row, id, "enrolledAt", true);
-  // Extra fields: warn but don't block
+  // Extra fields: warn but don't block.
+  // Daftar ini wajib memuat SEMUA field sah di `Student` (`src/db/types.ts`).
+  // Sebelum 2026-12-11 lima field di bawah tidak terdaftar, sehingga memulihkan
+  // data sehat memunculkan 86 peringatan "Field ekstra" dan menuntut tutor
+  // mengakuinya — alarm palsu pada jalur yang menyangkut data.
+  const studentFields = [
+    "id", "name", "level", "subjects", "parentContact", "hourlyRate", "active",
+    "enrolledAt", "photo", "billingPolicy", "color",
+    "curriculum", "grade", "school", "studentPhone", "billingSessionCount",
+  ];
   for (const key of Object.keys(row)) {
-    if (!["id", "name", "level", "subjects", "parentContact", "hourlyRate", "active", "enrolledAt", "photo", "billingPolicy", "color"].includes(key)) {
+    if (!studentFields.includes(key)) {
       pushWarning(warnings, "students", id, key, `Field ekstra pada students.${id}: ${key}.`);
     }
   }

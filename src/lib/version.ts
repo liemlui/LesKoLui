@@ -11,6 +11,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.119.0",
+    date: "2026-12-11",
+    title: "Batalkan sesi kini menghapus jadwal, ada pembatalan masal, dan dua cacat audit ditutup",
+    items: [
+      "**\"Batalkan sesi\" tidak lagi menumpuk data.** Sesi terjadwal yang dibatalkan langsung dibuang dari database, bukan ditandai \"Dibatalkan\" dan disimpan. Jadwal memang hanya rencana; yang tersisa hanyalah satu catatan kecil di Riwayat Aktivitas. Sesi yang sudah masuk laporan tetap ditolak untuk dibatalkan.",
+      "**Pembatalan masal untuk liburan.** Di Beranda ada tombol **Batalkan beberapa sesi sekaligus**: pilih rentang tanggal, centang sesi yang ingin dibatalkan (semua tercentang secara bawaan), lalu konfirmasi jumlahnya. Cocok untuk jadwal berulang yang harus berhenti beberapa hari.",
+      "**Sisa sesi \"Dibatalkan\" dari aturan lama bisa dibersihkan sekali jalan.** Pengaturan → zona bahaya menampilkan jumlahnya; tombolnya meminta PIN karena menghapus data. Sesi yang masih dirujuk laporan atau tagihan tidak ikut dihapus.",
+      "**Restore tidak lagi menakut-nakuti.** 86 peringatan \"Field ekstra\" pada data sehat hilang karena pemeriksa cadangan kini mengenali kurikulum, kelas, sekolah, telepon murid, dan jumlah pertemuan murid.",
+      "**Satu layar gagal tidak lagi mematikan aplikasi.** Tiap layar punya batas galatnya sendiri dengan pesan \"Layar ini gagal dimuat\" dan tombol kembali ke Beranda; navigasi bawah tetap hidup.",
+      "**Pemeriksaan:** `npx tsc -b` lulus · suite **1645 tes / 116 berkas** lulus · `npx eslint .` 0 error (1 warning lama di `.design-audit`) · `npm run build` lulus · `npm run check:docs` 0 pelanggaran · Playwright: spec yang menyentuh perubahan ini dijalankan.",
+    ],
+  },
+  {
     version: "v1.118.0",
     date: "2026-11-08",
     title: "Jadwal pindah murid mengikuti pilihan nominal dan konfirmasi tetap muncul untuk nama yang sama",

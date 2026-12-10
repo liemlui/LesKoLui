@@ -30,6 +30,7 @@ function handlersSpy() {
     backupDrive: buat("backupDrive"),
     restoreDrive: buat("restoreDrive"),
     exportCsv: buat("exportCsv"),
+    purgeCancelled: buat("purgeCancelled"),
   };
   return { handlers, dipanggil };
 }
@@ -62,10 +63,10 @@ describe("perutean aksi ber-PIN — setiap aksi benar-benar memanggil pengubahny
     }
   });
 
-  it("daftar aksi ber-PIN memuat keenam aksi yang benar-benar dipakai layar", () => {
+  it("daftar aksi ber-PIN memuat ketujuh aksi yang benar-benar dipakai layar", () => {
     // Kalau suatu saat ada aksi baru tanpa perutean, tes ini yang menuntutnya.
     expect([...PIN_ACTION_KEYS].sort()).toEqual(
-      ["backupDrive", "exportBackup", "exportCsv", "resetAll", "restore", "restoreDrive"],
+      ["backupDrive", "exportBackup", "exportCsv", "purgeCancelled", "resetAll", "restore", "restoreDrive"],
     );
   });
 

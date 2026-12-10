@@ -63,7 +63,7 @@ Tidak ada kewajiban menjalankan `eslint` di setiap putaran. Jalankan sekali sebe
 
 **Aturan yang berlaku sekarang:**
 
-1. **Jangan menghapus berkas dokumen.** Pindahkan ke `docs/arsip/`, dan tambahkan satu baris di peta pemindahan di `docs/arsip/README.md` yang menyebut berkas asal, berkas tujuan, tanggal, dan alasan.
+1. **Jangan menghapus berkas dokumen.** Pindahkan ke `docs/arsip/`, dan tambahkan satu baris di peta pemindahan di `docs/arsip/README.md` yang menyebut berkas asal, berkas tujuan, tanggal, dan alasan. **Pengecualian:** arsip yang bukan informasi koding/aplikasi boleh dihapus — lihat §9 butir 4.
 2. **Jangan meringkas isi yang masih dikerjakan.** Kalau dua dokumen digabung, setiap butir pekerjaan yang belum selesai wajib muncul di berkas tujuan. Isi yang sudah selesai boleh diringkas, tetapi wajib tetap punya jejak di bagian riwayat.
 3. **Menutup butir tidak sama dengan menghapus barisnya.** Setiap butir yang ditutup meninggalkan satu baris riwayat berisi tanggal dan alasan.
 4. **Kalau ragu apakah sesuatu masih dikerjakan, anggap masih dikerjakan.** Salah karena terlalu banyak pekerjaan di daftar jauh lebih murah daripada salah karena pekerjaan hilang dari daftar.
@@ -198,6 +198,17 @@ Pertanyaan baru ke pemilik hanya sah untuk tiga hal: mengubah uang, mengubah per
 |---|---|---|
 | D20 | **Saat jadwal dipindah ke murid lain, tutor memilih nominal sesi: "Pakai tarif murid baru" (bawaan) atau "Pertahankan nominal manual".** Pemilik melaporkan sesi sudah pindah tetapi nominalnya masih memakai angka murid lama. | Pilihan **hanya muncul saat `studentId` benar-benar berubah** dan hanya menyentuh nominal bila tutor menyimpan. `costOverride` positif dipertahankan hanya lewat pilihan eksplisit "Pertahankan nominal manual"; pilihan tarif baru mengirim `costOverride: null` agar mesin menghitung ulang dari tarif pemilik baru. `null`, `undefined`, dan `0` **selalu berarti otomatis** — bukan nominal manual. Tidak ada perhitungan ulang massal atas data historis; invoice final/lunas tetap memakai mekanisme koreksi yang sudah ada. |
 
+### 4.10 Keputusan pemilik 2026-12-11 (arti pembatalan, hapus murid, dan dua perbaikan audit)
+
+> Bagian **baru di akhir §4**, bukan sisipan — nomor §4.1–§4.9 dan §5–§9 tidak bergeser.
+
+| Nomor | Keputusan | Akibat yang mengikat |
+|---|---|---|
+| D21 | **"Batalkan sesi" tidak dicatat.** Pemilik: *"Sesi yang dibatalkan tidak perlu terlihat sih, sebab jadwal itu hanya plan… buat supaya justru tidak usah dicatat sehingga tidak menumpuk data di database."* | Sesi terjadwal yang dibatalkan **dihapus barisnya**, bukan ditandai `CANCELLED`. Jejak audit `session.cancel` tetap ditulis (satu baris kecil, bukan sesi). Sesi yang sudah masuk laporan **ditolak** untuk dibatalkan. Ini **mencabut** bagian D16 yang berbunyi "batal = tetap terlihat di riwayat"; D16 yang tetap berlaku hanya pembedaannya dari "Hapus permanen". |
+| D22 | **Pembatalan masal** untuk liburan. Pemilik: *"malah mau ada fitur membatalkan masal atau lebih dari satu sesi sebab misal saya desember ini liburan… harus batalkan sesi satu satu setiap hari jadi melelahkan."* | Dua jalur sekaligus: **rentang tanggal** (semua sesi terjadwal di rentang) dan **pilih manual** per kotak centang. Satu aksi menghapus semuanya lewat `cancelSessions`, dengan konfirmasi jumlah sebelum menyimpan. |
+| D23 | **Hapus murid tetap dua aksi terpisah.** Pemilik memilih "tetap ada hapus permanen, dengan PIN seperti sekarang". | "Nonaktifkan" memindahkan murid ke historis tanpa menghapus riwayat; "Hapus permanen" tetap menghapus sesi/laporan/tagihan setelah PIN, dan dialognya sudah mendaftar jumlah yang ikut terhapus. Tidak ada perubahan perilaku pada jalur ini. |
+| D24 | **Dua temuan audit diperbaiki:** 86 peringatan "Field ekstra" palsu saat restore, dan batas galat per layar. Pemilik: *"Ya perbaiki"* dan *"Ya setuju"*. | `backupValidation` mengenali `curriculum`, `grade`, `school`, `studentPhone`, `billingSessionCount`. `App.tsx` memasang batas galat **per layar** berkey pathname, sehingga satu layar gagal tidak mematikan navigasi; batas global tetap ada sebagai jaring terakhir. |
+
 ---
 
 ## 5. Fakta kode yang mengikat
@@ -274,3 +285,21 @@ Satu laporan di akhir tugas, bukan per langkah. Isinya cukup empat hal:
 4. Kalau ada keputusan yang diambil sendiri, satu baris alasannya.
 
 Tidak perlu mengulang isi dokumen. Tidak perlu menyalin angka yang sudah ada di keluaran perintah.
+
+---
+
+## 9. Berkas prompt dan sisa eksekusi (keputusan pemilik 2026-12-11)
+
+> **Bagian baru di akhir berkas**, bukan sisipan — nomor §1–§8 yang sudah dirujuk dokumen lain tidak bergeser (jebakan §7).
+
+Keputusan pemilik: *"Setiap diminta prompt selalu buat file baru... hapus semua dan terapkan aturan bahwa jika buat prompt maka harus buat di file dan lokasi sama. Semua file bekas AI melakukan eksekusi yang belum dihapus, hapus. Tidak perlu di arsip, bahkan di folder arsip yang bukan file penting coding atau info app, hapuskan."*
+
+| Nomor | Aturan | Akibat yang mengikat |
+|---|---|---|
+| P1 | **Satu berkas prompt, satu lokasi.** | Semua prompt ditulis di `docs/kerja/PROMPT-SESI-BERIKUTNYA.md`. Isinya **diganti atau ditambah di berkas itu**. Dilarang membuat berkas `PROMPT-*.md` baru di mana pun, termasuk `docs/arsip/`. Kalau sebuah prompt sudah tidak berlaku, isinya diganti, bukan ditinggalkan sebagai berkas kedua. |
+| P2 | **Sisa eksekusi dihapus sebelum tugas ditutup.** | Skrip sekali pakai, anchor/row, pesan commit, log tes, profil peramban, `typecheck-output.txt`, dan `test-results/` tidak boleh ditinggal di akar repo atau `docs/`. Alat bantu sementara hanya boleh hidup di `.design-audit/`, dan yang tidak lagi dipakai dihapus. |
+| P3 | **Bukti audit punya masa simpan.** | Bukti runtime yang masih dirujuk laporan boleh tinggal di `.design-audit/audit/<tanggal>/` sampai rilis berikutnya. Sesudah temuannya masuk dokumen dan tidak lagi dirujuk, foldernya dihapus. |
+| P4 | **Arsip bukan tempat sampah.** | Dokumen arsip yang **bukan** informasi koding/aplikasi — prompt lama, audit tampilan lama, checklist lama, potret arsitektur yang sudah digantikan — **dihapus**, bukan dipindahkan lagi. Syarat: tidak dirujuk dokumen aktif. Kalau masih dirujuk, perbaiki rujukannya pada putaran yang sama. |
+| P5 | **Yang tidak boleh dihapus.** | Data ekspor (`leskolui-data-*.csv`, `*.jles`), `.design-audit-suite.json`, dokumen kontrak (`ATURAN-AI.md`, `PEKERJAAN.md`, `SERAH-TERIMA.md`), `RIWAYAT-RILIS.md`, `06-ARSITEKTUR-KODE.md`, panduan `01`–`07`, `TASK-*.md`, dan bukti audit yang sedang dirujuk laporan. Menghapus salah satunya butuh keputusan pemilik baru. |
+
+**Cara memeriksa sebelum menghapus arsip:** `rg -n "<nama-berkas>" docs README.md` — kalau masih muncul di dokumen aktif, perbaiki rujukannya lebih dulu. `npm run check:docs` wajib hijau sesudah penghapusan, karena tautan yang patah akan menggagalkan gate.

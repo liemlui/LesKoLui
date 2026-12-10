@@ -84,7 +84,7 @@ const AKSI: Record<SesiAksi, Omit<AksiSesi, "utama">> = {
   "batal-les": {
     id: "batal-les",
     label: "Batalkan sesi",
-    keterangan: "Sesi ditandai “Dibatalkan”: tetap terlihat di riwayat murid, tidak masuk tagihan, dan bisa dijadwalkan ulang kapan saja.",
+    keterangan: "Sesi terjadwal ini dihapus dari jadwal dan tidak masuk tagihan. Jadwal yang dibatalkan tidak disimpan sebagai riwayat.",
     merusak: true,
     butuhIsian: true,
     butuhCakupanSeri: true,
@@ -113,7 +113,7 @@ const AKSI: Record<SesiAksi, Omit<AksiSesi, "utama">> = {
   "batalkan-sesi": {
     id: "batalkan-sesi",
     label: "Batalkan sesi",
-    keterangan: "Sesi ditandai “Dibatalkan”: tetap terlihat di riwayat murid, tidak masuk tagihan, dan bisa dijadwalkan ulang kapan saja.",
+    keterangan: "Sesi terjadwal ini dihapus dari jadwal dan tidak masuk tagihan. Jadwal yang dibatalkan tidak disimpan sebagai riwayat.",
     merusak: true,
     butuhIsian: true,
     butuhCakupanSeri: true,
@@ -121,7 +121,7 @@ const AKSI: Record<SesiAksi, Omit<AksiSesi, "utama">> = {
   "hapus": {
     id: "hapus",
     label: "Hapus permanen",
-    keterangan: "Berbeda dari “Batalkan sesi”: barisnya dibuang dari jadwal DAN riwayat — tidak bisa dikembalikan. Ditolak bila sesi sudah masuk tagihan paket.",
+    keterangan: "Berbeda dari “Batalkan sesi” yang hanya membuang jadwal yang belum tercatat: Hapus permanen membuang sesi yang sudah ada di riwayat — tidak bisa dikembalikan. Ditolak bila sesi sudah masuk tagihan paket.",
     merusak: true,
     butuhIsian: false,
     butuhCakupanSeri: false,

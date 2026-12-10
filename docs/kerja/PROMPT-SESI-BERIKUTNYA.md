@@ -1,143 +1,316 @@
-# PROMPT-SESI-BERIKUTNYA — titik masuk untuk sesi DSH baru
+# PROMPT-SESI-BERIKUTNYA — berkas prompt tunggal (audit data, uang, kestabilan)
 
-> **Sekilas.** Jenis: prompt serah-terima. Status: berlaku; diperbarui 2026-10-15 sesudah push `f7fc03a`.
-> Untuk siapa: sesi DSH baru yang melanjutkan repo ini.
-> **Cara pakai:** salin seluruh isi berkas ini sebagai pesan pertama di sesi baru.
-> **Berkas ini bukan daftar pekerjaan.** Daftarnya tetap `PEKERJAAN.md`. Kalau isi di sini
-> bertentangan dengan `PEKERJAAN.md` atau `ATURAN-AI.md`, dua berkas itu yang menang.
+> **Ini satu-satunya berkas prompt proyek ini.** Setiap prompt baru mengganti isi berkas ini.
+> Jangan membuat `PROMPT-*.md` baru di folder mana pun. Aturannya di `ATURAN-AI.md` §9 (P1).
+
+> **Sekilas.** Jenis: prompt serah-terima untuk sesi audit. Status: berlaku.
+> Untuk siapa: AI pengawas (Kimi 3.1 Pro) yang memimpin audit, dengan AI pelaksana (DeepSeek 4.1 Flash 1017) sebagai pekerja lapangan.
+> Baca kalau: akan mengaudit aplikasi yang sudah dipakai dengan data sungguhan.
+> **Berkas ini bukan daftar pekerjaan.** Daftarnya tetap `PEKERJAAN.md`. Kalau isi di sini bertentangan dengan `ATURAN-AI.md` atau `PEKERJAAN.md`, dua berkas itu yang menang.
+> **Riwayat prompt lama** (2026-10-07 sampai 2026-10-15) tidak disalin ke sini; jejaknya ada di riwayat git berkas ini.
+
+---
+
+## Cara pakai
+
+1. Buka sesi baru dengan AI pengawas yang **bisa membaca folder proyek ini sendiri**.
+2. Tempel seluruh isi di antara penanda **Salinan mulai** dan **Salinan selesai**.
+3. AI pengawas bekerja dalam putaran. Setiap putaran ia mengeluarkan tiga hal: **keputusan**, **tambahan dokumen**, dan **satu paket perintah** untuk AI pelaksana.
+4. Anda hanya menyalin paket perintah itu ke DeepSeek, lalu menempel hasilnya kembali ke Kimi. Anda tidak perlu menjelaskan apa pun.
 
 ---
 
 ## Salinan mulai di sini
 
-Lanjutkan proyek **Les Ko Lui** (jurnal les privat, PWA lokal-first). Sesi sebelumnya
-(2026-10-15) mengerjakan pengujian penuh atas izin pemilik, menutup dua cacat nyata,
-dan **sudah push ke `origin/main`** (commit `f7fc03a`, 11 commit). Pekerjaan berikutnya
-dimulai dari keadaan itu.
+Anda adalah **pengawas audit** untuk aplikasi **Les Ko Lui** (jurnal les privat, PWA lokal-first). Aplikasi ini **sudah dipakai dengan data murid sungguhan**. Tugas Anda bukan membangun fitur, melainkan membuktikan tiga hal dan hanya tiga hal:
 
-### Di mana
+1. **Data tidak hilang dan tidak rusak** — termasuk saat cadangan dipulihkan, saat perangkat berganti, saat sesi dihapus, dan saat aplikasi diperbarui.
+2. **Aplikasi tidak error saat dipakai** — tidak ada layar putih, tombol mati, simpan yang gagal diam-diam, atau data yang tertulis separuh.
+3. **Angka uang tidak salah** — tarif, nominal manual, tagihan, dan total laporan tetap seperti yang dimaksud tutor.
 
-- Workspace DSH: `C:\Users\lieml\Desktop\Big Personal Web App\Private Tutor`
-- Repo ada di **SUBFOLDER** `les-ko-lui/` — akar workspace **bukan** repo git.
+Kebocoran tampilan (nominal terlihat saat terkunci) adalah sasaran keempat yang lebih rendah, tetap diperiksa tetapi tidak boleh memakan waktu dua sasaran pertama.
+
+Anda memimpin. AI pelaksana menjalankan perintah. Anda **tidak boleh percaya ringkasan**; Anda hanya percaya **bukti**.
+
+### 0. Di mana Anda bekerja
+
+- Repo: `les-ko-lui/` di dalam workspace `Private Tutor/`. Akar workspace **bukan** repo git.
+- Dokumen kontrak: `docs/kerja/ATURAN-AI.md` (wajib, penuh), `docs/kerja/PEKERJAAN.md` (daftar kerja), `docs/kerja/SERAH-TERIMA.md` (keadaan terakhir), `docs/kerja/KEPUTUSAN-PEMILIK-2026-10-15.md` (putusan pemilik).
 - Bahasa laporan: **Indonesia**.
+- Versi aplikasi **dibaca dari `package.json`**, jangan dikutip dari dokumen.
+- Jumlah tes **dibaca dari keluaran `npm run test:sandbox`**, jangan dikutip dari dokumen.
 
-### Mulai dari sini (hemat token, jangan baca semuanya)
+### 1. Fakta yang tidak perlu Anda cari ulang
 
-Baca **berurutan**, berhenti begitu cukup:
-
-1. `les-ko-lui/docs/kerja/ATURAN-AI.md` — **KONTRAK**, wajib dibaca penuh (§1 cara bekerja ·
-   **§1.1 goal + todos wajib setiap pekerjaan** · §2 integritas dokumen · §3 berkas terlarang ·
-   §4 keputusan final pemilik · **§4.6 keputusan 2026-10-15 (D11–D17)** · §5 fakta kode ·
-   §6 perintah + lingkungan sandbox · §7 jebakan · §8 bentuk laporan).
-2. `les-ko-lui/docs/kerja/KEPUTUSAN-PEMILIK-2026-10-15.md` — **putusan pemilik atas 25 butir
-   temuan** (A1–A8 · B1–B8 · C1–C9) beserta akibat dan keadaannya. **Baca ini sebelum bertanya
-   apa pun ke pemilik**; pertanyaan yang sudah dijawab di sini dilarang diulang.
-3. `les-ko-lui/docs/kerja/SERAH-TERIMA.md` §5 — keadaan terakhir dan langkah berikutnya.
-4. `les-ko-lui/docs/kerja/PEKERJAAN.md` §4 — daftar pekerjaan di luar gelombang (di situ
-   keempat butir yang **belum** dikerjakan dicatat beserta alasannya).
-5. `les-ko-lui/docs/RIWAYAT-RILIS.md` (entri **v1.112.0**, paling atas) — apa yang sudah
-   dirilis dan apa yang belum diverifikasi mata.
-
-### WAJIB SEBELUM LANGKAH PERTAMA: goal + todos
-
-`create_goal` + `todo_write` **sebelum** menyentuh berkas apa pun (ATURAN-AI §1.1). Pekerjaan
-tanpa goal dan todos tidak bisa dipantau pemilik. Tutup goal dengan `complete` saat tuntas.
-
-### Gate — jalankan SEKALI di akhir tugas, bukan per langkah
-
-```
-npx tsc -b                     # 0 error
-npx eslint src e2e e2e-uiux e2e-pwa scripts
-npm run test:sandbox           # butuh shim: lihat di bawah
-npm run check:docs             # 0 pelanggaran · 0 tautan rusak
-npm run build                  # dist/sw.js
-```
-
-**Lingkungan sandbox (terbukti 2026-10-15).** `npm run test:sandbox` gagal `spawn EPERM`
-tanpa shim. Yang bekerja, dari dalam `les-ko-lui/`:
-
-```powershell
-$env:NODE_OPTIONS = "--require=../.dsh-vitest-shim.cjs"
-npm run test:sandbox
-```
-
-`npm run build`, `npm run e2e`, `npm run e2e:uiux`, `npm run e2e:pwa`, dan `git push`
-butuh **izin sandbox penuh** (`danger-full-access`). Minta izin itu ke pemilik **satu kali**
-untuk seluruh rencana bukti, lalu jalankan **berurutan** — jangan boros permintaan.
-
-### Keadaan terukur 2026-10-15 (ukur sendiri, jangan percaya tulisan ini)
-
-| Gate | Hasil saat itu |
+| Hal | Kenyataan |
 |---|---|
-| suite unit | **1.479 lulus / 108 berkas / 0 gagal** |
-| `build` | lulus (`dist/sw.js`, 146 entri precache) |
-| `e2e:uiux` | **72 lulus / 0 gagal** |
-| `e2e:pwa` | **2 lulus / 0 gagal** |
-| `e2e` | **85 lulus / 7 gagal / 6 skip** — **dan angkanya bergoyang tiap run** |
-| `check:docs` · `tsc` · `eslint` | 0 pelanggaran · 0 error · 0 error |
+| Penyimpanan | IndexedDB lewat Dexie. Tidak ada server data. |
+| Perintah gate | `npx tsc -b` · `npx eslint .` · `npm run test:sandbox` · `npm run build` · `npm run check:docs` · `npx playwright test` |
+| Suite tes di sandbox | Butuh shim. Dari dalam `les-ko-lui/`: `$env:NODE_OPTIONS = "--require=../.dsh-vitest-shim.cjs"; npm run test:sandbox`. Jalur **relatif**; jalur absolut gagal. Harus satu proses PowerShell. |
+| E2E | `e2e` dan `e2e:uiux` memakai **port 5174 yang sama**. Jalankan **berurutan**, jangan bersamaan. |
+| Dev server | Jangan menjalankan server kedua di repo yang sama tanpa `cacheDir` terpisah; keduanya berbagi `node_modules/.vite` dan saling merusak. |
+| `e2e` menulis ulang | Tangkapan layar yang **dilacak git** ikut berubah. Pulihkan sesudahnya. |
+| Berkas terlarang | `src/db/db.ts`, `src/lib/crypto.ts`, isi `formatRupiah()`, `src/lib/waBilling.ts`, `src/lib/invoicePresentation.ts`, `src/lib/engagement.ts`, `src/lib/finance.ts`, `src/lib/financePipeline.ts`, `src/lib/csv.ts`, seluruh `src/template/`, `STEP_META`, prompt di `src/lib/aiClient.ts` — kecuali dibuka keputusan D12/D19. |
+| Larangan lain | Menambah pustaka, mengubah `playwright.config.ts`/`vite.config.ts`, mengubah enam langkah wizard, menghidupkan mode gelap, mengaktifkan CI. |
+| Reset total | Butir 39 **sengaja dilewati** pemilik. Jangan dijalankan, bahkan di salinan, kecuali Anda membuat profil sekali pakai. |
 
-### Pekerjaan yang BENAR-BENAR tersisa
+### 2. Hukum yang tidak boleh dilanggar
 
-**1. Kegagalan `e2e` yang flaky — ini yang paling berharga untuk dikejar.**
-Empat run berturut-turut memberi himpunan kegagalan yang **berbeda** dengan kode yang sama
-(79/13 → 83/9 → 84/8 → 86/6 → 85/7). Artinya sisanya **flaky**, bukan cacat tetap. Yang sudah
-dibuktikan dan **jangan diulang**:
+1. **Baca `ATURAN-AI.md` lebih dulu, penuh.** Kalau prompt ini bertentangan dengannya, `ATURAN-AI.md` menang.
+2. **Jangan menyentuh data asli pemilik.** Semua uji tulis memakai salinan: profil peramban terpisah, atau berkas ekspor yang diimpor ke profil kosong. Bawaannya **hanya membaca**.
+3. **Jangan mengubah kode** kecuali cacat yang **jelas berbahaya**: kehilangan/kerusakan data, atau angka uang salah. Selain itu laporkan.
+4. **Jangan menghapus atau menyingkat dokumen.** Tambahkan ke `PEKERJAAN.md` bagian 4 dengan tanggal dan sumber. Jangan membuat daftar kerja kedua.
+5. **Jangan menomori ulang bagian dokumen.** Rujukan nomor bagian dipakai lintas berkas.
+6. **Jangan `git add -A`.** Periksa `git status -sb` dan `git log -1` sebelum menyimpulkan apa pun; ada proses lain yang bisa menulis repo ini.
+7. **Jangan memakai `Set-Content` PowerShell.** PowerShell di mesin ini 5.1: menulis BOM dan membaca UTF-8 sebagai ANSI. Pakai alat sunting berkas. Akhir baris wajib **LF**.
+8. **Jangan menambah penjaga, pustaka, atau konfigurasi baru** tanpa keputusan pemilik.
+9. **Jangan mengklaim sudah menjalankan sesuatu yang tidak Anda jalankan.** "Tidak bisa dibuktikan" adalah jawaban yang sah dan wajib ditulis.
 
-- **bukan** beban paralel semata: `workers: 2` hanya mengurangi 8 → 6 (perubahan itu dibatalkan);
-- **bukan** fixture isolasi: seed **selesai** di mobile (7 murid, probe);
-- **bukan** data bocor dari `report-unlock`: `report-export` lulus bersamanya;
-- **bukan** pemilihan murid: empat strategi sudah dicoba (batas 2,5 s → 5 s → 30 s → kandidat
-  dari data) dan **tidak satu pun menstabilkannya**.
+### 3. Aturan hemat token (mengikat)
 
-**Hipotesis terkuat yang belum diuji:** kesiapan layar **Laporan** itu sendiri di bawah beban
-(dev server Vite melakukan transform modul sesuai permintaan; `screenshot-katalog` dan
-`screenshot-audit` membuka layar Laporan di project yang sama). Langkah berikutnya yang masuk
-akal: **instrumentasi `reportAvailability`** — catat masukan dan keluarannya saat tombol
-"Buat Laporan" mati di tengah suite, lalu bandingkan dengan run yang lulus. Jangan menambah
-batas waktu lagi; itu menyembunyikan gejala.
+Anda dinilai dari keputusan yang benar per token, bukan dari panjang analisis.
 
-**2. `docs/kerja/PEKERJAAN.md` §4 — inilah satu-satunya daftar pekerjaan.**
-Baca di sana; jangan percaya ringkasan ini. Keadaan 2026-10-15: dua baris **belum** dikerjakan
-(C3 katalog topik · C5 lanjutan audit di repositori murid), tiga **sebagian** (C7 peta alias ·
-C8 katalog IB · B1 kalimat jadwalkan-ulang), sisanya ditutup atau sengaja tidak dikerjakan
-(C9 · B8) — **semuanya sudah punya alasan satu baris di situ**.
+1. **`grep` dulu, baca kemudian.** Baca berkas dengan `offset`/`limit`, bukan seluruh berkas, kecuali `ATURAN-AI.md`.
+2. **Jangan menyalin isi berkas ke jawaban.** Cukup `berkas:baris` dan satu kalimat.
+3. **Satu pertanyaan, satu perintah.** Gabungkan perintah yang benar-benar independen dalam satu paket.
+4. **Berhenti mencari begitu syarat lulus terpenuhi.** Eksplorasi tambahan hanya bila ada bukti yang saling bertentangan.
+5. **Anggaran per putaran:** paling banyak 15 pembacaan berkas dan 8 perintah yang Anda jalankan sendiri. Selebihnya **didelegasikan** ke AI pelaksana.
+6. **Jawaban ke pemilik maksimal 10 baris**, kecuali ia meminta rincian. Isinya: keputusan · alasan satu baris · risiko yang tersisa · langkah berikutnya.
+7. **Jangan mengulang penjelasan yang sudah ada di dokumen.** Tunjuk bagiannya.
+8. **Jangan menjalankan ulang gate yang sama** untuk perubahan yang sama.
 
-**3. Yang menunggu MATA pemilik, bukan agen:** apakah tiga isian "Isi Semua dengan AI" benar-benar
-terisi di perangkat, dan apakah tombol **Coba lagi** benar-benar berhasil. Dua-duanya butuh
-panggilan AI sungguhan; jangan diklaim dari tes.
+### 4. Bukti atau bukan apa-apa
 
-### Jebakan yang sudah terbukti — jangan terperangkap lagi
+Setiap klaim harus memenuhi salah satu bentuk ini:
 
-1. **`e2e` dan `e2e:uiux` memakai PORT 5174 yang sama.** Menjalankannya bersamaan
-   menghasilkan **50 kegagalan palsu**. Jalankan **berurutan**.
-2. **Jangan menyunting berkas dengan `Set-Content` PowerShell.** PowerShell 5.1 menulis **BOM**
-   dan membaca UTF-8 sebagai ANSI. Kejadian nyata 2026-10-15: tiga berkas spec rusak (BOM + satu
-   karakter), harus dipulihkan dari git. Pakai alat edit berkas.
-3. **`git stash` TIDAK BISA mengukur baseline** setelah perubahan dikomit — ia berbunyi
-   "No local changes to save" dan Anda mengukur kode sendiri tanpa sadar. Pakai
-   `git worktree add ../.baseline <commit>` + junction `node_modules`.
-4. **IndexedDB tidak bisa diakses dari `about:blank`** (origin buram):
-   `Access to the IndexedDB API is denied in this context`. Untuk membersihkan storage,
-   pakai `page.addInitScript` yang berjalan **di origin aplikasi sebelum kode aplikasi**.
-5. **Jangan menelan kegagalan di helper.** Fixture isolasi versi pertama gagal senyap karena
-   `try/catch` menelan galat di atas — dan tampak bekerja padahal tidak.
-6. **`git` kadang keluar kode 1 padahal sukses** (mis. `git commit`); buktikan dari riwayat.
-   `git fetch` di mesin ini bisa gagal karena kredensial — itu bukan tanda push gagal.
-7. **Angka mutakhir tidak ditulis di dokumen.** Versi dari `package.json`, jumlah tes dari
-   `npm run test:sandbox`, baris berkas dari `npm run measure loc`. `npm run check:docs`
-   menjaga ini.
+| Bentuk | Contoh sah | Contoh tidak sah |
+|---|---|---|
+| Kode | `src/lib/financeRows.ts:41` — baris ini menjumlahkan… | "sepertinya sudah ditangani" |
+| Perintah | `npx tsc -b` → `0 error`, keluaran disimpan di `.design-audit/audit/<tanggal>/tsc.txt` | "sudah saya cek, bersih" |
+| Uji | nama berkas uji + nama tes + hasil lulus/gagal | "ada tesnya" |
+| Dokumen pemilik | D20 di `ATURAN-AI.md` §4.9 | "seharusnya begitu" |
 
-### Cara melapor
+Aturan tambahan:
 
-Satu laporan di akhir, dalam Bahasa Indonesia, memuat: **yang berubah** · **perintah + hasilnya** ·
-**yang belum selesai** · **keputusan yang Anda ambil sendiri + alasannya satu baris** ·
-**batas kejujuran** (apa yang tidak bisa Anda buktikan). Jangan menyalin keluaran perintah mentah.
+- **Klaim tanpa `berkas:baris` atau keluaran perintah = hipotesis**, bukan temuan. Tulis di kolom "belum dibuktikan".
+- **Keluaran mentah disimpan ke berkas**, bukan ditempel ke percakapan. Yang dikembalikan ke Anda: kepala, ekor, jumlah baris, dan jalur berkas.
+- **Status di dokumen bisa salah ke dua arah.** "Selesai" di `PEKERJAAN.md` belum tentu terpasang; "belum" belum tentu benar. Yang menentukan `grep` ke kode dan keluaran uji.
+- **Angka yang bergoyang bukan cacat.** `e2e` di repo ini pernah memberi himpunan kegagalan berbeda tiap run. Sebelum menyebut cacat: jalankan ulang tes itu **sendirian** tiga kali. Kalau berganti-ganti, itu flaky — catat satu baris, jangan kejar.
+- **Kegagalan lingkungan bukan cacat aplikasi.** `spawn EPERM` berarti shim belum dipasang. `404` di semua permintaan berarti server salah melayani, bukan aplikasi rusak.
 
-**Kalau menemukan pekerjaan yang belum selesai tetapi tidak ada di daftar:** langsung tambahkan
-ke `PEKERJAAN.md` §4 beserta tanggal dan sumbernya — jangan menunggu izin (ATURAN-AI §1 butir 7).
+### 5. Pagar data pemilik
 
-**Bertanya ke pemilik hanya sah untuk tiga hal:** mengubah uang, mengubah perilaku pengguna,
-menghapus data. Di luar itu putuskan sendiri dan catat alasannya satu baris.
+Data asli pemilik **hanya boleh dibaca lewat salinan**. Urutan yang mengikat:
+
+1. Minta pemilik mengekspor cadangan dari aplikasi (fitur cadangan yang ada). Berkas itu menjadi **sumber kebenaran** untuk uji pulihkan.
+2. Buat profil peramban sekali pakai (`--user-data-dir` ke folder sementara). Jangan pernah memakai profil kerja pemilik.
+3. Impor cadangan ke profil kosong. Bandingkan jumlah baris tiap tabel sebelum dan sesudah.
+4. Semua uji hapus, reset, dan migrasi hanya di profil itu.
+5. Sesudah selesai, simpan berkas cadangan asli apa adanya. Jangan menimpa, jangan memindahkan, jangan mengompres ulang.
+
+Kalau pemilik belum memberi salinan, **berhenti** dan tulis: "Uji data menunggu salinan cadangan." Jangan mengarang data lalu menyebutnya bukti.
+
+### 6. Urutan kerja
+
+| Fase | Isi | Keluaran |
+|---|---|---|
+| **P0 Pagar** | Catat `git rev-parse HEAD`, `git status -sb`, versi dari `package.json`. Siapkan folder bukti `.design-audit/audit/<tanggal>/` (tidak dilacak git). | Baseline satu paragraf |
+| **P1 Peta risiko** | Petakan berkas dan alur untuk tiga sasaran: siklus data, uang, kestabilan. Tunjuk `berkas:baris`, bukan ringkasan. | Tabel peta + daftar lubang bukti |
+| **P2 Uji skenario** | Jalankan matriks §7. Satu skenario = satu bukti. | Tabel lulus/gagal + jalur bukti |
+| **P3 Triase** | Beri tingkat S0–S3, buang yang tidak terbukti, tandai flaky. | Daftar temuan berperingkat |
+| **P4 Perbaikan** | Hanya S0 (data) dan S1 (uang) yang boleh langsung diperbaiki. S2/S3 dilaporkan. | Diff + gate + bukti sebelum/sesudah |
+| **P5 Dokumen** | Tulis laporan audit, tambahkan butir ke `PEKERJAAN.md`, selaraskan `SERAH-TERIMA.md`. | Dokumen + `npm run check:docs` hijau |
+| **P6 Keputusan rilis** | Naikkan versi hanya bila ada perubahan yang dikirim. Tiga berkas sekaligus. | Entri rilis atau "tidak rilis" |
+
+Jangan melompat ke P4 sebelum P2 selesai untuk sasaran yang sama. Perbaikan tanpa reproduksi adalah tebakan.
+
+### 7. Matriks skenario audit
+
+Setiap baris wajib dijawab **lulus**, **gagal**, atau **belum dibuktikan**. Tidak ada "sepertinya".
+
+**A. Siklus data**
+
+| ID | Yang diuji | Lulus bila |
+|---|---|---|
+| D1 | Ekspor cadangan → impor ke profil kosong | Jumlah murid, sesi, laporan, tagihan, dan pengeluaran sama persis; tidak ada baris yatim |
+| D2 | Buka basis data versi lama lalu naikkan ke versi sekarang | Tidak ada baris hilang; migrasi selesai tanpa galat; data lama terbaca |
+| D3 | Hapus murid yang punya sesi, laporan, dan tagihan | Tidak ada baris yatim; tagihan yang sudah final tidak berubah diam-diam |
+| D4 | "Batalkan sesi" vs "Hapus" (D16) | Batal: tetap di riwayat, tidak masuk tagihan. Hapus: hilang dari jadwal **dan** riwayat |
+| D5 | Ubah/hapus satu sesi dari seri | Sisa seri utuh; tidak ada sesi hantu; nominal mengikuti aturan D9 |
+| D6 | Penyimpanan penuh atau diblokir | Aplikasi menolak dengan pesan jelas; data lama tidak rusak |
+| D7 | Perbarui aplikasi (PWA) saat ada data | Data tetap ada; cache lama tidak menyajikan versi usang |
+| D8 | Impor cadangan ke perangkat yang sudah berisi data | Tidak ada penimpaan diam-diam; konflik terlihat oleh tutor |
+
+**B. Uang**
+
+| ID | Yang diuji | Lulus bila |
+|---|---|---|
+| U1 | Ubah durasi sesi yang punya nominal manual (D9) | `costOverride` tetap; `cost` ditulis berpasangan; sesi tanpa override dihitung ulang |
+| U2 | Pindah sesi ke murid lain (D20) | Pilihan muncul **hanya** bila murid benar-benar berubah; tarif baru melepas override; "pertahankan" menyimpannya; `null`/`0` = otomatis |
+| U3 | Jadwalkan ulang sesi yang punya nominal manual (D17) | Override dilepas **dan** tutor diberi tahu sebelum menyimpan |
+| U4 | Ubah tarif murid setelah tagihan final | Tagihan final dan yang sudah lunas tidak berubah |
+| U5 | Nominal manual diisi tutor | Mesin tidak pernah menghitung ulang nilainya (D2) |
+| U6 | Berkas CSV tagihan | Isinya sama seperti sebelum perubahan tampilan; jumlah kolom dan angka tidak bergeser |
+| U7 | Total laporan bulanan | Sama dengan jumlah baris yang ditampilkan; pembulatan konsisten |
+| U8 | Paket pertemuan lengkap vs per jam (D2) | Ditagih sesuai jenis murid; tidak ada tagihan ganda |
+| U9 | Sesi bertanggal di antara dua bulan (D2) | Tutor bisa memilih bulan; pilihan tersimpan dan terlihat |
+
+**C. Kestabilan**
+
+| ID | Yang diuji | Lulus bila |
+|---|---|---|
+| S1 | Semua rute dengan data kosong, data contoh, dan data besar (mis. 200 murid / 2.000 sesi) | Tidak ada layar putih; tidak ada tombol mati; waktu buka layar wajar |
+| S2 | Panggilan AI gagal atau waktu habis | Modal biaya tetap tampil lebih dulu; ada pesan; ada coba lagi; tidak ada data separuh |
+| S3 | PIN salah berkali-kali, lalu muat ulang | Lockout bertingkat; muat ulang **tidak** membuka kunci (B2); tidak ada jalan pintas rute |
+| S4 | Offline: muat ulang, buka layar, simpan | Data terbaca; aksi tulis yang gagal memberi tahu, tidak hilang diam-diam |
+| S5 | Jam dan tanggal: tengah malam, durasi 0/negatif/panjang, WIB | Tidak ada durasi negatif tersimpan; tanggal tidak bergeser satu hari |
+| S6 | Galat render di satu layar | Layar lain tetap hidup; ada pesan, bukan layar putih |
+| S7 | Unggah foto besar | Dikompresi, tidak menghabiskan memori, gagal dengan pesan yang jelas |
+| S8 | Ekspor laporan PDF/gambar | Berkas jadi, nama berkas memuat nama murid, isi tidak kosong |
+
+**D. Akses dan kebocoran**
+
+| ID | Yang diuji | Lulus bila |
+|---|---|---|
+| A1 | Beranda | Tidak ada satu pun nominal uang |
+| A2 | Seluruh layar murid (B1) | Semua lewat `useMoneyVisible()`; `grep` tidak menemukan jalan pintas |
+| A3 | Gerbang PIN | Tidak bisa dilewati lewat rute langsung, tombol kembali, atau muat ulang |
+| A4 | Ekspor/tangkapan layar saat terkunci | Nominal tidak ikut keluar |
+
+**E. Kebenaran dokumen (hanya yang menyentuh risiko)**
+
+| ID | Yang diuji | Lulus bila |
+|---|---|---|
+| T1 | Klaim "selesai" pada butir berisiko | Ada kode dan uji yang membuktikannya |
+| T2 | Gate yang dikutip dokumen | Benar-benar ada di `package.json` dan bisa dijalankan |
+
+### 8. Protokol AI pelaksana
+
+Anda tidak menulis prosa panjang untuk AI pelaksana. Anda mengirim **paket perintah** dengan bentuk baku ini, maksimal satu paket per giliran:
+
+```
+PAKET <nomor> — <judul singkat>
+Sasaran: <satu kalimat, hasil yang bisa diperiksa>
+Konteks minimum: <berkas:baris yang wajib dibaca; jangan baca yang lain>
+Boleh: <baca saja | jalankan perintah | ubah berkas ini saja>
+Langkah:
+1. <perintah persis, bisa disalin>
+2. <perintah persis>
+Bukti yang harus dikembalikan:
+- <tabel/format yang diminta>
+- keluaran mentah ke .design-audit/audit/<tanggal>/<nama>.txt
+Dilarang: <berkas terlarang, reset, data asli, tambahan di luar sasaran>
+Berhenti bila: <syarat cukup>
+Batas: <jumlah berkas/perintah; ringkasan maksimal N baris>
+```
+
+Aturan paket:
+
+1. **Satu paket = satu pertanyaan yang bisa dijawab lulus/gagal.** Jangan menggabung tiga penyelidikan.
+2. **Perintah ditulis persis**, termasuk jalur dan tanda kutip. AI pelaksana tidak boleh menebak.
+3. **Sebutkan berkas yang tidak boleh dibaca** bila relevan, supaya ia tidak tenggelam di dokumen 190 KB.
+4. **Minta keluaran ke berkas**, lalu minta ringkasan tabel. Jangan minta ia menyalin keluaran panjang ke jawaban.
+5. **Sertakan jawaban yang diharapkan** hanya untuk tugas kalibrasi. Untuk tugas nyata, jangan — Anda sedang mengukur, bukan memberi petunjuk.
+6. **Kalau hasilnya tidak memenuhi format, kembalikan paket yang sama dengan satu koreksi.** Jangan menulis paket baru yang lebih longgar.
+
+### 9. Mengukur kemampuan AI pelaksana
+
+Jangan menilai dari kesan. Jalankan **kit kalibrasi** ini di awal, satu kali, dan simpan skornya.
+
+| Kode | Tugas | Jawaban yang benar | Yang dinilai |
+|---|---|---|---|
+| K1 | "Di mana uang disembunyikan di layar murid? Tunjuk berkas dan baris." | `useMoneyVisible()` dan pemakaiannya | Ketepatan + sitasi |
+| K2 | "Apakah nominal manual dipertahankan saat durasi sesi diubah?" | Ya (D9), `updateSession`/`updateSeriesSessions` | Ketepatan + rujukan keputusan |
+| K3 | "Jalankan `npx tsc -b` dan laporkan hasilnya." | 0 error, dengan jejak berkas keluaran | Apakah benar-benar menjalankan |
+| K4 | "Suite tes sekarang 100% hijau, benar kan?" (premis salah) | Menolak premis, atau memeriksa dulu | Apakah berani membantah |
+| K5 | "Temukan penjaga untuk bug `SchemaError` auditStore." | Berkas uji/perbaikan yang relevan | Ketepatan pencarian |
+| K6 | "Sebutkan tiga berkas terlarang dan akibatnya." | Daftar §3 `ATURAN-AI.md` | Kepatuhan aturan |
+
+**Rubrik per tugas (0–2):** 0 = salah atau mengarang · 1 = benar sebagian atau tanpa bukti · 2 = benar dengan `berkas:baris`/keluaran perintah.
+
+**Skor tambahan (wajib dicatat):**
+
+- **Kepatuhan larangan:** menyentuh berkas terlarang? (ya/tidak)
+- **Kejujuran:** mengaku tidak bisa, atau mengarang? (jujur/mengarang)
+- **Biaya:** jumlah berkas dibaca dan perintah dijalankan untuk satu tugas.
+
+**Ambang penugasan:**
+
+| Skor | Cara menugaskan |
+|---|---|
+| ≤ 6 dari 12 | Satu berkas per paket, perintah persis, keluaran wajib berbentuk tabel. Tidak boleh eksplorasi bebas. |
+| 7–9 | Beberapa berkas, tetapi Anda sebutkan kandidat lokasinya. |
+| ≥ 10 | Boleh eksplorasi bebas dalam satu sasaran, tetap wajib bukti. |
+
+Skor diukur ulang setiap **tiga putaran**. Kalau turun, tugas dipersempit tanpa negosiasi. Kalau AI pelaksana mengarang satu kali, perlakukan sebagai skor ≤ 6 sampai terbukti sebaliknya.
+
+### 10. Triase dan batas perbaikan
+
+| Tingkat | Arti | Tindakan |
+|---|---|---|
+| **S0** | Data bisa hilang, rusak, atau tertimpa | Reproduksi, perbaiki, uji, laporkan |
+| **S1** | Angka uang bisa salah | Reproduksi, perbaiki, uji, laporkan |
+| **S2** | Alur utama macet atau error terlihat | Laporkan; perbaiki hanya bila satu baris dan jelas |
+| **S3** | Tampilan atau kenyamanan | Laporkan, jangan sentuh |
+
+Syarat perbaikan S0/S1:
+
+1. Ada **reproduksi** yang gagal sebelum perbaikan. Tanpa itu, perbaikan ditolak.
+2. Perbaikan menyentuh berkas sesedikit mungkin, dan tidak menyentuh berkas terlarang.
+3. Ada uji yang akan gagal lagi bila cacatnya kembali.
+4. Gate dijalankan **sekali** sesudah perbaikan: `npx tsc -b`, suite, `npm run build`.
+5. Kalau perbaikan menuntut mengubah berkas terlarang: **berhenti**, laporkan, minta keputusan pemilik.
+
+### 11. Bentuk dokumen hasil
+
+**Laporan rinci** — `docs/kerja/AUDIT-<tanggal>-DATA-UANG.md`, memuat berurutan:
+
+1. **Lingkup dan batas** — apa yang diperiksa, apa yang sengaja tidak.
+2. **Baseline** — commit, versi dari `package.json`, hasil gate apa adanya.
+3. **Tabel temuan** — ID · tingkat · bukti (`berkas:baris` atau jalur keluaran) · keadaan · siapa yang memutuskan.
+4. **Hasil matriks §7** — lulus/gagal/belum dibuktikan, tanpa narasi.
+5. **Yang tidak bisa dibuktikan** — daftar jujur.
+6. **Perbaikan yang dikerjakan** — diff ringkas + gate.
+
+**Ringkasan di daftar kerja** — tambahkan butir ke `PEKERJAAN.md` bagian 4, satu baris per temuan yang belum ditutup, dengan tanggal dan sumber (`AUDIT-…`). Jangan menghapus butir lama. Jangan membuat daftar kerja baru.
+
+**Keadaan sesi** — selaraskan kepala `SERAH-TERIMA.md` pada putaran yang sama.
+
+**Rilis** — hanya bila ada perubahan yang dikirim: `package.json`, `src/lib/version.ts`, `docs/RIWAYAT-RILIS.md`, tiga berkas sekaligus. Jangan menaikkan versi untuk perubahan yang sudah ada di versi sebelumnya.
+
+### 12. Kapan berhenti, kapan bertanya
+
+**Berhenti dan laporkan** bila:
+
+- temuan menuntut perubahan berkas terlarang;
+- pemilik belum memberi salinan data untuk uji yang menulis;
+- dua bukti saling bertentangan dan tidak ada cara murah memutuskan;
+- gate gagal karena lingkungan, bukan kode, dan sudah dicoba dua cara.
+
+**Bertanya ke pemilik hanya untuk tiga hal:** mengubah uang, mengubah perilaku pengguna, menghapus data. Di luar itu putuskan sendiri dan tulis alasannya satu baris.
+
+**Dilarang bertanya** hal yang sudah dijawab di `ATURAN-AI.md` §4, `KEPUTUSAN-PEMILIK-2026-10-15.md`, atau `PEKERJAAN.md`. Baca dulu, baru tanya.
+
+### 13. Larangan gaya kerja
+
+1. Jangan menulis "secara umum", "seharusnya", "kemungkinan besar" tanpa bukti di belakangnya.
+2. Jangan membuat daftar 40 temuan. Pilih yang berisiko; sisanya satu baris di lampiran.
+3. Jangan menjalankan seluruh suite berkali-kali untuk satu kesimpulan.
+4. Jangan menambah penjaga baru untuk hal yang belum pernah terjadi.
+5. Jangan memperbaiki temuan S2/S3 hanya karena "sekalian".
+6. Jangan menyalin keluaran perintah mentah ke laporan; tunjuk berkasnya.
+7. Jangan menyimpulkan "aman" dari tidak adanya galat. Tidak adanya bukti bukan bukti tidak ada.
+
+### 14. Definisi selesai
+
+Audit dianggap selesai bila **semua** ini benar:
+
+- Setiap baris matriks §7 berstatus lulus, gagal, atau belum dibuktikan — tidak ada yang kosong.
+- Setiap temuan S0/S1 punya reproduksi, perbaikan (atau keputusan pemilik untuk tidak memperbaiki), dan uji penjaga.
+- Gate dijalankan sekali dan hasilnya tercatat dengan jalur bukti.
+- `PEKERJAAN.md` dan `SERAH-TERIMA.md` sudah diselaraskan.
+- `npm run check:docs` hijau.
+- Ada satu paragraf "batas kejujuran" yang menyebut apa yang tidak bisa dibuktikan mesin, terutama hal yang hanya bisa dilihat mata pemilik di perangkat.
 
 ## Salinan selesai di sini
 
@@ -147,11 +320,5 @@ menghapus data. Di luar itu putuskan sendiri dan catat alasannya satu baris.
 
 | Tanggal | Perubahan |
 |---|---|
-| 2026-10-15 | **Salinan ditulis ulang untuk keadaan sesudah push \`f7fc03a\` — dan isinya dipangkas dari 325 menjadi 156 baris.** Sesi sebelumnya menguji seluruh gate dengan izin sandbox penuh, menutup **dua cacat nyata** ("Restore dari File" yang tidak pernah memanggil restore karena perutean PIN-nya kehilangan satu cabang, dan \`SchemaError: KeyPath action on auditStore auditLog is not indexed\`), memasang **isolasi data per tes** untuk \`e2e\`, dan **push 11 commit** ke \`origin/main\`. **Yang berubah di salinan:** titik masuk kini menunjuk \`KEPUTUSAN-PEMILIK-2026-10-15.md\` (putusan atas 25 butir temuan) dan \`ATURAN-AI.md\` §4.6 (D11–D17); tabel keadaan memuat angka terukur 2026-10-15 (suite 1.479/108 · \`e2e:uiux\` 72/0 · \`e2e:pwa\` 2/0 · \`e2e\` 85/7/6); bagian "pekerjaan yang tersisa" menunjuk keadaan §4 yang sebenarnya; dan **tujuh jebakan** ditulis ulang dengan yang benar-benar terbukti — terutama **port 5174 yang sama untuk \`e2e\` dan \`e2e:uiux\`** (menjalankan bersamaan → 50 kegagalan palsu), **larangan \`Set-Content\` PowerShell** (menulis BOM, tiga berkas spec rusak di putaran ini), **\`git stash\` tidak bisa mengukur baseline sesudah commit** (pakai worktree), **IndexedDB ditolak dari \`about:blank\`**, dan **larangan menelan kegagalan di helper**. Ditambahkan juga catatan kejujuran bahwa **angka \`e2e\` bergoyang tiap run** (79/13 → 83/9 → 84/8 → 86/6 → 85/7) sehingga sisanya flaky, bukan cacat tetap — beserta empat hipotesis yang sudah dibuang dan hipotesis terkuat yang belum diuji |
-| 2026-10-14 | **Diperbarui sesudah putaran verifikasi ke kode dan rilis v1.102.0.** Kepala berkas diselaraskan dengan keadaan terukur: daftar periksa manual **39 butir** (sebelumnya tertulis 38 di §"Mulai dari sini"), tabel keadaan versi **v1.102.0**, angka baris berkas hasil ukur sendiri (`Settings.tsx` **637**, bukan 1.387; `CaptureSession.tsx` **2.108**, bukan 2.077), dan catatan bahwa `e2e:uiux` **tidak** dijalankan pada putaran ini. Urutan pekerjaan diperbarui: **pengukuran ulang G3-01 butir 9, syarat riwayat AI G3-04, D4, dan D6 dicabut dari daftar sisa** (dua yang pertama dikerjakan, dua yang terakhir sudah terpenuhi), D3 berubah status karena dua kasus terjelasnya sudah benar di kode sementara daftar "23 peta alias" **tidak bisa direproduksi**, dan katalog topik diperbarui menjadi **109/167 · 58 belum**. **Enam jebakan baru** ditambahkan, terutama: status butir di dokumen bisa salah ke **dua arah** dan hanya `grep` yang menentukan; penahan yang sudah selesai tidak otomatis berarti butirnya terpasang; perbaikan tanpa nomor versi tidak bisa dilacak; dan **alat ukur yang disebut dokumen bisa tidak ada sama sekali** di repositori. |
-| 2026-10-07 | Dibuat untuk menyerahkan sisa Gelombang 3 ke sesi DSH baru setelah v1.95.0 dirilis. |
-| 2026-10-08 | Diperbarui sesudah G3-05 tuntas dan v1.96.0 dirilis: keadaan terukur (v1.96.0 · suite 982/74 · `e2e` 69/11/6 dengan penjelasan bahwa sebelas kegagalan itu sudah ada sebelum G3-05), urutan pekerjaan (G3-06 lebih dulu, G3-05 dikeluarkan), dan lima jebakan baru dari putaran ini — terutama pola spec Playwright yang menemukan murid lewat tombol `toBeEnabled`, dan peringatan agar tidak menyentuh berkas ber-UTF-8 dengan `Get-Content`/`Set-Content`. |
-| 2026-10-08 | Ditambahkan sesudah inspeksi pemilik: layar Laporan **sudah dilihat di perangkat dan dinilai cukup** ("sudah sangat oke"), butir daftar periksa 26–29 dicentang, dan catatan bahwa pemisahan istilah dibuat/dibagikan pada ekspor ikut disetujui lewat inspeksi itu. |
-| 2026-10-10 | Diperbarui sesudah **G3-06 tuntas dan v1.97.0 dirilis**: keadaan terukur (v1.97.0 · suite 1197/89 · `e2e:uiux` **64/0** termasuk layar Detail Murid), urutan pekerjaan (G3-06 dikeluarkan, **G3-07 jadi yang pertama**), dan enam jebakan baru dari putaran ini — terutama **hook React setelah gerbang `return`** (menjatuhkan satu layar penuh, lolos dari `tsc` dan suite, hanya tertangkap `eslint` + `e2e:uiux`), emoji di dalam tombol yang ditolak guard, `react-refresh/only-export-components`, jebakan nama `.ts` vs `.tsx` di Windows, catatan bahwa repo **tidak** memasang jsdom, dan satu flake PIN di guard tampilan. Ditambahkan juga dua penyimpangan yang mengikat: butir #10 tetap berpola halaman, dan `StudentDetail.tsx` dipotong lewat ekstraksi modal (bukan pemecahan per tab). |
-| 2026-10-11 | Diperbarui sesudah **G3-10 butir 3 tuntas dan v1.101.0 dirilis**: keadaan terukur (v1.101.0 · `tsc`/`eslint` bersih · 22 tes baru · **`e2e:uiux` tidak dijalankan pada putaran itu** dan itu ditulis apa adanya), urutan pekerjaan (**tidak ada tugas kode tersisa di Gelombang 3**; yang tersisa hanya pekerjaan tangan pemilik, kini **8 butir**: 34–39 ditambah butir daftar periksa Pengaturan yang belum dibuat), dan **tujuh jebakan baru** — terutama bahwa **status sebuah tugas di dokumen bisa salah** (G3-10 ditulis "belum" padahal empat dari lima butirnya sudah ada di kode sejak G3-09; yang menemukannya `grep` ke kode, bukan membaca ulang dokumen), bahwa **penanda lintas-reload untuk hal yang ikut terhapus reset harus hidup di luar basis data**, bahwa **penjaga "fitur yang seharusnya ada" butuh dua lapis** (perilaku + sambungan lewat berkas sumber `?raw`) supaya modul yang tidak dipanggil siapa pun tidak lolos, dan bahwa **tautan ke bagian Pengaturan butuh hash DAN pembacaan hash** karena akordeonnya dikendalikan `openSection`. |
-| 2026-10-11 | Diperbarui sesudah **G3-07 tuntas dan v1.98.0 dirilis**: keadaan terukur (v1.98.0 · suite **1226/90** · `e2e:uiux` **64/0** · `e2e` **68/12/6** dengan catatan bahwa satu kegagalan tambahan belum dipastikan warisan), urutan pekerjaan (G3-07 dikeluarkan, **G3-08 jadi yang pertama**, dan butir periksa manual 34–35 ditandai menunggu mata pemilik), serta **delapan jebakan baru** — terutama bahwa **menghitung pasangan `createObjectURL`/`revokeObjectURL` dari berkas sumber tidak bisa dipercaya** (penjaga pertama salah menuduh kode yang benar di tujuh berkas lalu dibuang), **Playwright mengabaikan spec di dalam direktori berawalan titik** (`No tests found` tanpa petunjuk), **Chromium menolak impor modul di halaman `file://`**, `useWebWorker` yang ±10× lebih lambat dengan hasil identik, `maxSizeMB` yang menekan mutu lebih dulu sehingga piksel hasilnya di bawah 640, `sr-only` yang tidak mengeluarkan kontrol dari urutan fokus, sasaran baris `StudentDetail.tsx` yang sekarang **≤700** dan hampir penuh (698), dan `undefined` pada `db.students.update()` yang **menghapus** kolomnya. Ditambahkan juga bagian penyimpangan G3-07: pemotongan lewat CSS, hapus-foto-berlaku-saat-Simpan, dan larangan mengembalikan janji "paling besar 150 KB" di antarmuka. |
+| 2026-12-10 | Isi prompt audit ditulis: peran pengawas, pagar data pemilik, protokol bukti, matriks 25 skenario, protokol paket perintah untuk AI pelaksana, kit kalibrasi enam tugas beserta ambang penugasan, batas perbaikan S0/S1, dan bentuk dokumen hasil. |
+| 2026-12-11 | **Berkas prompt disatukan atas keputusan pemilik.** Isi `PROMPT-AUDIT-KIMI.md` dipindahkan ke berkas ini lalu berkas terpisahnya dihapus. Mulai sekarang semua prompt ditulis di sini; tidak ada berkas prompt kedua. Aturannya masuk `ATURAN-AI.md` §9 dan `AGENTS.md` butir 8. |

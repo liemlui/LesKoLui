@@ -541,16 +541,101 @@ export function ringkasanPerubahanSesi(
   return bagian.length > 0 ? bagian.join(" · ") : undefined;
 }
 
+/**
+ * Batalkan sesi terjadwal — **keputusan pemilik 2026-12-11**: pembatalan TIDAK
+ * dicatat sebagai baris, karena jadwal hanyalah rencana dan baris `CANCELLED`
+ * hanya menumpuk data. Sebelum ini sesi ditandai `CANCELLED` dan tetap tersimpan.
+ *
+ * Sesi yang sudah masuk laporan tidak boleh hilang diam-diam: kalau ada laporan
+ * yang mencakupnya, fungsi ini menolak dan meminta laporan itu dibatalkan dulu.
+ */
 export async function cancelSession(id: string, statusReason?: string): Promise<void> {
   const session = await db.sessions.get(id);
   if (!session) throw new Error("Session not found");
   if (session.status !== "SCHEDULED") throw new Error("Only scheduled sessions can be cancelled");
-  await db.sessions.update(id, {
-    status: "CANCELLED",
-    statusReason: statusReason?.trim() || undefined,
-    updatedAt: timestamp(),
+  const terlapor = await db.reports.filter((r) => r.sessionIds.includes(id)).first();
+  if (terlapor) throw new Error("Sesi sudah masuk laporan. Batalkan laporannya lebih dahulu.");
+  await db.sessions.delete(id);
+  await logAudit(
+    "session.cancel",
+    "session",
+    id,
+    statusReason?.trim() || "Sesi terjadwal dibatalkan — baris dihapus",
+  );
+}
+
+/**
+ * Batalkan beberapa sesi sekaligus (fitur liburan, keputusan pemilik 2026-12-11).
+ * Hanya sesi `SCHEDULED` yang belum masuk laporan yang dihapus; sisanya dilewati
+ * dan tidak menggagalkan seluruh batch. Mengembalikan jumlah yang benar-benar dihapus.
+ */
+export async function cancelSessions(ids: string[], statusReason?: string): Promise<number> {
+  const unik = [...new Set(ids)];
+  if (unik.length === 0) return 0;
+  let dihapus = 0;
+  await db.transaction("rw", db.sessions, db.reports, async () => {
+    const reports = await db.reports.toArray();
+    const terlapor = new Set<string>();
+    for (const r of reports) for (const sid of r.sessionIds) terlapor.add(sid);
+    for (const id of unik) {
+      const s = await db.sessions.get(id);
+      if (!s || s.status !== "SCHEDULED" || terlapor.has(id)) continue;
+      await db.sessions.delete(id);
+      dihapus += 1;
+    }
   });
-  await logAudit("session.cancel", "session", id, statusReason?.trim() || undefined);
+  if (dihapus > 0) {
+    await logAudit(
+      "session.cancel",
+      "session",
+      "bulk",
+      `${dihapus} sesi terjadwal dibatalkan${statusReason?.trim() ? ` — ${statusReason.trim()}` : ""}`,
+    );
+  }
+  return dihapus;
+}
+
+/** Sesi terjadwal dalam rentang tanggal (dipakai pembatalan masal). */
+export async function listScheduledBetween(
+  start: string,
+  end: string,
+  studentId?: string,
+): Promise<Session[]> {
+  return db.sessions
+    .where("date").between(start, end, true, true)
+    .and((s) => s.status === "SCHEDULED" && (!studentId || s.studentId === studentId))
+    .toArray();
+}
+
+/** Jumlah baris `CANCELLED` lama yang bisa dibersihkan (tanpa menyentuh yang masih dirujuk laporan). */
+export async function countCancelledSessions(): Promise<number> {
+  const reports = await db.reports.toArray();
+  const dirujuk = new Set<string>();
+  for (const r of reports) for (const sid of r.sessionIds ?? []) dirujuk.add(sid);
+  return db.sessions.filter((s) => s.status === "CANCELLED" && !dirujuk.has(s.id)).count();
+}
+
+/**
+ * Bersihkan baris `CANCELLED` lama — sisa aturan sebelum 2026-12-11.
+ * Sesi yang masih dirujuk laporan atau invoice dilewati supaya tidak ada angka
+ * yang kehilangan sumbernya. Sekali jalan, dipicu tutor dari Pengaturan.
+ */
+export async function purgeCancelledSessions(): Promise<number> {
+  let dihapus = 0;
+  await db.transaction("rw", db.sessions, db.reports, async () => {
+    const reports = await db.reports.toArray();
+    const dirujuk = new Set<string>();
+    for (const r of reports) for (const sid of r.sessionIds ?? []) dirujuk.add(sid);
+    const rows = await db.sessions
+      .filter((s) => s.status === "CANCELLED" && !dirujuk.has(s.id))
+      .toArray();
+    if (rows.length > 0) await db.sessions.bulkDelete(rows.map((r) => r.id));
+    dihapus = rows.length;
+  });
+  if (dihapus > 0) {
+    await logAudit("session.cancel", "session", "purge", `${dihapus} sesi batal lama dibersihkan`);
+  }
+  return dihapus;
 }
 
 export async function markSessionNoShow(
