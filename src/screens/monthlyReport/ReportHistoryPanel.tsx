@@ -10,7 +10,7 @@
 import MaskedMoney from "../../components/ui/MaskedMoney";
 import EmptyState from "../../components/EmptyState";
 import { BookIcon } from "../../components/icons";
-import { dayLabel, monthLabel, periodLabel } from "../../lib/format";
+import { dayLabel, dateInWIB, monthLabel, periodLabel } from "../../lib/format";
 import { reportStatus, type MonthlyReport } from "../../db/types";
 
 interface ReportHistoryPanelProps {
@@ -84,7 +84,7 @@ export default function ReportHistoryPanel({
                             rentang yang lebih lebar daripada sesinya. */}
                         <p className="text-[11px] text-[var(--ink-muted)]">
                           {row.periodStart} → {row.periodEnd} · {row.sessionIds.length} sesi
-                          {row.createdAt ? ` · dibuat ${dayLabel(row.createdAt.slice(0, 10))}` : ""}
+                          {row.createdAt ? ` · dibuat ${dayLabel(dateInWIB(row.createdAt) ?? row.createdAt.slice(0, 10))}` : ""}
                         </p>
                       </div>
                       <button

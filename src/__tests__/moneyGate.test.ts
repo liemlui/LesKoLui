@@ -4,6 +4,9 @@ import snapshotSrc from "../screens/home/OperationalSnapshot.tsx?raw";
 import studentsSrc from "../screens/Students.tsx?raw";
 import studentDetailSrc from "../screens/StudentDetail.tsx?raw";
 import sessionModalSrc from "../screens/studentDetail/SessionDetailModal.tsx?raw";
+import uangBlokSrc from "../screens/studentDetail/UangBlok.tsx?raw";
+import riwayatBayarSrc from "../screens/studentDetail/RiwayatPembayaran.tsx?raw";
+import noteEditSrc from "../screens/studentDetail/SessionNoteEditModal.tsx?raw";
 import monthlyReportSrc from "../screens/MonthlyReport.tsx?raw";
 import waBillingSrc from "../lib/waBilling.ts?raw";
 import invoicePresentationSrc from "../lib/invoicePresentation.ts?raw";
@@ -25,6 +28,9 @@ import invoicePresentationSrc from "../lib/invoicePresentation.ts?raw";
 const GATED = {
   "Detail murid": studentDetailSrc,
   "Modal detail sesi": sessionModalSrc,
+  "Blok uang murid": uangBlokSrc,
+  "Riwayat pembayaran murid": riwayatBayarSrc,
+  "Modal catatan & biaya sesi": noteEditSrc,
   "Laporan bulanan": monthlyReportSrc,
 };
 

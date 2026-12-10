@@ -9,6 +9,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { exportJpeg, exportPng, exportPdf, deliverFiles, downloadFile } from "../../lib/exportReport";
+import { namaBerkasLaporan } from "../../lib/reportFileName";
 import { upsertReport } from "../../db/repos";
 import type { MonthlyReport, Student } from "../../db/types";
 import type { ReportData } from "../../template/types";
@@ -73,7 +74,7 @@ export function useReportExport(deps: {
     setExportStage("menyiapkan-halaman");
     setMessage("");
     setPendingFiles([]);
-    const base = `Laporan-${student.name}-${periodLabel}`.replace(/\s+/g, "-");
+    const base = namaBerkasLaporan(student.name, periodLabel);
     const exportRoot = reportExportRef.current ?? document;
     // JPG/PNG/PDF memakai komposisi halaman yang sama (tinggi otomatis) —
     // tidak ada lagi perbedaan rasio antar format.

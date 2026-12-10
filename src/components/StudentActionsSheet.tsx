@@ -179,10 +179,11 @@ export default function StudentActionsSheet({
                 {deleteSummary.raporGrades > 0 && <li>• {deleteSummary.raporGrades} nilai rapor</li>}
                 {deleteSummary.iaee > 0 && <li>• {deleteSummary.iaee} proyek</li>}
                 {deleteSummary.studyNote > 0 && <li>• catatan belajar</li>}
+                {deleteSummary.captureDrafts > 0 && <li>• {deleteSummary.captureDrafts} draf catatan sesi yang belum tersimpan</li>}
                 {deleteSummary.sessions === 0 && deleteSummary.reports === 0 &&
                  deleteSummary.payments === 0 && deleteSummary.followUps === 0 &&
                  deleteSummary.raporGrades === 0 && deleteSummary.iaee === 0 &&
-                 deleteSummary.studyNote === 0 && (
+                 deleteSummary.studyNote === 0 && deleteSummary.captureDrafts === 0 && (
                   <li>• Tidak ada riwayat — hanya profil</li>
                 )}
               </ul>

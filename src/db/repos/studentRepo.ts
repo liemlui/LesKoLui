@@ -169,7 +169,7 @@ export async function deleteStudent(id: string): Promise<void> {
   const tables = [
     db.students, db.sessions, db.reports,
     db.payments, db.followUps, db.raporGrades,
-    db.iaeeProjects, db.studyNotes, db.captureDrafts,
+    db.iaeeProjects, db.studyNotes, db.captureDrafts, db.expenses,
   ];
   await db.transaction("rw", tables, async () => {
     await db.students.delete(id);
@@ -181,6 +181,10 @@ export async function deleteStudent(id: string): Promise<void> {
     await db.iaeeProjects.where({ studentId: id }).delete();
     await db.studyNotes.where({ studentId: id }).delete();
     await db.captureDrafts.where({ studentId: id }).delete();
+    // Pengeluaran adalah catatan uang tutor, bukan milik murid: barisnya
+    // DIPERTAHANKAN, hanya tautannya dilepas supaya tidak menunjuk murid yang
+    // sudah tidak ada (temuan audit 2026-12-10 F4).
+    await db.expenses.where({ studentId: id }).modify((e) => { delete e.studentId; });
   });
   await logAudit("student.delete", "student", id, student?.name);
 }
@@ -196,6 +200,8 @@ export interface StudentDeleteSummary {
   iaee: number;
   followUps: number;
   studyNote: number;
+  /** Draf Catat Sesi yang belum tersimpan — ikut terhapus, jadi wajib dihitung. */
+  captureDrafts: number;
 }
 
 /**
@@ -209,7 +215,7 @@ export interface StudentDeleteSummary {
  * Tidak ada yang ditulis; ini murni pembacaan.
  */
 export async function studentDeleteSummary(studentId: string): Promise<StudentDeleteSummary> {
-  const [sessions, reports, payments, raporGrades, iaee, followUps, note] = await Promise.all([
+  const [sessions, reports, payments, raporGrades, iaee, followUps, note, drafts] = await Promise.all([
     listSessionsByStudent(studentId),
     listReportsByStudent(studentId),
     listPaymentsByStudent(studentId),
@@ -217,6 +223,7 @@ export async function studentDeleteSummary(studentId: string): Promise<StudentDe
     listIaEeProjects(studentId),
     listPendingFollowUps(studentId),
     getStudyNote(studentId),
+    db.captureDrafts.where({ studentId }).count(),
   ]);
   return {
     sessions: sessions.length,
@@ -226,6 +233,7 @@ export async function studentDeleteSummary(studentId: string): Promise<StudentDe
     iaee: iaee.length,
     followUps: followUps.length,
     studyNote: note ? 1 : 0,
+    captureDrafts: drafts,
   };
 }
 

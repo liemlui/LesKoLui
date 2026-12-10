@@ -9,7 +9,7 @@
  */
 
 import { formatRupiahDisplay } from "../../lib/moneyDisplay";
-import { dayLabel, monthLabel } from "../../lib/format";
+import { dayLabel, dateInWIB, monthLabel } from "../../lib/format";
 import { reportDisplayStatus, reportStatus, type MonthlyReport, type Payment } from "../../db/types";
 import type { ReportReadinessItem } from "./helpers";
 
@@ -111,7 +111,7 @@ export default function ReportStatusPanel({
             </p>
             <p className="mt-0.5 text-xs opacity-80">
               {displayStatus === "shared"
-                ? `Periode belajar dikunci dan laporan sudah ditandai dibagikan ${report.sharedAt || report.pdfGeneratedAt ? `pada ${dayLabel((report.sharedAt || report.pdfGeneratedAt)!.slice(0, 10))}` : ""}.`
+                ? `Periode belajar dikunci dan laporan sudah ditandai dibagikan ${report.sharedAt || report.pdfGeneratedAt ? `pada ${dayLabel(dateInWIB((report.sharedAt || report.pdfGeneratedAt)!) ?? (report.sharedAt || report.pdfGeneratedAt)!.slice(0, 10))}` : ""}.`
                 : "Periode belajar sudah dikunci sebagai laporan final. Setelah berkasnya dikirim ke orang tua, tandai agar statusnya jelas."}
             </p>
             {/* D6 — angka final dibekukan supaya nominal yang sudah dikirim tidak

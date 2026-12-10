@@ -42,9 +42,9 @@ dan tidak diubah. Uji hapus dan uji seri memakai salinan itu, bukan data di pera
 |---|---|---|---|---|
 | F1 | **ditutup 2026-12-11 (D21)** | `cancelSession` menghapus baris; jejak audit tetap. 312 baris lama bisa dibersihkan dari Pengaturan | Sesi batal tidak lagi menumpuk; riwayat tidak menampilkannya — sesuai keputusan pemilik | Pemilik |
 | F2 | S3 | `src/db/repos/studentRepo.ts:191-199` vs `:183` | `captureDrafts` ikut dihapus tetapi tidak dihitung di ringkasan konfirmasi | Agen (dokumentasi) |
-| F3 | S2 | `src/db/db.ts:43-112` | Tidak ada tes yang membuat DB berskema lama lalu menaikkannya ke v16; klaim di `db.ts:136-138` bukan bukti | Pemilik (uji baru) |
-| F4 | S3 (laten) | `src/db/repos/studentRepo.ts:167-186` | Hapus murid tidak membersihkan `expenses.studentId`. **Data nyata: 0 dari 31 pengeluaran tertaut murid**, jadi belum berdampak hari ini | Agen (laporan) |
-| F5 | S3 | `src/screens/monthlyReport/ReportStatusPanel.tsx:114`; `ReportHistoryPanel.tsx:87` | Tanggal berbagi/laporan dipotong dari ISO UTC dengan `slice(0,10)`, bukan WIB; laporan yang dibuat sesudah pukul 00:00 WIB dapat tampil bertanggal kemarin | Agen (satu baris, bila disetujui) |
+| F3 | **diperbaiki 2026-12-11** | `migration.test.ts`: v3→v16 tanpa baris hilang | Lubang bukti D2 ditutup | Agen |
+| F4 | **diperbaiki 2026-12-11** | `deleteStudent` melepas `expenses.studentId`; diuji `studentDelete.test.ts` | Baris uang tetap, tautan yatim hilang | Agen |
+| F5 | **diperbaiki 2026-12-11** | `dateInWIB` di panel status & riwayat laporan | Tanggal tidak lagi bergeser ke kemarin | Agen |
 | F6 | **diperbaiki 2026-12-11 (D24)** | `App.tsx` batas galat per layar; penjaga `appErrorBoundary.test.ts` | Satu layar gagal tidak lagi mematikan navigasi | Pemilik |
 | F7 | S3 (laten) | `src/db/repos/paymentRepo.ts:389`; `src/screens/payments/TagihanTab.tsx:726` | Bulan tagihan paket = bulan sesi terakhir; tutor tidak bisa memilih. **Data nyata: 0 invoice lintas bulan**, jadi belum berdampak hari ini | Pemilik (perilaku, bila muncul) |
 | F8 | **diperbaiki 2026-12-11 (D24)** | `backupValidation.ts` mengenali lima field sah; penjaga di `backupValidation.test.ts` | 86 peringatan palsu hilang; field asing tetap diperingatkan | Pemilik |
@@ -54,7 +54,7 @@ dan tidak diubah. Uji hapus dan uji seri memakai salinan itu, bukan data di pera
 | ID | Status | Bukti |
 |---|---|---|
 | D1 | **lulus (data asli)** | Impor berkas pemilik ke DB 0 baris → 22 murid · 1.393 sesi · 69 laporan · 63 tagihan · 31 pengeluaran · 39 follow-up · 17 catatan, **persis** `tableCounts`; impor kedua tidak menggandakan; 0 yatim. `.design-audit/audit/2026-12-10/restore-real.txt` |
-| D2 | belum dibuktikan | Tidak ada tes DB lama → v16 |
+| D2 | **lulus (2026-12-11)** | `src/__tests__/migration.test.ts` membuat DB v3, mengisi bentuk lama, lalu membuka `JurnalDB` sekarang: baris utuh, `subject`→`subjects`, periode & `dueAt` terisi |
 | D3 | **lulus** (hapus eksplisit) | Data asli: murid 175 sesi/4 laporan/3 tagihan (semua lunas)/5 follow-up dihapus → semuanya 0, baris murid 0, pengeluaran total tetap 31, yatim 0. Konfirmasi + PIN `StudentActionsSheet.tsx:158,177,194`. Celah laten: F4 |
 | D4 | **diganti oleh D21 (2026-12-11)** | “Batal tidak ditagih” lulus (0 dari 312 masuk laporan/invoice). Pemilik memutuskan pembatalan **tidak dicatat**: `cancelSession` kini menghapus baris + satu jejak audit, dengan penjaga `sessionCancel.test.ts` |
 | D5 | **lulus (data asli)** | Seri 53 baris: sebelum = sesudah, ID sama, tanpa sesi hantu; durasi seluruh seri berubah ke 2 jam. `data-checks-2.txt` |
@@ -139,3 +139,4 @@ yang tidak ada.
 |---|---|
 | 2026-12-10 | Dibuat. Baseline, peta risiko, matriks §7, tujuh temuan berperingkat, dan batas kejujuran diisi dari bukti yang terkumpul. Tidak ada perubahan kode; tidak ada rilis. |
 | 2026-12-11 | Empat keputusan pemilik (D21–D24) dikerjakan: pembatalan menghapus baris + pembatalan masal + pembersih sesi lama, lima field sah dikenali saat restore, batas galat per layar. Diterbitkan sebagai **v1.119.0**. Gate: tsc ✓ · suite 1.645/116 ✓ · eslint 0 error · build ✓ · check:docs ✓ · Playwright smoke + home-exit **10 lulus**. |
+| 2026-12-11 | Sisa temuan dikerjakan dan diterbitkan sebagai **v1.120.0**: migrasi v3→v16 teruji (D2/F3 lulus), tanggal WIB (F5), pengeluaran tidak yatim + draf dihitung (F4/F2), nama berkas ekspor aman (S8), penjaga uang diperluas (A2). Gate: tsc ✓ · suite **1.655 tes / 119 berkas** ✓ · eslint 0 error · build ✓ · check:docs ✓ · `report-export` 2 lulus. |

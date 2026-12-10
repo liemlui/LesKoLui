@@ -11,6 +11,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.120.0",
+    date: "2026-12-11",
+    title: "Migrasi basis data akhirnya teruji, tanggal laporan memakai WIB, dan hapus murid tidak meninggalkan tautan yatim",
+    items: [
+      "**Migrasi dari basis data lama kini punya tes.** Tes membuat basis data berskema lama (v3), mengisinya dengan bentuk data lama, lalu menaikkannya ke versi sekarang: tidak ada baris hilang, `subject` menjadi `subjects`, laporan lama mendapat periode, dan tagihan lama mendapat jatuh tempo.",
+      "**Tanggal laporan memakai WIB, bukan UTC.** Laporan yang dibuat atau dibagikan antara pukul 00.00–07.00 WIB tidak lagi tampil bertanggal kemarin.",
+      "**Hapus murid tidak meninggalkan pengeluaran yatim.** Baris pengeluaran dipertahankan (itu catatan uang tutor), hanya tautan ke murid yang dilepas. Ringkasan konfirmasi kini juga menghitung draf Catatan Sesi yang ikut terhapus.",
+      "**Nama berkas ekspor dibersihkan dari karakter terlarang.** Nama murid tetap ada; garis miring, titik dua, dan tanda kutip tidak lagi menghasilkan nama berkas aneh.",
+      "**Penjaga uang diperluas** ke blok Uang murid, riwayat pembayaran, dan modal catatan/biaya sesi — bukan hanya layar Detail Murid.",
+      "**Pemeriksaan:** `npx tsc -b` lulus · suite penuh lulus · `npm run build` lulus · `npm run check:docs` 0 pelanggaran.",
+    ],
+  },
+  {
     version: "v1.119.0",
     date: "2026-12-11",
     title: "Batalkan sesi kini menghapus jadwal, ada pembatalan masal, dan dua cacat audit ditutup",
