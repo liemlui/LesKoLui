@@ -1,4 +1,4 @@
-# PROMPT-SESI-BERIKUTNYA — P5 menunggu isian pemilik (P6 sudah selesai)
+# PROMPT-SESI-BERIKUTNYA — P5 terisi: butir 45 GAGAL + lima permintaan pemilik
 
 > **Ini satu-satunya berkas prompt proyek ini.** Setiap prompt baru mengganti isi berkas ini.
 > Dilarang membuat `PROMPT-*.md` baru di folder mana pun, termasuk `docs/arsip/` (`ATURAN-AI.md` §9 P1).
@@ -6,9 +6,10 @@
 > `ATURAN-AI.md` atau `PEKERJAAN.md`, dua berkas itu yang menang.
 
 > **Sekilas.** Jenis: prompt kerja lanjutan. Status: berlaku sesudah putaran **2026-12-11** yang
-> menutup **P6** dan meninggalkan **P5** menunggu isian pemilik. Versi rilis tetap dibaca dari
-> `package.json`; putaran P6 **tidak** menaikkan versi karena tidak ada perubahan perilaku.
-> Untuk siapa: AI pengawas yang memimpin, dengan subagen sebagai pelaksana.
+> menutup **P6** dan menerima **isian P5 pemilik**. Versi rilis tetap dibaca dari `package.json`
+> (jangan mengutip angka dari dokumen). Putaran P5 **tidak** menaikkan versi karena tidak ada
+> perubahan perilaku yang dikirim. Untuk siapa: AI pengawas yang memimpin, dengan subagen sebagai
+> pelaksana.
 
 ---
 
@@ -17,9 +18,10 @@
 Anda adalah **pengawas** untuk aplikasi **Les Ko Lui** (jurnal les privat, PWA lokal-first,
 IndexedDB lewat Dexie, tanpa server data). Aplikasi sudah dipakai dengan data murid sungguhan.
 
-Putaran 2026-12-11 sudah **mengirim v1.121.0** (F7 · S5 · S1 · A3) dan menutup **P6**; lihat
-`SERAH-TERIMA.md` §4.18. **Jangan mengerjakan ulang kelima pekerjaan itu.** Yang tersisa hanya
-**P5**, yang hanya bisa ditutup oleh isian pemilik.
+Putaran 2026-12-11 sudah **mengirim v1.121.0**, menutup **P6**, dan menerima **isian P5 pemilik**:
+**tujuh butir LULUS dicentang** (1 · 2 · 3 · 7 · 8 · 9 · 42) dan **butir 45 GAGAL**. Catatan pemilik
+pada butir 2 · 7 · 8 · 9 · 42 bukan kelulusan yang perlu diuji ulang, melainkan **lima pekerjaan
+baru** yang sudah dicatat di `PEKERJAAN.md` §4. Jangan mengerjakan ulang butir yang sudah LULUS.
 
 ### 1. Fakta yang tidak perlu dicari ulang
 
@@ -33,12 +35,11 @@ Putaran 2026-12-11 sudah **mengirim v1.121.0** (F7 · S5 · S1 · A3) dan menutu
 | Suite di sandbox | `$env:NODE_OPTIONS = "--require=../.dsh-vitest-shim.cjs"; npm run test:sandbox` — jalur **relatif**, satu proses PowerShell. |
 | E2E | `e2e` dan `e2e:uiux` memakai port 5174 yang sama: **berurutan**, jangan bersamaan. |
 | Dev server | jangan jalankan server kedua di repo yang sama tanpa `cacheDir` terpisah. |
-| Berkas terlarang | `src/db/db.ts`, `src/lib/crypto.ts`, isi `formatRupiah()`, `src/lib/waBilling.ts`, `src/lib/invoicePresentation.ts`, `src/lib/engagement.ts`, `src/lib/finance.ts`, `src/lib/financePipeline.ts`, `src/lib/csv.ts`, seluruh `src/template/`, `STEP_META`, prompt di `src/lib/aiClient.ts` — kecuali dibuka D12/D19. |
+| Berkas terlarang | `src/db/db.ts`, `src/lib/crypto.ts`, isi `formatRupiah()`, `src/lib/waBilling.ts`, `src/lib/invoicePresentation.ts`, `src/lib/engagement.ts`, `src/lib/finance.ts`, `src/lib/financePipeline.ts`, `src/lib/csv.ts`, seluruh `src/template/`, `STEP_META`, prompt di `src/lib/aiClient.ts` — kecuali dibuka D12/D19 atau keputusan baru. |
 | Larangan lain | menambah pustaka, mengubah `playwright.config.ts`/`vite.config.ts`, mengubah enam langkah wizard, mode gelap, CI. |
 | Reset total | butir 39 dilewati pemilik (D14). Jangan dijalankan. |
-| Data pemilik | berkas `leskolui-backup-2026-12-10.jles` hanya untuk dibaca/diimpor ke profil sekali pakai. Jangan memindahkan, menimpa, atau mengompres ulang. |
-| Bukti audit | `.design-audit/audit/2026-12-11/` memuat bukti F7/S5/S1/A3 dan `Playwright-P6.txt`. Boleh dibaca; hapus hanya sesudah rilis berikutnya dan tidak lagi dirujuk (`ATURAN-AI.md` §9 P3). |
-| Spec P6 | `e2e/p6-bukti-browser.spec.ts` **sudah dihapus** sesudah bukti dicatat. Jangan membuat penjaga permanen tanpa keputusan pemilik. |
+| Data pemilik | `leskolui-backup-2026-12-10.jles` hanya untuk dibaca/diimpor ke **profil sekali pakai**. Jangan memindahkan, menimpa, atau mengompres ulang. |
+| Bukti P5/P6 | `.design-audit/audit/2026-12-11/` (panduan-cek-manual.html · Playwright-P6.txt · playwright-p5-45.txt · check-docs-p6.txt). Boleh dibaca; hapus hanya sesudah rilis berikutnya dan tidak lagi dirujuk (`ATURAN-AI.md` §9 P3). |
 
 ### 2. Hukum yang tidak boleh dilanggar
 
@@ -69,32 +70,62 @@ Putaran 2026-12-11 sudah **mengirim v1.121.0** (F7 · S5 · S1 · A3) dan menutu
 
 ### 4. Pekerjaan yang harus diselesaikan
 
-#### P5 — hasil cek manual pemilik (menunggu isian)
+Urutannya mengikat. Selesaikan satu sampai buktinya jelas sebelum pindah ke berikutnya.
 
-- **Masalah.** Butir `PEKERJAAN.md` §5 hanya boleh ditutup oleh isian pemilik. Panduan yang berlaku
-  sekarang: `.design-audit/audit/2026-12-11/panduan-cek-manual.html` — 8 butir terbuka, dipakai
-  dengan **data asli di HP**, dan tiap butir menunjuk bagian layar yang harus dilihat. Panduan lama
-  2026-12-10 sudah basi (v1.119.0 dan nomor langkahnya tidak cocok). Tiga putaran berturut-turut
-  belum menerima isian itu, jadi tidak ada satu butir pun yang dicentang.
-- **Sasaran.** Bila pesan pertama sesi memuat teks hasil cek manual pemilik, proses sebagai
-  **keputusan pemilik yang final**:
-  - `LULUS` → **jangan diuji ulang**; centang butirnya dan kutip bukti yang disebut pemilik.
-  - `GAGAL` → **reproduksi lebih dulu** (kode/berkas:baris atau langkah di perangkat). Setelah
-    penyebab terbukti, perbaiki hanya cacat itu; kalau bentuk perbaikannya mengubah perilaku
-    pengguna, berhenti dan tanya pemilik.
-  - `TIDAK BISA DIUJI` → catat apa adanya di batas kejujuran (`SERAH-TERIMA.md` §4), jangan dicentang.
-- **Bila isian tidak ada:** jangan menebak, jangan mencentang apa pun. Laporkan satu baris
-  "P5 menunggu isian pemilik" dan berhenti; tidak ada pekerjaan lain yang menunggu.
-- **Bukti wajib.** Nama butir + tanda + kutipan isian pemilik (bukan ringkasan Anda), dan
-  `npm run check:docs` hijau sesudah §5 disentuh.
-- **Berhenti bila.** Isian memuat `GAGAL` yang menuntut perubahan di luar kode/uang/data —
-  laporkan, jangan paksakan.
+#### 45-A — Reproduksi butir 45 sebelum menyentuh kode
 
-#### P7 — temuan baru (hanya bila muncul)
+- **Masalah.** Pemilik: *"saya pernah ganti murid dengan ubah dropdown murid di sesi terkait, tapi
+  tarif nya masih nominal tarif lama itu... Harusnya jika murid berubah maka sesi dari murid lama di
+  batalkan sesi, batalkan sesi tidak masuk ke database dan betul di hilangkan."*
+- **Sasaran.** Buktikan **penyebab** gejala itu pada data/salinan, bukan menebak.
+- **Langkah persis.** (a) Baca `src/db/repos/sessionRepo.ts:271-365` (jalur `updateSession`) dan
+  `:927-979` (`updateSeriesSessions`), `src/screens/home/manageSessionForm.ts:128-146`, dan
+  `src/screens/home/ManageSessionSheet.tsx:186-289`. (b) Jalankan
+  `npx playwright test e2e/session-transfer-pricing.spec.ts --project=chromium` sekali: pada
+  2026-12-11 hasilnya **4 lulus / 0 gagal**, jadi jalur bawaan sudah bekerja. (c) Impor
+  `leskolui-backup-2026-12-10.jles` ke **profil sekali pakai** (bukan profil pemilik), lalu periksa
+  sesi yang dipindah: `hourlyRate` murid tujuan, `cost`/`costOverride`/`rateSnapshot` sesi,
+  `seriesId`, dan apakah sesi sudah tercakup `reports`/`payments`. (d) Simulasikan temuan itu di
+  uji sementara (boleh di `src/__tests__/` lalu dihapus) dan kembalikan tabel bukti.
+- **Bukti yang harus dikembalikan.** Tabel: sesi · murid lama → baru · tarif lama/baru · cost sebelum/sesudah ·
+  costOverride · series · sudah ditagih? · hasil. Sertakan `file:line` untuk setiap klaim.
+- **Berhenti bila.** Data tidak memuat sesi yang dimaksud, atau penyebabnya tetap tidak terbukti.
+  Jangan mengubah kode; minta reproduksi minimal kepada pemilik (layar mana, sesi mana, apakah
+  punya nominal manual, apakah sudah masuk tagihan) dan catat sebagai batas kejujuran.
 
-- Cacat yang ditemukan di luar P5: **laporkan**, tambahkan baris `PEKERJAAN.md` §4 dengan tanggal
-  + sumber, jangan diperbaiki diam-diam. Kalau menyentuh uang/data/perilaku pengguna, berhenti dan
-  tanya pemilik.
+#### 45-B — Perbaiki hanya setelah bentuknya diputuskan pemilik
+
+Dua bentuk, dan **keduanya mengubah perilaku**; pilih satu atas keputusan pemilik:
+
+- **A. Tetap "pindah pemilik" (D20), perbaiki fallback.** Bila murid tujuan tidak punya
+  `hourlyRate`, jangan diam-diam memakai tarif murid lama; tampilkan alasan dan blokir simpan
+  (atau pakai 0 dengan peringatan). Kecil, tetapi tidak memenuhi permintaan "batalkan sesi lama".
+- **B. Usul pemilik: batalkan baris lama, lalu buat jadwal baru.** Sesi terjadwal lama **dihapus**
+  (D21: tidak masuk database, hanya satu jejak audit), lalu dibuat sesi `SCHEDULED` baru untuk murid
+  baru dengan tarifnya. Berlaku hanya untuk sesi **terjadwal**; sesi yang sudah `DONE`/masuk laporan
+  **ditolak**. Perlu keputusan: apa yang terjadi pada seri (hanya baris ini atau seluruh seri),
+  apakah tanggal/jam/durasi dipertahankan, dan apakah tombolnya tetap bernama "Simpan perubahan".
+- **Jangan** mengerjakan B sebelum pemilik mengonfirmasi konsekuensinya (menghapus baris, D20
+  berubah, tagihan/riwayat). Setelah diputuskan: tulis tes merah dulu, lalu perbaiki, lalu jalankan
+  `e2e/session-transfer-pricing.spec.ts` + suite + `build` sekali.
+
+#### 45-C — Lima pekerjaan baru dari catatan P5 (jangan dicampur dengan 45-B)
+
+Semuanya sudah dicatat di `PEKERJAAN.md` §4 (baris 2026-12-11). Urutan yang disarankan:
+
+1. **Katalog IGCSE Science.** Periksa `C3` (Combined Science termasuk 16 pasangan Cambridge yang
+   kosong) dan `src/__tests__/topicGapCount.test.ts`; tambah unit Science grade 7 yang benar-benar
+   bersumber kerangka silabus. **Tidak** mengubah perilaku pengguna.
+2. **Indikator/mood/situasi.** Susun daftar chip final untuk enam indikator, `MOODS`, dan
+   `SITUASI_CHIPS`; tentukan apakah "telat"/"pulang lebih awal" masuk indikator skor atau konteks.
+   Tunjukkan daftar itu kepada pemilik sebelum dipasang — menambah chip dapat menggeser skor.
+3. **Model skor.** Usulkan rumus yang memisahkan **keterlibatan** dan **pemahaman materi**, beserta
+   sumber datanya (tag respons/nilai) dan bentuk tampilannya di laporan bulanan per sesi. Jangan
+   mengubah arti angka yang dilihat orang tua tanpa persetujuan.
+4. **Ringkasan AI dan gaya penulisan.** Usulkan satu gaya bawaan (hapus pemilih Rapikan/Perluas/
+   Ringkas), pastikan AI tidak memprediksi skor, dan ringkasan sesi memakai seluruh konteks sebagai
+   bahan laporan. Prompt `aiClient.ts` masih terlarang; minta keputusan baru yang menyebut bagian
+   prompt yang dibuka sebelum menyuntingnya.
 
 ### 5. Gate dan rilis
 
@@ -110,7 +141,9 @@ Putaran 2026-12-11 sudah **mengirim v1.121.0** (F7 · S5 · S1 · A3) dan menutu
 
 ### 6. Batas kejujuran yang harus dipertahankan
 
-- P5 hanya sah dengan isian pemilik; tanpa itu, tidak ada butir §5 yang boleh dicentang.
+- Butir 45 **belum selesai**; jangan mencentangnya atau menyebutnya diperbaiki sebelum penyebabnya
+  terbukti dan perbaikannya diuji.
+- Tujuh butir P5 yang LULUS **tidak diuji ulang** dan tidak dibuka lagi tanpa alasan baru.
 - P6 sudah membuktikan klik/reload PIN dan pemilih bulan **di Chromium headless**, bukan di
   perangkat pemilik; tampilannya tetap belum dinilai mata.
 - Perilaku perangkat (PWA, lockout PIN, foto besar, ekspor JPG/PDF) tidak dapat dibuktikan mesin.
