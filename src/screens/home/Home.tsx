@@ -297,9 +297,13 @@ export default function Home() {
       {bulkOpen && (
         <BulkCancelModal
           today={today}
-          students={students ?? []}
+          students={allStudents ?? []}
           onClose={() => setBulkOpen(false)}
-          onDone={(n) => { setBulkOpen(false); msg(`${n} sesi dibatalkan`); }}
+          onDone={(n, diminta) => {
+            setBulkOpen(false);
+            if (n < diminta) msg(`${n} dari ${diminta} sesi dibatalkan — sisanya sudah masuk laporan`);
+            else msg(`${n} sesi dibatalkan`);
+          }}
         />
       )}
       {manageTarget && (

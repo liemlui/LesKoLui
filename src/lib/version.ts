@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.125.0",
+    date: "2026-12-13",
+    title: "Tanggal pembatalan masal tidak lagi mundur sehari, dan jejak pembersihan sesi punya label sendiri",
+    items: [
+      "**Tanggal “sampai” pada pembatalan masal tidak lagi mundur sehari.** Penambahan hari dulu memakai tengah malam lokal lalu diubah ke UTC, sehingga di WIB hasilnya 29 hari, bukan 30. Sekarang memakai aritmetika tanggal kalender (`plusDaysYmd`) dan diuji lintas bulan, tahun, serta tahun kabisat.",
+      "**Pembersihan sesi batal lama punya jejak sendiri** di Riwayat Aktivitas: “Bersihkan sesi batal lama”, bukan lagi “Batalkan sesi”.",
+      "**Nama murid nonaktif tetap tampil** di daftar pembatalan masal, dan bila sebagian sesi dilewati karena sudah masuk laporan, pesannya menyebut jumlah yang benar-benar dibatalkan.",
+      "**Pemeriksaan:** `npx tsc -b` lulus · suite **1690 tes / 123 berkas** lulus · `npm run build` lulus · `npm run check:docs` 0 pelanggaran.",
+    ],
+  },
+  {
     version: "v1.124.0",
     date: "2026-12-11",
     title: "Skor keterlibatan dipisahkan dari pemahaman; catatan AI diringkas satu gaya tanpa menaksir skor",

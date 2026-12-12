@@ -640,7 +640,7 @@ export async function purgeCancelledSessions(): Promise<number> {
     dihapus = rows.length;
   });
   if (dihapus > 0) {
-    await logAudit("session.cancel", "session", "purge", `${dihapus} sesi batal lama dibersihkan`);
+    await logAudit("session.purge", "session", "purge", `${dihapus} sesi batal lama dibersihkan`);
   }
   return dihapus;
 }

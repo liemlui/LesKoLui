@@ -525,6 +525,8 @@ export interface StudyNote {
 export type AuditAction =
   | "session.delete"
   | "session.cancel"
+  /** Pembersihan baris `CANCELLED` lama dari aturan sebelum 2026-12-11. */
+  | "session.purge"
   /**
    * Satu sesi **diubah** (bukan dibatalkan, bukan dihapus) — butir C5, keputusan
    * pemilik 2026-10-15. Sebelum ini hanya pembatalan, ketidakhadiran,

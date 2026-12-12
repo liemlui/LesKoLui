@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Modal from "../../components/Modal";
 import { listScheduledBetween, cancelSessions } from "../../db/repos";
+import { plusDaysYmd } from "../../lib/dateMath";
 import type { Student } from "../../db/types";
 
 /**
@@ -18,20 +19,14 @@ import type { Student } from "../../db/types";
 
 interface Props {
   onClose: () => void;
-  onDone: (jumlah: number) => void;
+  onDone: (jumlah: number, diminta: number) => void;
   students: Student[];
   today: string;
 }
 
-function plusDays(ymd: string, days: number): string {
-  const d = new Date(ymd + "T00:00:00");
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
 export default function BulkCancelModal({ onClose, onDone, students, today }: Props) {
   const [mulai, setMulai] = useState(today);
-  const [selesai, setSelesai] = useState(plusDays(today, 30));
+  const [selesai, setSelesai] = useState(plusDaysYmd(today, 30));
   const [rows, setRows] = useState<{ id: string; studentId: string; date: string; time?: string }[]>([]);
   const [dipilih, setDipilih] = useState<Set<string>>(new Set());
   const [memuat, setMemuat] = useState(false);
@@ -100,7 +95,7 @@ export default function BulkCancelModal({ onClose, onDone, students, today }: Pr
     setGalat(null);
     try {
       const n = await cancelSessions([...dipilih]);
-      onDone(n);
+      onDone(n, dipilih.size);
     } catch (e) {
       setGalat(e instanceof Error ? e.message : String(e));
       setMenyimpan(false);
