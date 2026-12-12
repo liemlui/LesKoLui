@@ -6,9 +6,10 @@ import {
   resolveSubjectAliases,
   searchTopics,
   searchTopicsExpanded,
+  browseTopicsForSubjects,
 } from "../lib/ibTopics";
 import {
-  IB_MYP_SUBJECTS, IB_DP_GROUPS, CAMBRIDGE_IGCSE_GROUPS, CAMBRIDGE_OLEVEL_GROUPS,
+  IB_MYP_SUBJECTS, IB_DP_GROUPS, CAMBRIDGE_LOWER_SECONDARY_GROUPS, CAMBRIDGE_IGCSE_GROUPS, CAMBRIDGE_OLEVEL_GROUPS,
   CAMBRIDGE_ASLEVEL_GROUPS, AP_GROUPS, NATIONAL_GROUPS,
 } from "../lib/ibSubjects";
 
@@ -36,6 +37,7 @@ const CURRICULA: ReadonlyArray<{
 }> = [
   { name: "IB MYP", subjects: IB_MYP_SUBJECTS, levelRule: (l) => l.toLowerCase().startsWith("myp") },
   { name: "IB DP", subjects: IB_DP_GROUPS.flatMap((g) => g.subjects), levelRule: (l) => l.toLowerCase() === "dp" },
+  { name: "Cambridge Lower Secondary", subjects: CAMBRIDGE_LOWER_SECONDARY_GROUPS.flatMap((g) => g.subjects), levelRule: (l) => l.toLowerCase().startsWith("cambridge lower secondary stage ") },
   { name: "Cambridge IGCSE", subjects: CAMBRIDGE_IGCSE_GROUPS.flatMap((g) => g.subjects), levelRule: (l) => l.toLowerCase() === "igcse" },
   { name: "Cambridge O Level", subjects: CAMBRIDGE_OLEVEL_GROUPS.flatMap((g) => g.subjects), levelRule: (l) => l.toLowerCase().startsWith("o level") },
   { name: "Cambridge AS/A Level", subjects: CAMBRIDGE_ASLEVEL_GROUPS.flatMap((g) => g.subjects), levelRule: (l) => l.toLowerCase().startsWith("a level") },
@@ -299,6 +301,24 @@ describe("resolveSubjectAliases() — penggabungan nama kembar (audit T-08)", ()
 });
 
 describe("searchTopics() — level & mapel tidak boleh bocor", () => {
+  it("Cambridge Lower Secondary Science (0893) menemukan strand Stage 7 tanpa bocor ke IGCSE", () => {
+    const subject = "Cambridge Lower Secondary Science (0893)";
+    const groups = browseTopicsForSubjects([subject], "Stage 7", "Cambridge Lower Secondary");
+    expect(groups).toHaveLength(6);
+    expect(groups.flatMap((group) => group.topics).every((topic) =>
+      topic.level === "Cambridge Lower Secondary Stage 7",
+    )).toBe(true);
+
+    expect(browseTopicsForSubjects([subject], "Stage 7", "Cambridge IGCSE")).toEqual([]);
+    expect(browseTopicsForSubjects([subject], "Stage 8", "Cambridge Lower Secondary")).toEqual([]);
+    const { results, meta } = searchTopicsExpanded("living things", {
+      subject, curriculum: "Cambridge Lower Secondary", grade: "Grade 7",
+    });
+    expect(results.length).toBeGreaterThan(0);
+    expect(meta.inLevel).toBe(true);
+    expect(results.every((topic) => topic.level === "Cambridge Lower Secondary Stage 7")).toBe(true);
+  });
+
   it("kueri 'algebra' pada Mathematics (0580) hanya mengembalikan topik IGCSE", () => {
     const { results, meta } = searchTopicsExpanded("algebra", {
       subject: "Mathematics (0580)", curriculum: "Cambridge IGCSE",

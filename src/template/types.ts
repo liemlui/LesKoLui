@@ -32,6 +32,10 @@ export interface ReportEntry {
   details?: string[];
   engagementScore?: number;
   engagementLabel?: string;
+  /** Sesi tanpa versi memakai tampilan skor historis yang lama. */
+  scoreModelVersion?: 2;
+  /** Label responseTag apa adanya; hanya diisi untuk model skor 2. */
+  understandingLabel?: string;
   /** Topik spesifik yang dibahas sesi ini (selain mapel). */
   topic?: string;
   /** Mood / semangat sesi (Semangat / Fokus / Biasa / Lelah / Kesulitan). */
@@ -61,6 +65,10 @@ export interface ReportData {
   quote?: string;
   nextMonthPlan?: NextMonthPlan;
   avgEngagement?: number;
+  /** Model 2 memakai sesi baru saja; sesi historis tidak dicampur ke agregat. */
+  engagementScoreModelVersion?: 2;
+  engagementCoverage?: { counted: number; total: number };
+  understandingDistribution?: { label: string; count: number }[];
   /** Rata-rata engagement periode sebelumnya — untuk tren bulan-ke-bulan. */
   prevAvgEngagement?: number;
   photoUrls?: string[];

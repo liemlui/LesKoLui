@@ -21,6 +21,11 @@ export function entryDateShort(e: ReportEntry): string {
   return tokens.slice(0, 2).join(" ") || date;
 }
 
+export function reportEntryEngagementScore(e: ReportEntry, d: ReportData): number | undefined {
+  if (d.engagementScoreModelVersion === 2 && e.scoreModelVersion !== 2) return undefined;
+  return e.engagementScore;
+}
+
 /** Nomor hari saja ("5") — untuk label sumbu chart yang sempit. */
 export function entryDay(e: ReportEntry): string {
   return entryDate(e).split(" ")[0] || "";
@@ -533,13 +538,20 @@ export function SessionMeta({ e, t }: { e: ReportEntry; t: Theme }) {
   // Topik & area perhatian SENGAJA tidak lagi jadi chip: keduanya sudah ikut
   // tercetak di dalam narasi sesi ("Topik yang dibahas: …", "Area perhatian: …"),
   // sehingga menampilkannya lagi membuat laporan terasa diulang-ulang.
-  const hasAny = clean(e.mood) || clean(e.engagementLabel) || timeText ||
+  const hasAny = clean(e.mood) || clean(e.engagementLabel) || e.engagementScore != null ||
+    clean(e.understandingLabel) || timeText ||
     clean(e.predictedGrade) || clean(e.actualGrade) || Boolean(e.signatureUrl);
   if (!hasAny) return null;
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center", marginTop: 6 }}>
       <MoodBadge mood={e.mood} t={t} />
       <FocusBadge label={e.engagementLabel} t={t} />
+      {e.scoreModelVersion === 2 && e.engagementScore != null && (
+        <MetaChip t={t} icon="📊">Keterlibatan {e.engagementScore.toFixed(1)}/10</MetaChip>
+      )}
+      {e.scoreModelVersion === 2 && (
+        <MetaChip t={t} icon="🎓">Pemahaman: {e.understandingLabel ?? "Belum dicatat"}</MetaChip>
+      )}
       {timeText && <MetaChip t={t} icon="🕐">{timeText}</MetaChip>}
       <GradeChip e={e} t={t} />
       {e.signatureUrl && (
@@ -575,6 +587,21 @@ export function SummaryEl(d: ReportData, t: Theme) {
       {d.quote && (
         <div style={{ textAlign: "center", marginTop: 10, fontFamily: t.fontDisplay, fontSize: 14, color: t.muted, fontStyle: "italic" }}>
           “{d.quote}”
+        </div>
+      )}
+      {d.engagementScoreModelVersion === 2 && (
+        <div style={{ marginTop: 10, padding: 10, background: t.accent + "0c", borderRadius: 10 }}>
+          <p style={{ fontFamily: t.fontBody, fontSize: 11, lineHeight: 1.5, color: t.ink, margin: 0 }}>
+            <strong>Keterlibatan:</strong> rata-rata {d.avgEngagement?.toFixed(1) ?? "—"}/10 dari{" "}
+            {d.engagementCoverage?.counted ?? 0}/{d.engagementCoverage?.total ?? 0} sesi model baru.
+            Skor sesi historis tidak digabung.
+          </p>
+          {!!d.understandingDistribution?.length && (
+            <p style={{ fontFamily: t.fontBody, fontSize: 11, lineHeight: 1.5, color: t.ink, margin: "4px 0 0" }}>
+              <strong>Pemahaman materi:</strong>{" "}
+              {d.understandingDistribution.map((item) => `${item.label} (${item.count})`).join(" · ")}
+            </p>
+          )}
         </div>
       )}
       <NextMonthPlanEl plan={d.nextMonthPlan} t={t} />

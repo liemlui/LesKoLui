@@ -43,6 +43,7 @@ export default function EngagementSummary({
   engSessions, avgEngScore, engTrend, recentEng,
   subjectEngStats, subjectPage, setSubjectPage, student, responseStats,
 }: EngagementSummaryProps) {
+  const isNewScoreModel = engSessions.some((s) => s.engagement?.scoreModelVersion === 2);
   const conclusion = useMemo(() => {
     const scored = engSessions.filter((s) => sessionEngagementScore(s) != null);
     const counted = scored.length;
@@ -162,7 +163,7 @@ export default function EngagementSummary({
       {responseStats && responseStats.rows.length > 0 && (
         <div className="border-t border-[var(--border)] px-4 py-3">
           <p className="text-xs text-[var(--ink-muted)] font-semibold uppercase tracking-wide mb-2">
-            Kualitas Respons Akademik
+            {isNewScoreModel ? "Pemahaman Materi" : "Kualitas Respons Akademik"}
           </p>
           <div className="space-y-1.5">
             {responseStats.rows.slice(0, 5).map((row) => {
@@ -179,7 +180,7 @@ export default function EngagementSummary({
             })}
           </div>
           <p className="mt-2 text-xs text-[var(--ink-muted)]">
-            Dari {responseStats.answered} sesi yang mencatat respons akademik.
+            Dari {responseStats.answered} sesi yang mencatat {isNewScoreModel ? "pemahaman materi" : "respons akademik"}.
           </p>
         </div>
       )}
@@ -189,7 +190,7 @@ export default function EngagementSummary({
         <div className="px-4 pb-3 border-t border-[var(--border)] pt-3">
           <LineChart
             series={[{
-              label: "Fokus",
+              label: isNewScoreModel ? "Keterlibatan" : "Fokus",
               data: recentEng.map((s, i) => ({ x: String(i + 1), y: sessionEngagementScore(s) ?? 0 })),
               areaFill: true,
               color: "#2563eb",
@@ -197,10 +198,10 @@ export default function EngagementSummary({
             height={120}
             dateXAxis={false}
             formatY={(v) => `${Math.round(v)}`}
-            ariaLabel={`Skor fokus ${recentEng.length} sesi terakhir`}
+            ariaLabel={`Skor ${isNewScoreModel ? "keterlibatan" : "fokus"} ${recentEng.length} sesi terakhir`}
           />
           <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
-            Skor fokus per sesi — {recentEng.length} sesi terakhir yang punya skor
+            Skor {isNewScoreModel ? "keterlibatan" : "fokus"} per sesi — {recentEng.length} sesi terakhir yang punya skor
           </p>
         </div>
       )}

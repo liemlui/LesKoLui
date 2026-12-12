@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   IB_MYP_SUBJECTS,
   IB_DP_GROUPS,
+  CAMBRIDGE_LOWER_SECONDARY_GROUPS,
   CAMBRIDGE_IGCSE_GROUPS,
   CAMBRIDGE_OLEVEL_GROUPS,
   CAMBRIDGE_ASLEVEL_GROUPS,
@@ -36,6 +37,7 @@ const CURRICULA: ReadonlyArray<{
 }> = [
   { name: "IB MYP", subjects: IB_MYP_SUBJECTS, levelRule: (l) => l.toLowerCase().startsWith("myp") },
   { name: "IB DP", subjects: IB_DP_GROUPS.flatMap((g) => g.subjects), levelRule: (l) => l.toLowerCase() === "dp" },
+  { name: "Cambridge Lower Secondary", subjects: CAMBRIDGE_LOWER_SECONDARY_GROUPS.flatMap((g) => g.subjects), levelRule: (l) => l.toLowerCase().startsWith("cambridge lower secondary stage ") },
   { name: "Cambridge IGCSE", subjects: CAMBRIDGE_IGCSE_GROUPS.flatMap((g) => g.subjects), levelRule: (l) => l.toLowerCase() === "igcse" },
   { name: "Cambridge O Level", subjects: CAMBRIDGE_OLEVEL_GROUPS.flatMap((g) => g.subjects), levelRule: (l) => l.toLowerCase().startsWith("o level") },
   { name: "Cambridge AS/A Level", subjects: CAMBRIDGE_ASLEVEL_GROUPS.flatMap((g) => g.subjects), levelRule: (l) => l.toLowerCase().startsWith("a level") },

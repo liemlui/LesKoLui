@@ -9,13 +9,14 @@
  */
 export type Level =
   | "MYP" | "IBDP"
-  | "IGCSE" | "O Level" | "A Level" | "AP"
+  | "IGCSE" | "O Level" | "A Level" | "AP" | "Lower Secondary"
   | "SMP" | "SMA"
   | "UNIV";
 
 export type CurriculumType =
   | "IB MYP"
   | "IB DP"
+  | "Cambridge Lower Secondary"
   | "Cambridge IGCSE"
   | "Cambridge O Level"
   | "Cambridge AS Level"
@@ -92,6 +93,7 @@ export function levelForCurriculum(curriculum: CurriculumType): Level {
   switch (curriculum) {
     case "IB MYP":              return "MYP";
     case "IB DP":               return "IBDP";
+    case "Cambridge Lower Secondary": return "Lower Secondary";
     case "Cambridge IGCSE":     return "IGCSE";
     case "Cambridge O Level":   return "O Level";
     case "Cambridge AS Level":
@@ -107,6 +109,9 @@ export function levelForCurriculum(curriculum: CurriculumType): Level {
  *  jenjang Cambridge. */
 export function levelLabel(student: Pick<Student, "level" | "curriculum" | "grade">): string {
   const grade = student.grade?.trim();
+  if (student.curriculum === "Cambridge Lower Secondary") {
+    return grade ? `Cambridge Lower Secondary · ${grade}` : "Cambridge Lower Secondary";
+  }
   if (student.curriculum === "National" && grade) {
     const n = Number((grade.match(/(\d{1,2})/) ?? [])[1]);
     const jenjang = n >= 10 ? "SMA" : n >= 7 ? "SMP" : "Nasional";
@@ -152,7 +157,7 @@ export interface EngagementLog {
   playingPhone?: boolean;   // main HP (-1)
   needsRepetition?: boolean;// perlu diulang (-1)
   hwMissed?: boolean;       // PR tidak dikerjakan (-1)
-  late?: boolean;           // telat (-1)
+  late?: boolean;           // data lama; konteks kehadiran, tidak memengaruhi skor baru
   bathroomBreaks?: boolean; // sering ke toilet (-1)
   restless?: boolean;       // gelisah, loncat-loncat, tak bisa diam duduk (-1)
   offTask?: boolean;        // sibuk sendiri / melamun, susah diajak fokus (-1)
@@ -161,6 +166,8 @@ export interface EngagementLog {
   level?: EngagementLevel;
   /** Kelengkapan dasar skor — dipakai laporan agar rata-rata tidak menyesatkan. */
   scoreBasis?: EngagementScoreBasis;
+  /** Tidak ada berarti snapshot memakai model lama; model 2 hanya untuk sesi baru. */
+  scoreModelVersion?: 2;
 }
 
 export type FollowUpType   = "continue-topic" | "misconception" | "send-resource" | "other";

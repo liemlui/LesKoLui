@@ -3,6 +3,7 @@ import { Deco } from "../deco";
 import {
   HeaderEl, LabelEl, PhotoEl, FloatPhoto, NarrEl, SessionMeta,
   SummaryEl, EngagementTrend, GradeComparisonTable, onColor, entryDateShort,
+  reportEntryEngagementScore,
 } from "./helpers";
 
 export const dashboard: Layout = {
@@ -16,7 +17,7 @@ export const dashboard: Layout = {
         {/* Agregat SELURUH PERIODE (bukan per halaman) bila tersedia — akurat saat laporan >1 halaman */}
         {[
           { label: "Sesi", value: d.totalSessions ?? d.entries.length },
-          { label: "Rata² Engagement", value: d.avgEngagement != null ? `${d.avgEngagement}/10` : "—" },
+          { label: d.engagementScoreModelVersion === 2 ? "Keterlibatan baru" : "Rata² Engagement", value: d.avgEngagement != null ? `${d.avgEngagement}/10` : "—" },
           { label: "Foto", value: d.photoUrls?.length ?? d.entries.filter(e => e.photoUrl).length },
           { label: "Mapel", value: d.subjectDist?.length ?? [...new Set(d.entries.flatMap(e => e.subject.split(", ")))].length },
         ].map((kpi, ki) => (
@@ -63,7 +64,8 @@ export const progress: Layout = {
       {isFirst && <GradeComparisonTable rows={d.gradeComparison} t={t} />}
       {d.entries.map((e, i) => {
         const c = t.palette[i % t.palette.length];
-        const barPct = e.engagementScore != null ? e.engagementScore * 10 : 50;
+        const score = reportEntryEngagementScore(e, d);
+        const barPct = score != null ? score * 10 : d.engagementScoreModelVersion === 2 ? 0 : 50;
         return (
           <div key={i} style={{ position: "relative", zIndex: 2, marginBottom: 16 }}>
             <div style={{ display: "flex", gap: 10, alignItems: "flex-start", marginBottom: 6 }}>
@@ -150,8 +152,8 @@ export const subjects: Layout = {
         {isFirst && HeaderEl(d, t)}
         {[...groups.entries()].map(([subject, entries], gi) => {
           const c = t.palette[gi % t.palette.length];
-          const scored = entries.filter(e => e.engagementScore != null);
-          const avgEng = scored.length > 0 ? Math.round(scored.reduce((s, e) => s + e.engagementScore!, 0) / scored.length) : null;
+          const scored = entries.map((e) => reportEntryEngagementScore(e, d)).filter((score): score is number => score != null);
+          const avgEng = scored.length > 0 ? Math.round(scored.reduce((s, score) => s + score, 0) / scored.length) : null;
           return (
             <div key={subject} style={{ marginBottom: 16, position: "relative", zIndex: 2, background: c + "0d", borderRadius: 14, padding: "12px 14px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>

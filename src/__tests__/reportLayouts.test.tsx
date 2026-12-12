@@ -37,6 +37,27 @@ const multiData: ReportData = {
   ],
 };
 
+const separatedScoreData: ReportData = {
+  ...data,
+  avgEngagement: 7,
+  engagementScoreModelVersion: 2,
+  engagementCoverage: { counted: 1, total: 1 },
+  engagementSeries: [7],
+  understandingDistribution: [{ label: "Mandiri", count: 1 }],
+  entries: [
+    { date: "5 Juni 2026", subject: "Matematika", narrative: "Sesi historis.", engagementScore: 9 },
+    {
+      date: "19 Juni 2026",
+      subject: "Fisika",
+      narrative: "Sesi model baru.",
+      engagementScore: 7,
+      engagementLabel: "Baik",
+      scoreModelVersion: 2,
+      understandingLabel: "Mandiri",
+    },
+  ],
+};
+
 describe("report layouts", () => {
   it("does not expose cover as a normal report layout", () => {
     expect(LAYOUTS.map((layout) => layout.id)).not.toContain("cover");
@@ -48,6 +69,16 @@ describe("report layouts", () => {
       const html = renderToStaticMarkup(layout.render(data, THEMES[0], { isFirst: true, isLast: true }));
       expect(html, layout.id).toContain("Matematika");
       expect(html, layout.id).toContain("Detail lengkap sesi");
+    }
+  });
+
+  it("keeps historical scores out of new-model summaries and separates session understanding", () => {
+    for (const layout of LAYOUTS) {
+      const html = renderToStaticMarkup(layout.render(separatedScoreData, THEMES[0], { isFirst: true, isLast: true }));
+      expect(html, layout.id).toContain("Keterlibatan 7.0/10");
+      expect(html, layout.id).toContain("Pemahaman: Mandiri");
+      expect(html, layout.id).not.toContain("9.0/10");
+      expect(html, layout.id).toContain("Skor sesi historis tidak digabung");
     }
   });
 

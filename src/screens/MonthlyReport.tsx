@@ -46,7 +46,10 @@ import { useNarrativeAutosave } from "./monthlyReport/useNarrativeAutosave";
 import { useReportData } from "./monthlyReport/useReportData";
 import Breadcrumb from "../components/Breadcrumb";
 import { clampPage, paginateItems } from "../lib/pagination";
-import { sessionEngagementScore, engagementAverage } from "../lib/engagement";
+import {
+  currentEngagementScoreModelVersion, engagementAverage, sessionEngagementScore,
+  sessionsForEngagementScoreModel,
+} from "../lib/engagement";
 import type {
   ReportOptions, CustomTheme, Theme,
 } from "../template/types";
@@ -533,13 +536,21 @@ export default function MonthlyReportPage() {
   // supaya "7/10" tidak dibaca sebagai penilaian atas SEMUA sesi padahal hanya
   // sebagian sesi yang mencatat kondisi. `sessionEngagementScore` mengembalikan
   // undefined untuk sesi tanpa pengamatan (dulu menjadi "5/10" semu).
-  const engagementCoverage = useMemo(
-    () => engagementAverage(reportSessions),
+  const engagementScoreModelVersion = useMemo(
+    () => currentEngagementScoreModelVersion(reportSessions),
     [reportSessions],
   );
-  const engagementScores = useMemo(() => reportSessions
+  const engagementModelSessions = useMemo(
+    () => sessionsForEngagementScoreModel(reportSessions, engagementScoreModelVersion),
+    [reportSessions, engagementScoreModelVersion],
+  );
+  const engagementCoverage = useMemo(
+    () => engagementAverage(engagementModelSessions),
+    [engagementModelSessions],
+  );
+  const engagementScores = useMemo(() => engagementModelSessions
     .map((s) => sessionEngagementScore(s))
-    .filter((score): score is number => score != null), [reportSessions]);
+    .filter((score): score is number => score != null), [engagementModelSessions]);
   const avgEngagement = engagementCoverage.average;
   const engagementTrend = useMemo(() => {
     if (engagementScores.length < 2) return undefined;
@@ -1250,6 +1261,7 @@ export default function MonthlyReportPage() {
               reportTargetCount={reportTargetCount}
               totalHours={totalHours}
               avgEngagement={avgEngagement}
+              engagementScoreModelVersion={engagementScoreModelVersion === 2 ? 2 : undefined}
               engagementCounted={engagementCoverage.counted}
               engagementTrend={engagementTrend}
               readiness={report ? reportReadiness : null}

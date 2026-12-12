@@ -30,12 +30,16 @@ export const SITUASI_CHIPS: ReadonlyArray<{ icon: string; label: string }> = [
   { icon: "📝", label: "Besok ulangan" },
   { icon: "🎉", label: "Ada acara keluarga" },
   { icon: "💭", label: "Ada masalah pribadi" },
+  { icon: "⏰", label: "Telat" },
+  { icon: "🚪", label: "Pulang lebih awal" },
+  { icon: "🏫", label: "Ada kegiatan sekolah" },
+  { icon: "👥", label: "Ada acara dengan teman" },
 ];
 
 /** Definisi tampilan tiap indikator kondisi (audit P2 #13): ikon, label, dan
  *  bobotnya ditulis apa adanya supaya aritmetika skor bisa diprediksi pengguna. */
 export const ENGAGEMENT_FLAG_META: Record<
-  keyof EngagementState,
+  Exclude<keyof EngagementState, "late">,
   { icon: string; label: string; delta: string; tone: "positive" | "attention" }
 > = {
   prepared:        { icon: "📚", label: "Sudah siap",      delta: "+2", tone: "positive" },
@@ -46,7 +50,6 @@ export const ENGAGEMENT_FLAG_META: Record<
   drowsy:          { icon: "🥱", label: "Mengantuk",        delta: "−1", tone: "attention" },
   needsRepetition: { icon: "🔄", label: "Perlu diulang",   delta: "−1", tone: "attention" },
   hwMissed:        { icon: "❌", label: "PR tidak dibuat",  delta: "−1", tone: "attention" },
-  late:            { icon: "⏰", label: "Telat",            delta: "−1", tone: "attention" },
   bathroomBreaks:  { icon: "🚻", label: "Sering ke toilet", delta: "−1", tone: "attention" },
   restless:        { icon: "🦘", label: "Gelisah",          delta: "−1", tone: "attention" },
   offTask:         { icon: "🙈", label: "Sibuk sendiri",    delta: "−1", tone: "attention" },

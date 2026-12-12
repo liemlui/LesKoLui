@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import EngagementSummary from "../screens/studentDetail/EngagementSummary";
 import EvidenceCard from "../screens/studentDetail/EvidenceCard";
+import SessionDetailModal from "../screens/studentDetail/SessionDetailModal";
 import type { Session, Student } from "../db/types";
 
 const noop = () => {};
@@ -35,6 +36,7 @@ function session(over: {
   prepared?: boolean;
   topic?: string;
   responseTag?: string;
+  scoreModelVersion?: 2;
 }): Session {
   return {
     id: over.id,
@@ -52,6 +54,7 @@ function session(over: {
       scoreBasis: over.basis ?? "full",
       playingPhone: over.playingPhone,
       prepared: over.prepared,
+      ...(over.scoreModelVersion === 2 ? { scoreModelVersion: 2 as const } : {}),
     },
     createdAt: "2026-06-01T00:00:00.000Z",
   } as unknown as Session;
@@ -142,20 +145,84 @@ describe("Kartu Kesimpulan — domain kosong tidak dikarang", () => {
   });
 });
 
+describe("Kartu Kesimpulan — model skor baru", () => {
+  it("menamai keterlibatan dan pemahaman secara terpisah", () => {
+    const sessions = [
+      session({ id: "v2-a", score: 7, prepared: true, responseTag: "correct-independent", scoreModelVersion: 2 }),
+      session({ id: "v2-b", score: 6, playingPhone: true, responseTag: "guessing", scoreModelVersion: 2 }),
+      session({ id: "v2-c", score: 8, prepared: true, responseTag: "correct-independent", scoreModelVersion: 2 }),
+    ];
+    const html = markup(sessions, {
+      recentEng: sessions,
+      responseStats: {
+        answered: 3,
+        rows: [{ label: "Mandiri", count: 2 }, { label: "Menebak", count: 1 }],
+      },
+    });
+
+    expect(html).toContain("Pemahaman Materi");
+    expect(html).toContain("Dari 3 sesi yang mencatat pemahaman materi.");
+    expect(html).toContain("Skor keterlibatan per sesi");
+    expect(html).not.toContain("Kualitas Respons Akademik");
+    expect(html).not.toContain("Skor fokus per sesi");
+  });
+});
+
 describe("Bukti Keaktifan — penunjuk, bukan sumber angka kedua", () => {
   it("menyebut tab Progres sebagai tempat rinciannya", () => {
-    const html = renderToStaticMarkup(<EvidenceCard engSessions={DUA_SESI} />);
+    const html = renderToStaticMarkup(<EvidenceCard engSessions={DUA_SESI} scoreModelVersion={1} />);
     expect(html).toContain("Progres");
     expect(html).toContain("2 sesi");
   });
 
   it("tidak menghitung rata-rata sendiri lagi", () => {
-    const html = renderToStaticMarkup(<EvidenceCard engSessions={DUA_SESI} />);
+    const html = renderToStaticMarkup(<EvidenceCard engSessions={DUA_SESI} scoreModelVersion={1} />);
     expect(html).not.toContain("Avg Fokus");
     expect(html).not.toContain("/10");
   });
 
   it("tidak dirender sama sekali bila belum ada sesi berdata", () => {
-    expect(renderToStaticMarkup(<EvidenceCard engSessions={[]} />)).toBe("");
+    expect(renderToStaticMarkup(<EvidenceCard engSessions={[]} scoreModelVersion={1} />)).toBe("");
+  });
+
+  it("menyatakan sesi historis tidak dicampur untuk model baru", () => {
+    const html = renderToStaticMarkup(<EvidenceCard engSessions={DUA_SESI} scoreModelVersion={2} />);
+    expect(html).toContain("model baru; sesi lama tidak dicampur");
+  });
+});
+
+describe("Detail sesi — label model skor baru", () => {
+  it("memisahkan keterlibatan dan pemahaman materi", () => {
+    const current = session({
+      id: "v2-detail",
+      score: 7,
+      prepared: true,
+      responseTag: "correct-independent",
+      scoreModelVersion: 2,
+    });
+    const noop = () => {};
+    const html = renderToStaticMarkup(
+      <SessionDetailModal
+        detailSession={current}
+        photoUrls={new Map()}
+        sigUrls={new Map()}
+        setDetailSession={noop}
+        settings={undefined}
+        showDeletePin={false}
+        setShowDeletePin={noop}
+        deletePinInput=""
+        setDeletePinInput={noop}
+        deletePinError=""
+        setDeletePinError={noop}
+        handleDeleteSession={noop}
+        openEditNote={noop}
+        openSettings={noop}
+        onUpdateSession={noop}
+      />,
+    ).replace(/<!-- -->/g, "");
+
+    expect(html).toContain("Keterlibatan 7/10");
+    expect(html).toContain("Pemahaman Materi");
+    expect(html).not.toContain("Respons akademik");
   });
 });

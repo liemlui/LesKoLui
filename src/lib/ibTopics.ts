@@ -75,6 +75,7 @@ const GRADE_LABELS: Record<string, string> = {
   "MYP 5":   "MYP 5 / Grade 10",
   "DP":      "IB DP",
   "IGCSE":   "IGCSE",
+  "Cambridge Lower Secondary Stage 7": "Cambridge Lower Secondary · Stage 7",
   "A Level": "A Level",
   "AP":      "AP",
   "O Level": "O Level",
@@ -121,6 +122,15 @@ function inferNationalLevel(grade?: string): string | null {
   return null;
 }
 
+function inferLowerSecondaryLevel(grade?: string): string | null {
+  if (!grade?.trim()) return null;
+  const value = grade.toLowerCase().trim();
+  const match = value.match(/(?:stage|grade|year)\s*(\d{1,2})\b/) ?? value.match(/^(\d{1,2})$/);
+  if (!match) return "";
+  const stage = Number(match[1]);
+  return stage >= 7 && stage <= 9 ? `Cambridge Lower Secondary Stage ${stage}` : "";
+}
+
 /** Predicate hard-filter: topik level mana yang valid untuk kurikulum tertentu.
  *
  *  PENTING (audit P0): filter level TIDAK boleh menumpang pada nama mapel, dan
@@ -130,12 +140,20 @@ function inferNationalLevel(grade?: string): string | null {
  *  "Mathematics · MYP 1" karena hard-filter hanya menyaring MYP-family.
  *  Karena itu MYP-family kini DITOLAK secara eksplisit, bukan sekadar "bukan
  *  level saya". */
-function curriculumLevelFilter(curriculum?: string): ((level: string) => boolean) | null {
+function curriculumLevelFilter(curriculum?: string, grade?: string): ((level: string) => boolean) | null {
   const lv = (l: string) => l.toLowerCase();
   const isMypFamily = (l: string) => lv(l).startsWith("myp");
   switch (curriculum) {
     case "IB MYP":             return (l) => isMypFamily(l);
     case "IB DP":              return (l) => lv(l) === "dp";
+    case "Cambridge Lower Secondary": {
+      const target = inferLowerSecondaryLevel(grade);
+      return (l) => {
+        const level = lv(l);
+        return level.startsWith("cambridge lower secondary stage ")
+          && (target === null || level === target.toLowerCase());
+      };
+    }
     case "Cambridge IGCSE":    return (l) => lv(l) === "igcse" && !isMypFamily(l);
     case "Cambridge O Level":  return (l) => lv(l).startsWith("o level");
     case "Cambridge AS Level":
@@ -151,6 +169,7 @@ function targetLevelFor(curriculum?: string, grade?: string): string | null {
   switch (curriculum) {
     case "IB MYP":            return inferMypLevel(grade);
     case "IB DP":             return "DP";
+    case "Cambridge Lower Secondary": return inferLowerSecondaryLevel(grade);
     case "Cambridge IGCSE":   return "IGCSE";
     case "Cambridge O Level": return "O Level";
     case "Cambridge AS Level":
@@ -168,6 +187,27 @@ function gradeLabelFromLevel(level: string): string {
 // ─── Comprehensive topic database ────────────────────────────────────────────
 
 export const IB_TOPICS: TopicEntry[] = [
+
+  // The public Cambridge overview lists these six curriculum strands. This is a
+  // strand-level starter index, not an exhaustive Stage 7 learning-objective map.
+  ...mk("Cambridge Lower Secondary Science (0893)", "Cambridge Lower Secondary Stage 7", "Cambridge Lower Secondary · Stage 7", "Biology", [
+    "Living things and how they interact",
+  ]),
+  ...mk("Cambridge Lower Secondary Science (0893)", "Cambridge Lower Secondary Stage 7", "Cambridge Lower Secondary · Stage 7", "Chemistry", [
+    "Matter",
+  ]),
+  ...mk("Cambridge Lower Secondary Science (0893)", "Cambridge Lower Secondary Stage 7", "Cambridge Lower Secondary · Stage 7", "Physics", [
+    "Interactions between matter and energy",
+  ]),
+  ...mk("Cambridge Lower Secondary Science (0893)", "Cambridge Lower Secondary Stage 7", "Cambridge Lower Secondary · Stage 7", "Earth and Space", [
+    "Planet Earth, the Solar System and beyond",
+  ]),
+  ...mk("Cambridge Lower Secondary Science (0893)", "Cambridge Lower Secondary Stage 7", "Cambridge Lower Secondary · Stage 7", "Thinking and Working Scientifically", [
+    "Scientific models, representations, enquiry and practical work",
+  ]),
+  ...mk("Cambridge Lower Secondary Science (0893)", "Cambridge Lower Secondary Stage 7", "Cambridge Lower Secondary · Stage 7", "Science in Context", [
+    "Science in the context of learners' lives",
+  ]),
 
   // ═══════════════════════════════════════════════════════════════════════════
   // MATHEMATICS — MYP 1 (Grade 6) — Haese & Harris MYP 1
@@ -4089,7 +4129,7 @@ export function searchTopicsExpanded(
     : null;
 
   const target = targetLevelFor(opts.curriculum, opts.grade);
-  const levelOk = curriculumLevelFilter(opts.curriculum);
+  const levelOk = curriculumLevelFilter(opts.curriculum, opts.grade);
 
   // Family prefix untuk bonus "satu kurikulum, beda kelas" (mis. SMA 10 vs SMA 11).
   const familyOf = (level: string): string => {
@@ -4097,6 +4137,7 @@ export function searchTopicsExpanded(
     if (l.startsWith("myp")) return "myp";
     if (l.startsWith("smp")) return "smp";
     if (l.startsWith("sma")) return "sma";
+    if (l.startsWith("cambridge lower secondary stage ")) return "cambridge lower secondary";
     if (l === "dp") return "dp";
     if (l === "igcse") return "igcse";
     if (l === "ap") return "ap";
@@ -4202,7 +4243,7 @@ export function browseTopicsForSubjects(
   }
 
   const target = targetLevelFor(curriculum, studentLevel);
-  const levelOk = curriculumLevelFilter(curriculum);
+  const levelOk = curriculumLevelFilter(curriculum, studentLevel);
 
   const scored = IB_TOPICS
     .filter((t) => resolvedSubjects.has(normalizeSubject(t.subject)))
@@ -4217,6 +4258,7 @@ export function browseTopicsForSubjects(
         } else if (
           lLow.includes("myp") || lLow.includes("dp") || lLow.includes("igcse") ||
           lLow.includes("smp") || lLow.includes("sma") || lLow.includes("ap") ||
+          lLow.includes("cambridge lower secondary") ||
           lLow.includes("a level") || lLow.includes("o level")
         ) {
           score = 3;  // still show, but deprioritized

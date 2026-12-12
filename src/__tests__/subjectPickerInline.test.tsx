@@ -80,6 +80,15 @@ describe("SubjectPickerSheet — bentuk inline (Q-2 opsi A)", () => {
     expect(markup).toContain(firstSubject);
   });
 
+  it("menawarkan mapel resmi Cambridge Lower Secondary Science", () => {
+    const curriculum = "Cambridge Lower Secondary";
+    const subject = getSubjectGroups(curriculum)[0].subjects[0];
+    const markup = renderToStaticMarkup(
+      <SubjectPickerSheet variant="inline" student={student({ curriculum, level: "Lower Secondary" })} {...props()} />,
+    );
+    expect(markup).toContain(subject);
+  });
+
   it("tidak lagi menawarkan tombol pembuka panel `+ Tambah Mapel`", () => {
     const markup = renderToStaticMarkup(
       <SubjectPickerSheet variant="inline" student={student({ curriculum: "IB MYP" })} {...props()} />,

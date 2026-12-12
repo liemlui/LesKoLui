@@ -32,7 +32,6 @@ export interface EngagementNarrativeInput {
   playingPhone?: boolean;
   needsRepetition?: boolean;
   hwMissed?: boolean;
-  late?: boolean;
   bathroomBreaks?: boolean;
   restless?: boolean;
   offTask?: boolean;
@@ -53,7 +52,6 @@ export function generateEngagementNarrative(e: EngagementNarrativeInput, name?: 
   if (e.needsRepetition) negatives.push("perlu penjelasan berulang");
   if (e.drowsy) negatives.push("tampak mengantuk");
   if (e.playingPhone) negatives.push("sempat main HP");
-  if (e.late) negatives.push("datang terlambat");
   if (e.bathroomBreaks) negatives.push("sering ke toilet");
   if (e.restless) negatives.push("gelisah dan susah diam duduk");
   if (e.offTask) negatives.push("sibuk sendiri / melamun");
@@ -143,7 +141,7 @@ export function generateRichNote(input: RichNoteInput): string {
   const hasEngagement = eng && (
     eng.prepared || eng.focused || eng.activeAsking || eng.quickLearner ||
     eng.drowsy || eng.playingPhone || eng.needsRepetition || eng.hwMissed ||
-    eng.late || eng.bathroomBreaks
+    eng.bathroomBreaks
   );
   if (hasEngagement) {
     parts.push(generateEngagementNarrative(eng, input.studentName));

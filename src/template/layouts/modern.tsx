@@ -5,7 +5,7 @@ import {
   HeaderEl, LabelEl, PhotoEl, FloatPhoto, NarrEl, SessionMeta,
   SummaryEl, Sparkline, EngagementTrend, EMPTY_SUBJECT,
   entryDateShort, entrySubject, entrySubjectShort,
-  entryNarrative, truncateText,
+  entryNarrative, truncateText, reportEntryEngagementScore,
 } from "./helpers";
 
 export const milestone: Layout = {
@@ -17,7 +17,8 @@ export const milestone: Layout = {
       <div style={{ position: "relative", zIndex: 2 }}>
         {d.entries.map((e, i) => {
           const c = t.palette[i % t.palette.length];
-          const engEmoji = e.engagementScore != null ? (e.engagementScore >= 8 ? "🏆" : e.engagementScore >= 6 ? "⭐" : "📌") : "📌";
+          const score = reportEntryEngagementScore(e, d);
+          const engEmoji = score != null ? (score >= 8 ? "🏆" : score >= 6 ? "⭐" : "📌") : "📌";
           return (
             <div key={i} style={{ display: "flex", gap: 14, marginBottom: 22, position: "relative" }}>
               {/* Milestone node */}
@@ -183,7 +184,8 @@ export const bullets: Layout = {
       {isFirst && HeaderEl(d, t)}
       {d.entries.map((e, i) => {
         const c = t.palette[i % t.palette.length];
-        const bullet = e.engagementScore != null && e.engagementScore >= 8 ? "●" : e.engagementScore != null && e.engagementScore >= 5 ? "◉" : "○";
+        const score = reportEntryEngagementScore(e, d);
+        const bullet = score != null && score >= 8 ? "●" : score != null && score >= 5 ? "◉" : "○";
         return (
           <div key={i} style={{ display: "flex", gap: 10, marginBottom: 14, position: "relative", zIndex: 2 }}>
             <span style={{ fontSize: 16, color: c, flexShrink: 0, lineHeight: 1.2 }}>{bullet}</span>
@@ -214,8 +216,8 @@ export const compare: Layout = {
     const awalHalf  = d.entries.slice(0, Math.ceil(d.entries.length / 2));
     const akhirHalf = d.entries.slice(Math.ceil(d.entries.length / 2));
     const avgEng = (entries: typeof d.entries) => {
-      const valid = entries.filter(e => e.engagementScore != null);
-      return valid.length > 0 ? Math.round(valid.reduce((s, e) => s + e.engagementScore!, 0) / valid.length) : null;
+      const valid = entries.map((e) => reportEntryEngagementScore(e, d)).filter((score): score is number => score != null);
+      return valid.length > 0 ? Math.round(valid.reduce((sum, score) => sum + score, 0) / valid.length) : null;
     };
     return (
       <div style={{ background: t.bg, color: t.ink, fontFamily: t.fontBody, borderRadius: 22, padding: "22px 17px 26px", position: "relative", overflow: "hidden", pageBreakInside: "avoid" }}>
@@ -332,7 +334,7 @@ export const infographic: Layout = {
     const series = (d.engagementSeries && d.engagementSeries.length > 0)
       ? d.engagementSeries
       // fallback: entries kronologis → sparkline langsung searah waktu
-      : d.entries.map((e) => e.engagementScore).filter((s): s is number => s != null);
+      : d.entries.map((e) => reportEntryEngagementScore(e, d)).filter((s): s is number => s != null);
 
     const kpi = (value: string, label: string, accent = false) => (
       <div style={{ flex: 1, textAlign: "center", padding: "2px 4px" }}>
@@ -366,7 +368,7 @@ export const infographic: Layout = {
               {divider}
               {kpi(hoursLabel, "Jam")}
               {divider}
-              {kpi(d.avgEngagement != null ? `${d.avgEngagement}/10` : "—", "Fokus rata²", true)}
+              {kpi(d.avgEngagement != null ? `${d.avgEngagement}/10` : "—", d.engagementScoreModelVersion === 2 ? "Keterlibatan" : "Fokus rata²", true)}
               {divider}
               {kpi(String(dist.length), "Mapel")}
             </div>
@@ -375,7 +377,7 @@ export const infographic: Layout = {
             {(series.length >= 2 || d.prevAvgEngagement != null) && (
               <div style={{ ...panel, marginBottom: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: series.length >= 2 ? 8 : 0 }}>
-                  <p style={overline}>Fokus Tren</p>
+                  <p style={overline}>{d.engagementScoreModelVersion === 2 ? "Tren Keterlibatan" : "Fokus Tren"}</p>
                   {series.length >= 2 && (
                     <span style={{ fontSize: 10, color: t.muted }}>skala 1–10 · rata-rata {d.avgEngagement ?? "—"}</span>
                   )}

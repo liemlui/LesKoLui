@@ -2,7 +2,7 @@ import type { Layout } from "../types";
 import { Deco } from "../deco";
 import {
   HeaderEl, LabelEl, PhotoEl, NarrEl, SessionMeta,
-  SummaryEl, EngagementTrend, onColor, entryDay,
+  SummaryEl, EngagementTrend, onColor, entryDay, reportEntryEngagementScore,
 } from "./helpers";
 
 export const summary: Layout = {
@@ -17,7 +17,7 @@ export const summary: Layout = {
         {[
           { icon: "📊", label: `${d.totalSessions ?? d.entries.length} Sesi` },
           { icon: "📚", label: `${d.subjectDist?.length ?? [...new Set(d.entries.flatMap(e => e.subject.split(", ")))].length} Mapel` },
-          { icon: "⭐", label: d.avgEngagement != null ? `Rata² ${d.avgEngagement}/10` : "Engagement —" },
+          { icon: "⭐", label: d.avgEngagement != null ? `${d.engagementScoreModelVersion === 2 ? "Keterlibatan" : "Rata²"} ${d.avgEngagement}/10` : "Engagement —" },
         ].map((hl, hi) => (
           <span key={hi} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "6px 12px", borderRadius: 999, background: t.palette[hi] + "20", fontSize: 11, fontWeight: 600, color: t.palette[hi] }}>
             {hl.icon} {hl.label}
@@ -63,10 +63,11 @@ export const growth: Layout = {
         <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 80, marginBottom: 20, position: "relative", zIndex: 2, padding: "0 4px" }}>
           {d.entries.map((e, i) => {
             const c = t.palette[i % t.palette.length];
-            const h = e.engagementScore != null ? (e.engagementScore / maxScore) * 100 : 15;
+            const score = reportEntryEngagementScore(e, d);
+            const h = score != null ? (score / maxScore) * 100 : d.engagementScoreModelVersion === 2 ? 0 : 15;
             return (
               <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-                <span style={{ fontSize: 10, fontWeight: 700, color: c }}>{e.engagementScore ?? "—"}</span>
+                <span style={{ fontSize: 10, fontWeight: 700, color: c }}>{score ?? "—"}</span>
                 <div style={{ width: "100%", height: `${h}%`, borderRadius: "4px 4px 0 0", background: c, minHeight: 4, transition: "height .3s" }} />
                 <span style={{ fontSize: 10, color: t.muted, transform: "rotate(-30deg)", whiteSpace: "nowrap", marginTop: 2 }}>{entryDay(e)}</span>
               </div>

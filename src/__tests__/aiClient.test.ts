@@ -30,10 +30,10 @@ const reportPayload = {
 const shortNoteInput = {
   student: reportInput.student, subjects: ["Mathematics"], topic: "Fungsi kuadrat",
   mood: "Fokus", sessionType: "regular", grade: "DP1", needsWork: "Tanda negatif",
-  predictedGrade: "6", situasiNote: "Kurang tidur", engagementScore: 8,
+  predictedGrade: "6", situasiNote: "Kurang tidur",
   engagementLabels: ["Aktif"], behaviorLabels: ["Bertanya"], responseLabel: "Mandiri",
   previousNote: "Latihan diskriminan.", draftText: "Grafik masih perlu latihan.",
-  style: "perluas" as const, followUps: ["Latihan membaca grafik"], durationHours: 1.5,
+  followUps: ["Latihan membaca grafik"], durationHours: 1.5,
 };
 const whatsAppInput = {
   original: "Hari ini latihan grafik. PR nomor 4.", studentName: "Murid Contoh", tutorName: "Tutor Contoh",
@@ -149,6 +149,20 @@ describe("DeepSeek request contract", () => {
     });
     expect(userPayload()).toEqual(payload);
     expect(JSON.stringify(requestBody())).not.toContain("test-only-api-key");
+  });
+
+  it("uses one concise session-note style and forbids AI-generated scores", async () => {
+    respond(JSON.stringify({ note: "Latihan grafik fungsi kuadrat." }));
+    await draftShortNote(shortNoteInput);
+
+    const prompt = requestBody().messages[0].content;
+    expect(prompt).toContain("target 25–40 kata");
+    expect(prompt).toContain("DILARANG membuat, menghitung, menaksir, atau memproyeksikan skor/nilai");
+    expect(prompt).toContain("bukan izin untuk menghitung atau memberi skor keterlibatan");
+    expect(prompt).toContain("prediksi tutor");
+    expect(userPayload()).toEqual(shortNoteInput);
+    expect(userPayload()).not.toHaveProperty("style");
+    expect(userPayload()).not.toHaveProperty("engagementScore");
   });
 
   it.each([

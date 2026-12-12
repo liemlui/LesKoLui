@@ -42,7 +42,10 @@ import RiwayatSesi from "./studentDetail/RiwayatSesi";
 import RiwayatPembayaran from "./studentDetail/RiwayatPembayaran";
 import IaEeTracker from "./studentDetail/IaEeTracker";
 import NilaiRapor from "./studentDetail/NilaiRapor";
-import { engagementAverage, sessionEngagementScore } from "../lib/engagement";
+import {
+  currentEngagementScoreModelVersion, engagementAverage, sessionEngagementScore,
+  sessionsForEngagementScoreModel,
+} from "../lib/engagement";
 import { studentActions } from "../lib/studentActions";
 import { PencilIcon, ChartIcon, ChatIcon } from "../components/icons";
 
@@ -224,19 +227,27 @@ export default function StudentDetail() {
     () => (allSessions ?? []).filter((s) => s.engagement != null).sort((a, b) => a.date.localeCompare(b.date)),
     [allSessions]
   );
+  const scoreModelVersion = useMemo(
+    () => currentEngagementScoreModelVersion(engSessions),
+    [engSessions],
+  );
+  const modelEngSessions = useMemo(
+    () => sessionsForEngagementScoreModel(engSessions, scoreModelVersion),
+    [engSessions, scoreModelVersion],
+  );
   /** Hanya sesi yang benar-benar punya DASAR skor (audit P2 #11 / P3 #17).
    *  Sebelumnya sesi ber-`engagement` tetapi tanpa pengamatan ikut terhitung
    *  sebagai "5/10" — merusak rata-rata. */
   const scoredEngSessions = useMemo(
-    () => engSessions.filter((s) => sessionEngagementScore(s) != null),
-    [engSessions],
+    () => modelEngSessions.filter((s) => sessionEngagementScore(s) != null),
+    [modelEngSessions],
   );
 
   // Last 15 engagement sessions for trend chart
   const recentEng = useMemo(() => scoredEngSessions.slice(-15), [scoredEngSessions]);
 
   /** Rata-rata + cakupan data: penyebutnya wajib ditampilkan. */
-  const engCoverage = useMemo(() => engagementAverage(engSessions), [engSessions]);
+  const engCoverage = useMemo(() => engagementAverage(modelEngSessions), [modelEngSessions]);
   const avgEngScore = engCoverage.average != null
     ? Math.round(engCoverage.average * 10) / 10
     : null;
@@ -258,7 +269,7 @@ export default function StudentDetail() {
   const responseStats = useMemo(() => {
     const counts = new Map<string, number>();
     let answered = 0;
-    for (const s of engSessions) {
+    for (const s of modelEngSessions) {
       if (!s.responseTag) continue;
       const tag = getResponseTag(s.responseTag);
       if (!tag) continue;
@@ -269,7 +280,7 @@ export default function StudentDetail() {
       answered,
       rows: [...counts.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count),
     };
-  }, [engSessions]);
+  }, [modelEngSessions]);
 
   // Per-subject engagement breakdown
   const subjectEngStats = useMemo(() => {
@@ -554,7 +565,7 @@ export default function StudentDetail() {
 
       {/* ── BUKTI KEAKTIFAN ── */}
       {avgEngScore !== null && (
-        <EvidenceCard engSessions={engSessions} />
+        <EvidenceCard engSessions={scoredEngSessions} scoreModelVersion={scoreModelVersion} />
       )}
 
       {/* ── RIWAYAT SESI (diektrak ke studentDetail/RiwayatSesi.tsx) ── */}
@@ -599,7 +610,7 @@ export default function StudentDetail() {
       <div role="tabpanel" id="student-panel-nilai" aria-labelledby="student-tab-nilai" hidden={detailTab !== "nilai"}>
       {detailTab === "nilai" && (
         <NilaiRapor
-          engSessions={engSessions}
+          engSessions={modelEngSessions}
           avgEngScore={avgEngScore}
           engTrend={engTrend}
           recentEng={recentEng}

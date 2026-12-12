@@ -10,8 +10,11 @@ export interface ExtendedEngagementInput {
   playingPhone?: boolean;
   needsRepetition?: boolean;
   hwMissed?: boolean;
-  // Extended — negative
+  // Legacy attendance field; new sessions record lateness in situasiNote.
   late?: boolean;
+  // Extended — negative
+  restless?: boolean;
+  offTask?: boolean;
   bathroomBreaks?: boolean;
   // Extended — behavior taxonomy
   behaviorTagIds?: string[];   // BEHAVIOR_TAGS ids with valence info
@@ -23,6 +26,75 @@ export interface ExtendedEngagementInput {
    *  hasil yang sama seperti dulu TIDAK dijamin — lihat catatan di
    *  `calcEngagementScore`. */
   mood?: string;
+}
+
+const SCORE_INDICATOR_KEYS = [
+  "prepared", "focused", "activeAsking", "quickLearner", "drowsy",
+  "playingPhone", "needsRepetition", "hwMissed", "bathroomBreaks",
+  "restless", "offTask",
+] as const satisfies readonly (keyof Omit<EngagementLog, "score">)[];
+
+const V2_POSITIVE_KEYS = ["prepared", "focused", "activeAsking"] as const;
+const V2_NEGATIVE_KEYS = ["drowsy", "playingPhone", "restless", "offTask"] as const;
+
+export function hasEngagementV2Signals(e: Partial<ExtendedEngagementInput>): boolean {
+  return V2_POSITIVE_KEYS.some((key) => e[key]) || V2_NEGATIVE_KEYS.some((key) => e[key]);
+}
+
+export function engagementScoreBasisV2(e: Partial<ExtendedEngagementInput>): EngagementScoreBasis {
+  return hasEngagementV2Signals(e) ? "partial" : "none";
+}
+
+export function calcEngagementScoreV2(e: Partial<ExtendedEngagementInput>): number | undefined {
+  const positive = V2_POSITIVE_KEYS.filter((key) => e[key]).length;
+  const negative = V2_NEGATIVE_KEYS.filter((key) => e[key]).length;
+  const observed = positive + negative;
+  if (observed === 0) return undefined;
+  return Math.round((1 + 9 * (positive + 1) / (observed + 2)) * 10) / 10;
+}
+
+export function hasScoreRelevantEngagementChanges(
+  previous: Pick<Session, "engagement" | "behaviorTags" | "responseTag">,
+  next: {
+    flags: Partial<Omit<EngagementLog, "score">>;
+    behaviorTags: readonly string[];
+    responseTag?: string;
+  },
+): boolean {
+  const previousFlags = previous.engagement;
+  if (SCORE_INDICATOR_KEYS.some((key) => Boolean(previousFlags?.[key]) !== Boolean(next.flags[key]))) {
+    return true;
+  }
+  const previousTags = previous.behaviorTags ?? [];
+  if (
+    previousTags.length !== next.behaviorTags.length
+    || previousTags.some((tag) => !next.behaviorTags.includes(tag))
+  ) {
+    return true;
+  }
+  return previous.responseTag !== next.responseTag;
+}
+
+export function hasScoreRelevantEngagementV2Changes(
+  previous: Pick<Session, "engagement">,
+  next: { flags: Partial<Omit<EngagementLog, "score">> },
+): boolean {
+  return [...V2_POSITIVE_KEYS, ...V2_NEGATIVE_KEYS].some(
+    (key) => Boolean(previous.engagement?.[key]) !== Boolean(next.flags[key]),
+  );
+}
+
+export function currentEngagementScoreModelVersion(
+  sessions: readonly Pick<Session, "engagement">[],
+): 1 | 2 {
+  return sessions.some((session) => session.engagement?.scoreModelVersion === 2) ? 2 : 1;
+}
+
+export function sessionsForEngagementScoreModel<T extends Pick<Session, "engagement">>(
+  sessions: readonly T[],
+  modelVersion: 1 | 2,
+): T[] {
+  return sessions.filter((session) => (session.engagement?.scoreModelVersion === 2 ? 2 : 1) === modelVersion);
 }
 
 /**
@@ -49,7 +121,6 @@ export function calcEngagementScore(e: Omit<EngagementLog, "score"> & Partial<Ex
   if (e.needsRepetition)  s -= 1;
   if (e.drowsy)           s -= 1;
   if (e.playingPhone)     s -= 1;
-  if (e.late)             s -= 1;
   if (e.bathroomBreaks)   s -= 1;
   if (e.restless)         s -= 1;
   if (e.offTask)          s -= 1;
@@ -93,7 +164,7 @@ export function hasObservedSignals(
   return Boolean(
     e.prepared || e.focused || e.activeAsking || e.quickLearner ||
     e.drowsy || e.playingPhone || e.needsRepetition || e.hwMissed ||
-    e.late || e.bathroomBreaks || e.restless || e.offTask ||
+    e.bathroomBreaks || e.restless || e.offTask ||
     (e.behaviorValences && e.behaviorValences.length > 0) ||
     e.responseTagId,
   );
@@ -149,8 +220,8 @@ export const ENGAGEMENT_LEVELS: ReadonlyArray<{
   },
 ];
 
-/** Skor engagement satu sesi (1–10) — dari snapshot, atau dihitung ulang bila
- *  snapshot belum ada. Dipakai untuk rata-rata periode dan tren MoM.
+/** Skor engagement satu sesi (1–10) — dari snapshot, atau dihitung ulang untuk
+* data lama bila snapshot belum ada. Model 2 hanya memakai snapshot tersimpan.
  *
  *  Mengembalikan `undefined` bila sesi tidak mencatat pengamatan apa pun ATAU
  *  basisnya `none` — supaya sesi kosong tidak masuk rata-rata sebagai "5/10".
@@ -160,6 +231,10 @@ export function sessionEngagementScore(
 ): number | undefined {
   const eng = session.engagement;
   if (!eng) return undefined;
+  if (eng.scoreModelVersion === 2) {
+    if (eng.scoreBasis === "none" || !hasEngagementV2Signals(eng)) return undefined;
+    return typeof eng.score === "number" && eng.score > 0 ? eng.score : undefined;
+  }
   if (eng.scoreBasis === "none") return undefined;
   if (typeof eng.score === "number" && eng.score > 0) return eng.score;
   // Data lama tanpa skor tersimpan: hitung ulang, tetapi hanya bila ada sinyal.
@@ -184,8 +259,12 @@ export interface EngagementAverage {
 export function engagementAverage(
   sessions: readonly Pick<Session, "engagement">[],
 ): EngagementAverage {
+  const modelSessions = sessionsForEngagementScoreModel(
+    sessions,
+    currentEngagementScoreModelVersion(sessions),
+  );
   let counted = 0, sum = 0, full = 0, noObservation = 0;
-  for (const s of sessions) {
+  for (const s of modelSessions) {
     const score = sessionEngagementScore(s);
     if (score != null) {
       counted += 1;
@@ -198,7 +277,7 @@ export function engagementAverage(
   return {
     average: counted > 0 ? Math.round(sum / counted) : undefined,
     counted,
-    total: sessions.length,
+    total: modelSessions.length,
     full,
     noObservation,
   };

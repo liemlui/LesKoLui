@@ -22,4 +22,6 @@ export const MOODS: readonly MoodOption[] = [
   { v: "Biasa",     icon: "🌤️" },
   { v: "Lelah",     icon: "🌙" },
   { v: "Kesulitan", icon: "🧩" },
+  { v: "Cemas",     icon: "😟" },
+  { v: "Frustrasi", icon: "😣" },
 ];

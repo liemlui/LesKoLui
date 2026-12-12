@@ -68,7 +68,7 @@ describe("validateBackupData students", () => {
     // Daftar ini WAJIB sejalan dengan `Level` di db/types.ts. Sebelum P0,
     // backup yang memuat murid IGCSE/O Level/A Level/AP/SMP/SMA DITOLAK saat
     // restore karena STUDENT_LEVELS hanya berisi MYP/IBDP/UNIV.
-    for (const level of ["MYP", "IBDP", "IGCSE", "O Level", "A Level", "AP", "SMP", "SMA", "UNIV"]) {
+    for (const level of ["MYP", "IBDP", "IGCSE", "O Level", "A Level", "AP", "Lower Secondary", "SMP", "SMA", "UNIV"]) {
       const data = emptyData();
       data.students = [{
         id: "s1", name: "Test", level, subjects: [],
@@ -120,7 +120,7 @@ describe("validateBackupData students", () => {
     data.students = [{
       id: "s1", name: "Test", level: "MYP", subjects: [],
       parentContact: { phone: "0800" }, hourlyRate: 100_000, active: true, enrolledAt: "2026-01-01",
-      curriculum: "Cambridge", grade: "Grade 10", school: "SMA Tunas",
+      curriculum: "Cambridge Lower Secondary", grade: "Stage 7", school: "SMA Tunas",
       studentPhone: "0812", billingSessionCount: 8,
     }];
     const result = validateBackupData(data, db.verno);

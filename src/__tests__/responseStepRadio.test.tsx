@@ -31,7 +31,6 @@ function markup(overrides: Partial<Props> = {}) {
     setNeedsWork: () => {},
     engScore: 7,
     engScoreInfo: { text: "Baik", color: "#111827", bg: "#f3f4f6" },
-    engBasis: "partial",
     ...overrides,
   };
   return renderToStaticMarkup(<ResponseStep {...props} />);
@@ -84,6 +83,14 @@ describe("ResponseStep — C-03 (satu pemilih, dua jalan pintas)", () => {
   it("tanpa pilihan, tidak ada radio yang menyala", () => {
     const html = markup({ responseTag: undefined });
     expect(count(html, 'aria-checked="true"')).toBe(0);
+  });
+
+  it("menampilkan respons sebagai bukti pemahaman tanpa bobot skor", () => {
+    const html = markup({ responseTag: "correct-independent" });
+    expect(html).toContain("Pemahaman Materi");
+    expect(html).toContain("respons akademik dicatat terpisah");
+    expect(html).not.toContain(">+2</span>");
+    expect(html).not.toContain(">−2</span>");
   });
 
   it("\"Kosongkan\" berada DI LUAR grup pilihan (ia bukan salah satu pilihan)", () => {

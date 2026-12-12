@@ -15,6 +15,7 @@ describe("levelForCurriculum", () => {
   it("memberi jenjang yang benar untuk setiap kurikulum", () => {
     expect(levelForCurriculum("IB MYP")).toBe("MYP");
     expect(levelForCurriculum("IB DP")).toBe("IBDP");
+    expect(levelForCurriculum("Cambridge Lower Secondary")).toBe("Lower Secondary");
     expect(levelForCurriculum("Cambridge IGCSE")).toBe("IGCSE");
     expect(levelForCurriculum("Cambridge O Level")).toBe("O Level");
     expect(levelForCurriculum("Cambridge AS Level")).toBe("A Level");
@@ -32,7 +33,7 @@ describe("levelForCurriculum", () => {
   });
 
   it("hasilnya selalu anggota tipe Level", () => {
-    const known: Level[] = ["MYP", "IBDP", "IGCSE", "O Level", "A Level", "AP", "SMP", "SMA", "UNIV"];
+    const known: Level[] = ["MYP", "IBDP", "IGCSE", "O Level", "A Level", "AP", "Lower Secondary", "SMP", "SMA", "UNIV"];
     for (const c of ALL_CURRICULA) {
       expect(known).toContain(levelForCurriculum(c));
     }
@@ -48,6 +49,7 @@ describe("levelLabel", () => {
 
   it("mempertahankan konteks MYP dan kurikulum lain", () => {
     expect(levelLabel({ level: "MYP", curriculum: "IB MYP", grade: "Grade 9" })).toBe("MYP · Grade 9");
+    expect(levelLabel({ level: "Lower Secondary", curriculum: "Cambridge Lower Secondary", grade: "Stage 7" })).toBe("Cambridge Lower Secondary · Stage 7");
     expect(levelLabel({ level: "IGCSE", curriculum: "Cambridge IGCSE", grade: "Grade 10" })).toBe("IGCSE · Grade 10");
   });
 

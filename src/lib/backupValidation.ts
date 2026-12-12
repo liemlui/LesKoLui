@@ -53,7 +53,7 @@ const MILESTONE_STATUSES = new Set(["pending", "in_progress", "done"]);
  * murid IGCSE / O Level / A Level / AP / SMP / SMA akan DITOLAK saat restore.
  */
 const STUDENT_LEVELS = new Set([
-  "MYP", "IBDP", "IGCSE", "O Level", "A Level", "AP", "SMP", "SMA", "UNIV",
+  "MYP", "IBDP", "IGCSE", "O Level", "A Level", "AP", "Lower Secondary", "SMP", "SMA", "UNIV",
 ]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {

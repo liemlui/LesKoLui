@@ -20,6 +20,7 @@ interface ReportStatusPanelProps {
   reportTargetCount: number;
   totalHours: number;
   avgEngagement?: number;
+  engagementScoreModelVersion?: 2;
   engagementCounted: number;
   engagementTrend?: string;
   /** null = belum ada laporan, jadi kesiapan belum bisa dinilai. */
@@ -41,7 +42,7 @@ interface ReportStatusPanelProps {
 
 export default function ReportStatusPanel({
   report, reportSessionCount, reportTargetCount, totalHours,
-  avgEngagement, engagementCounted, engagementTrend,
+  avgEngagement, engagementScoreModelVersion, engagementCounted, engagementTrend,
   readiness, readinessItems, readinessPercent, payment, moneyVisible, totalsDrifted,
   olderUnpaidCount, olderUnpaidTotal,
   onMarkShared, onUnlockReport, unlockBusy, onOpenBilling, invoiceBusy,
@@ -66,7 +67,8 @@ export default function ReportStatusPanel({
           {/* Penyebut wajib (audit P3 #17): tanpa ini "7/10" terbaca sebagai
               penilaian atas SEMUA sesi. */}
           <p className="text-xs text-[var(--ink-purple)]">
-            Fokus rata²{avgEngagement != null ? ` dari ${engagementCounted} sesi` : ""}
+            {engagementScoreModelVersion === 2 ? "Keterlibatan" : "Fokus rata²"}
+            {avgEngagement != null ? ` dari ${engagementCounted} sesi` : ""}
           </p>
         </div>
         <div className={`rounded-xl py-2 text-center ${ready ? "bg-[var(--bg-success)]" : "bg-[var(--bg-warn)]"}`}>
@@ -85,7 +87,8 @@ export default function ReportStatusPanel({
               ? "bg-[var(--bg-warn)] text-[var(--ink-warn)]"
               : "bg-[var(--surface)] text-[var(--ink-muted)]"
         }`}>
-          Fokus tren: <strong>{engagementTrend}</strong> dibandingkan awal periode.
+          {engagementScoreModelVersion === 2 ? "Keterlibatan" : "Fokus"} tren:
+          {" "}<strong>{engagementTrend}</strong> dibandingkan awal periode.
         </p>
       )}
 

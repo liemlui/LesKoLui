@@ -1,9 +1,8 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { draftShortNote, polishWhatsApp } from "../../lib/aiClient";
 import { generateRichNote } from "../../lib/sessionTemplates";
 import type { EngagementNarrativeInput, SessionType } from "../../lib/sessionTemplates";
 import type { AiFeature } from "../../lib/aiUsage";
-import type { AiNoteStyle } from "./GayaPenulisanPicker";
 
 interface UseAiFillParams {
   student?: { name: string; level: string; grade?: string };
@@ -56,13 +55,6 @@ export default function useAiFill({
   const [aiRetry, setAiRetry] = useState<(() => void) | null>(null);
   const [aiNoteDraft, setAiNoteDraft] = useState<string | null>(null);
   const [aiNoteOriginal, setAiNoteOriginal] = useState("");
-  const [aiNoteStyle, setAiNoteStyle] = useState<AiNoteStyle>("rapikan");
-  // Ref, bukan state: `aksi` modal biaya menangkap `onAiNoteConfirm` dari render
-  // saat tombol Draft AI ditekan. Tanpa ref, gaya yang dipilih di dalam modal
-  // tidak pernah sampai ke panggilan — itulah keluhan "klik tidak ada efek,
-  // OK tetap memakai gaya lama".
-  const aiNoteStyleRef = useRef(aiNoteStyle);
-  aiNoteStyleRef.current = aiNoteStyle;
   const [showAiContext, setShowAiContext] = useState(false);
 
   /**
@@ -115,7 +107,6 @@ export default function useAiFill({
         ...(engagement.playingPhone ? ["main HP"] : []),
         ...(engagement.needsRepetition ? ["perlu pengulangan"] : []),
         ...(engagement.hwMissed ? ["PR tidak dikerjakan"] : []),
-        ...(engagement.late ? ["telat"] : []),
         ...(engagement.bathroomBreaks ? ["sering ke toilet"] : []),
         ...(engagement.restless ? ["gelisah loncat-loncat"] : []),
         ...(engagement.offTask ? ["sibuk sendiri"] : []),
@@ -124,9 +115,9 @@ export default function useAiFill({
         student: { name: student?.name ?? "", level: student?.level ?? "" }, subjects, topic, mood,
         sessionType, grade: student?.grade, needsWork: needsWork || undefined,
         predictedGrade: predictedGrade.trim() || undefined, situasiNote: situasiNote.trim() || undefined,
-        engagementScore: hasEngagementInput ? engagement.score : undefined, engagementLabels,
+        engagementLabels,
         behaviorLabels: behaviorLabels.length > 0 ? behaviorLabels : undefined, responseLabel,
-        previousNote, draftText: shortNote.trim() || undefined, style: aiNoteStyleRef.current,
+        previousNote, draftText: shortNote.trim() || undefined,
         followUps, durationHours: duration,
       });
       if (res.note) setAiNoteDraft(res.note);
@@ -152,7 +143,7 @@ export default function useAiFill({
   return {
     aiNoteLoading, aiWaLoading, aiWaText, setAiWaText, aiError, aiRetry, clearAiError,
     aiNoteDraft, setAiNoteDraft, aiNoteOriginal, setAiNoteOriginal,
-    aiNoteStyle, setAiNoteStyle, showAiContext, setShowAiContext,
+    showAiContext, setShowAiContext,
     handleLocalGenerate, appendNoteChip, onAiNoteConfirm, onPolishWa,
   };
 }

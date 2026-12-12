@@ -15,9 +15,13 @@ import { listConfirmedReportsByStudent } from "../../db/repos";
 import { blobToDataUrl } from "../../lib/imageUtils";
 import { dayLabel, monthLabel, periodLabel } from "../../lib/format";
 import { findPreviousPeriodReport } from "../../lib/reportSessionScope";
-import { averageEngagement, scoreLabel, sessionEngagementScore } from "../../lib/engagement";
+import {
+  averageEngagement, currentEngagementScoreModelVersion, scoreLabel,
+  sessionEngagementScore, sessionsForEngagementScoreModel,
+} from "../../lib/engagement";
 import { gradeDelta } from "../../template/layouts";
 import { buildSessionNarrative, cleanText, formatHours, sessionSubjectLabel, sessionTimeLabel } from "./helpers";
+import { getResponseTag } from "../../lib/responseTaxonomy";
 import type { MonthlyReport, Session, Settings, Student } from "../../db/types";
 import type { ReportData } from "../../template/types";
 
@@ -42,6 +46,8 @@ export function useReportData(deps: {
     setReportData(null);
     let cancelled = false;
     (async () => {
+      const scoreModelVersion = currentEngagementScoreModelVersion(reportSessions);
+      const modelSessions = sessionsForEngagementScoreModel(reportSessions, scoreModelVersion);
       const logoUrl = settings?.logo ? await blobToDataUrl(settings.logo) : undefined;
       // Rata-rata engagement periode SEBELUMNYA (tren bulan-ke-bulan). Best-effort:
       // gagal membaca laporan lama tidak boleh menggagalkan pratinjau.
@@ -51,7 +57,9 @@ export function useReportData(deps: {
           const prev = findPreviousPeriodReport(confirmed, periodStart);
           if (!prev) return undefined;
           const rows = await db.sessions.bulkGet(prev.sessionIds);
-          return averageEngagement(rows.filter((s): s is Session => Boolean(s)));
+          const previousSessions = rows.filter((s): s is Session => Boolean(s));
+          if (currentEngagementScoreModelVersion(previousSessions) !== scoreModelVersion) return undefined;
+          return averageEngagement(sessionsForEngagementScoreModel(previousSessions, scoreModelVersion));
         } catch {
           return undefined;
         }
@@ -61,7 +69,8 @@ export function useReportData(deps: {
       const sorted = [...reportSessions].sort((a, b) => a.date.localeCompare(b.date));
       const entries = await Promise.all(
         sorted.map(async (s) => {
-          const engScore = sessionEngagementScore(s);
+          const isModelSession = (s.engagement?.scoreModelVersion === 2) === (scoreModelVersion === 2);
+          const engScore = isModelSession ? sessionEngagementScore(s) : undefined;
           const engLabel = engScore != null ? scoreLabel(engScore).text : undefined;
           const subject = sessionSubjectLabel(s.subjects);
           return {
@@ -79,13 +88,32 @@ export function useReportData(deps: {
             signatureUrl: s.signature ? await blobToDataUrl(s.signature) : undefined,
             engagementScore: engScore,
             engagementLabel: engLabel,
+            ...(s.engagement?.scoreModelVersion === 2 ? {
+              scoreModelVersion: 2 as const,
+              understandingLabel: getResponseTag(s.responseTag ?? "")?.label ?? "Belum dicatat",
+            } : {}),
           };
         })
       );
-      const scores = entries.filter((entry) => entry.engagementScore != null).map((entry) => entry.engagementScore!);
+      const modelEntries = entries.filter((entry) =>
+        scoreModelVersion === 2 ? entry.scoreModelVersion === 2 : entry.scoreModelVersion !== 2,
+      );
+      const scores = modelEntries
+        .filter((entry) => entry.engagementScore != null)
+        .map((entry) => entry.engagementScore!);
       const avgEngagement = scores.length > 0
         ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
         : undefined;
+      const understandingCounts = new Map<string, number>();
+      if (scoreModelVersion === 2) {
+        for (const session of modelSessions) {
+          const label = getResponseTag(session.responseTag ?? "")?.label ?? "Belum dicatat";
+          understandingCounts.set(label, (understandingCounts.get(label) ?? 0) + 1);
+        }
+      }
+      const understandingDistribution = [...understandingCounts.entries()]
+        .map(([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count);
       const photoUrls = entries.filter((entry) => entry.photoUrl).map((entry) => entry.photoUrl!);
       // Tabel prediksi vs nilai aktual — konteks ujian jelas (topik/mapel).
       const gradeComparison = sorted
@@ -118,6 +146,9 @@ export function useReportData(deps: {
         quote: report?.quote,
         nextMonthPlan: report?.nextMonthPlan,
         avgEngagement,
+        engagementScoreModelVersion: scoreModelVersion === 2 ? 2 : undefined,
+        engagementCoverage: scoreModelVersion === 2 ? { counted: scores.length, total: modelEntries.length } : undefined,
+        understandingDistribution: understandingDistribution.length > 0 ? understandingDistribution : undefined,
         prevAvgEngagement: prevAvg,
         photoUrls,
         totalHours,

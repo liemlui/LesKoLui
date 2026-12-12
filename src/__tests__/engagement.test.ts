@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { calcEngagementScore, scoreLabel, scoreBarColor, semesterDateRange, semesterOptions, sessionEngagementScore, averageEngagement, engagementAverage, engagementScoreBasis, hasObservedSignals } from "../lib/engagement";
+import {
+  calcEngagementScore, scoreLabel, scoreBarColor, semesterDateRange, semesterOptions,
+  sessionEngagementScore, averageEngagement, engagementAverage, engagementScoreBasis,
+  hasObservedSignals, hasScoreRelevantEngagementChanges,
+  calcEngagementScoreV2, engagementScoreBasisV2,
+  currentEngagementScoreModelVersion, sessionsForEngagementScoreModel,
+  hasScoreRelevantEngagementV2Changes,
+} from "../lib/engagement";
 import type { EngagementLog } from "../db/types";
 
 describe("calcEngagementScore", () => {
@@ -21,6 +28,15 @@ describe("calcEngagementScore", () => {
     expect(calcEngagementScore({ hwMissed: true })).toBe(4);        // 5-1
     expect(calcEngagementScore({ restless: true })).toBe(4);        // 5-1 — gelisah loncat-loncat
     expect(calcEngagementScore({ offTask: true })).toBe(4);         // 5-1 — sibuk sendiri
+  });
+
+  it("late adalah konteks, bukan sinyal skor engagement", () => {
+    expect(calcEngagementScore({ late: true })).toBe(5);
+    expect(hasObservedSignals({ late: true })).toBe(false);
+    expect(engagementScoreBasis({ late: true })).toBe("none");
+    expect(sessionEngagementScore({
+      engagement: { late: true, score: 4, scoreBasis: "partial" } as EngagementLog,
+    })).toBe(4);
   });
 
   it("clamps to [1, 10]", () => {
@@ -126,6 +142,71 @@ describe("calcEngagementScore", () => {
   });
 });
 
+describe("engagement score model 2", () => {
+  it("uses only direct engagement indicators and leaves absent observations unscored", () => {
+    expect(calcEngagementScoreV2({})).toBeUndefined();
+    expect(calcEngagementScoreV2({
+      quickLearner: true,
+      needsRepetition: true,
+      hwMissed: true,
+      bathroomBreaks: true,
+      late: true,
+      responseTagId: "correct-independent",
+      behaviorValences: ["positive"],
+    })).toBeUndefined();
+    expect(calcEngagementScoreV2({
+      prepared: true,
+      responseTagId: "misconception",
+      behaviorValences: ["negative"],
+    })).toBe(7);
+  });
+
+  it("normalizes positive and negative signals symmetrically", () => {
+    expect(calcEngagementScoreV2({ focused: true })).toBe(7);
+    expect(calcEngagementScoreV2({ playingPhone: true })).toBe(4);
+    expect(calcEngagementScoreV2({ prepared: true, playingPhone: true })).toBe(5.5);
+    expect(calcEngagementScoreV2({ prepared: true, focused: true, activeAsking: true })).toBe(8.2);
+    expect(engagementScoreBasisV2({ responseTagId: "correct-independent" })).toBe("none");
+    expect(engagementScoreBasisV2({ focused: true, responseTagId: "correct-independent" })).toBe("partial");
+  });
+
+  it("selects only the newest score model for aggregates without changing stored scores", () => {
+    const legacy = { engagement: { score: 9 } as EngagementLog };
+    const current = {
+      engagement: { focused: true, score: 7, scoreBasis: "partial", scoreModelVersion: 2 } as EngagementLog,
+    };
+    expect(currentEngagementScoreModelVersion([legacy, current])).toBe(2);
+    expect(sessionsForEngagementScoreModel([legacy, current], 2)).toEqual([current]);
+    expect(sessionEngagementScore(legacy)).toBe(9);
+    expect(sessionEngagementScore(current)).toBe(7);
+    expect(engagementAverage([legacy, current])).toMatchObject({
+      average: 7,
+      counted: 1,
+      total: 1,
+    });
+  });
+
+  it("does not recalculate a current-model score for changes to academic or legacy-only observations", () => {
+    const previous = {
+      engagement: {
+        prepared: true,
+        quickLearner: true,
+        score: 7,
+        scoreBasis: "partial" as const,
+        scoreModelVersion: 2 as const,
+      },
+      behaviorTags: ["diligent"],
+      responseTag: "correct-independent",
+    };
+    expect(hasScoreRelevantEngagementV2Changes(previous, {
+      flags: { prepared: true, quickLearner: false },
+    })).toBe(false);
+    expect(hasScoreRelevantEngagementV2Changes(previous, {
+      flags: { prepared: false },
+    })).toBe(true);
+  });
+});
+
 describe("engagementScoreBasis & hasObservedSignals (audit P2 #11)", () => {
   it("mood/kondisi saja BUKAN pengamatan", () => {
     expect(hasObservedSignals({ mood: "Fokus" })).toBe(false);
@@ -141,6 +222,40 @@ describe("engagementScoreBasis & hasObservedSignals (audit P2 #11)", () => {
   it("tanpa sinyal apa pun = none", () => {
     expect(engagementScoreBasis({})).toBe("none");
     expect(hasObservedSignals({})).toBe(false);
+  });
+});
+
+describe("hasScoreRelevantEngagementChanges", () => {
+  const previous = {
+    engagement: { prepared: true, late: true, score: 6, scoreBasis: "partial" as const },
+    behaviorTags: ["enthusiastic"],
+    responseTag: "correct-independent",
+  };
+
+  it("mengabaikan perubahan field late lama agar snapshot tetap bisa dipertahankan", () => {
+    expect(hasScoreRelevantEngagementChanges(previous, {
+      flags: { prepared: true, late: false },
+      behaviorTags: ["enthusiastic"],
+      responseTag: "correct-independent",
+    })).toBe(false);
+  });
+
+  it("mendeteksi perubahan indikator, tag perilaku, dan respons yang memang membentuk skor", () => {
+    expect(hasScoreRelevantEngagementChanges(previous, {
+      flags: { prepared: false, late: true },
+      behaviorTags: ["enthusiastic"],
+      responseTag: "correct-independent",
+    })).toBe(true);
+    expect(hasScoreRelevantEngagementChanges(previous, {
+      flags: { prepared: true, late: true },
+      behaviorTags: ["diligent"],
+      responseTag: "correct-independent",
+    })).toBe(true);
+    expect(hasScoreRelevantEngagementChanges(previous, {
+      flags: { prepared: true, late: true },
+      behaviorTags: ["enthusiastic"],
+      responseTag: "guessing",
+    })).toBe(true);
   });
 });
 

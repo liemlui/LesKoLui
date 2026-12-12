@@ -2,6 +2,7 @@ import type { Session } from "../../db/types";
 
 interface EvidenceCardProps {
   engSessions: Session[];
+  scoreModelVersion: 1 | 2;
 }
 
 /**
@@ -16,7 +17,7 @@ interface EvidenceCardProps {
  * mengarahkan ke tempat membacanya. Ia sengaja TIDAK menghitung apa pun, supaya
  * tidak ada dua sumber angka untuk hal yang sama.
  */
-export default function EvidenceCard({ engSessions }: EvidenceCardProps) {
+export default function EvidenceCard({ engSessions, scoreModelVersion }: EvidenceCardProps) {
   if (engSessions.length === 0) return null;
 
   return (
@@ -24,7 +25,8 @@ export default function EvidenceCard({ engSessions }: EvidenceCardProps) {
       <h2 className="text-base font-semibold text-[var(--ink-strong)]">Bukti Keaktifan</h2>
       <p className="text-xs text-[var(--ink-muted)] mt-1 leading-relaxed">
         Kesimpulan tentang murid ini dihitung dari <span className="font-semibold">{engSessions.length} sesi</span> yang
-        mencatat pengamatan kondisi. Rincian angkanya ada di tab <span className="font-semibold">Progres</span>.
+        mencatat pengamatan kondisi{scoreModelVersion === 2 ? " dengan model baru; sesi lama tidak dicampur" : ""}.
+        Rincian angkanya ada di tab <span className="font-semibold">Progres</span>.
       </p>
     </div>
   );

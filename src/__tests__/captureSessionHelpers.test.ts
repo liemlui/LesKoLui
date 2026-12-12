@@ -10,6 +10,7 @@ import {
   SAVE_STEPS, canSaveFromStep,
 } from "../screens/captureSession/constants";
 import { PRIMARY_ENGAGEMENT_FLAGS, SECONDARY_ENGAGEMENT_FLAGS } from "../screens/captureSession/useEngagement";
+import { MOODS } from "../lib/moods";
 
 /**
  * Test untuk logika murni yang diekstrak dari `screens/CaptureSession.tsx`
@@ -373,36 +374,53 @@ describe("konstanta wizard", () => {
 
   it("setiap indikator punya ikon, label, dan bobot — tanpa ikon kembar di dalamnya", () => {
     const entries = Object.entries(ENGAGEMENT_FLAG_META);
-    expect(entries).toHaveLength(12);
+    expect(entries).toHaveLength(11);
     for (const [key, meta] of entries) {
       expect(meta.icon, `${key} tanpa ikon`).toBeTruthy();
       expect(meta.label, `${key} tanpa label`).toBeTruthy();
       expect(meta.delta).toMatch(/^[+−]\d$/);
     }
+    expect(ENGAGEMENT_FLAG_META).not.toHaveProperty("late");
   });
 
   it("ikon indikator tidak bertabrakan dengan ikon mood (audit P2 #15)", () => {
     // Sebelumnya 🌟 dipakai mood "Semangat" DAN tag "Antusias"; 😴 dipakai mood
     // "Lelah" DAN indikator "Mengantuk".
-    const moodIcons = new Set(["🔥", "📌", "🌤️", "🌙", "🧩"]);
+    const moodIcons = new Set(MOODS.map((mood) => mood.icon));
     const collisions = Object.entries(ENGAGEMENT_FLAG_META)
       .filter(([, meta]) => moodIcons.has(meta.icon))
       .map(([key]) => key);
     expect(collisions).toEqual([]);
   });
 
+  it("menyediakan mood tambahan tanpa ikon kembar", () => {
+    expect(MOODS.map((mood) => mood.v)).toEqual([
+      "Semangat", "Fokus", "Biasa", "Lelah", "Kesulitan", "Cemas", "Frustrasi",
+    ]);
+    expect(new Set(MOODS.map((mood) => mood.icon)).size).toBe(MOODS.length);
+  });
+
   it("chip situasi punya label unik", () => {
     const labels = SITUASI_CHIPS.map((c) => c.label);
     expect(new Set(labels).size).toBe(labels.length);
+    expect(labels).toEqual([
+      "Habis sakit", "Kurang tidur", "Habis ekskul", "Belum makan", "Besok ulangan",
+      "Ada acara keluarga", "Ada masalah pribadi", "Telat", "Pulang lebih awal",
+      "Ada kegiatan sekolah", "Ada acara dengan teman",
+    ]);
   });
 });
 
 describe("pembagian indikator terdepan vs sisanya", () => {
-  it("enam terdepan + sisanya menutup ke-12 indikator tanpa tumpang tindih", () => {
+  it("enam terdepan + lima indikator lain menutup semua pilihan yang dinilai", () => {
     expect(PRIMARY_ENGAGEMENT_FLAGS).toHaveLength(6);
-    expect(SECONDARY_ENGAGEMENT_FLAGS).toHaveLength(6);
+    expect(PRIMARY_ENGAGEMENT_FLAGS).toEqual([
+      "prepared", "focused", "activeAsking", "quickLearner", "playingPhone", "drowsy",
+    ]);
+    expect(SECONDARY_ENGAGEMENT_FLAGS).toHaveLength(5);
     const all = [...PRIMARY_ENGAGEMENT_FLAGS, ...SECONDARY_ENGAGEMENT_FLAGS];
-    expect(new Set(all).size).toBe(12);
+    expect(new Set(all).size).toBe(11);
+    expect(all).not.toContain("late");
     for (const key of all) expect(ENGAGEMENT_FLAG_META[key]).toBeDefined();
   });
 });

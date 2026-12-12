@@ -11,6 +11,37 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.124.0",
+    date: "2026-12-11",
+    title: "Skor keterlibatan dipisahkan dari pemahaman; catatan AI diringkas satu gaya tanpa menaksir skor",
+    items: [
+      "**Sesi baru memakai model skor keterlibatan terpisah dari pemahaman materi.** Keterlibatan hanya memakai indikator langsung; pemahaman menampilkan label respons akademik apa adanya dan tidak diubah menjadi angka.",
+      "**Laporan bulanan memisahkan kedua dimensi per sesi**, menampilkan cakupan skor dan sebaran pemahaman, serta tidak mencampur skor historis ke agregat model baru.",
+      "**Dashboard dan koreksi sesi mengikuti model yang tersimpan.** Rata-rata, tren, dan rincian mapel tidak mencampur model; koreksi sesi model baru mempertahankan penandanya. Sesi lama tidak di-backfill atau dihitung ulang otomatis.",
+      "**Draft catatan AI memakai satu gaya Rapikan dan konteks sesi yang tersedia.** AI tidak membuat atau menghitung skor; prediksi nilai yang dimasukkan tutor hanya boleh diulang persis sebagai prediksi tutor. Skor engagement numerik tidak dikirim ke AI.",
+    ],
+  },
+  {
+    version: "v1.123.0",
+    date: "2026-12-11",
+    title: "Chip mood dan situasi bertambah; telat dan pulang lebih awal menjadi konteks tanpa mengubah snapshot skor",
+    items: [
+      "**Enam indikator depan dirapikan** menjadi empat sinyal positif lalu dua perhatian; sebelas indikator yang dinilai tetap memakai bobot sebelumnya.",
+      "**Mood dan konteks diperluas:** mood menambah Cemas dan Frustrasi; situasi menambah Telat, Pulang lebih awal, Ada kegiatan sekolah, dan Ada acara dengan teman. Acara keluarga sudah tersedia.",
+      "**Keterlambatan bukan lagi pengurang skor.** Field `late` dari sesi lama tetap disimpan dan ditampilkan sebagai konteks; data tanpa snapshot skor dihitung memakai rumus baru. Snapshot lama dipertahankan sampai tutor mengubah indikator, perilaku, atau respons akademik lewat koreksi eksplisit.",
+    ],
+  },
+  {
+    version: "v1.122.0",
+    date: "2026-12-11",
+    title: "Kurikulum Cambridge Lower Secondary Science (0893) kini terpisah dari IGCSE dengan katalog awal strand Stage 7",
+    items: [
+      "**Pilihan kurikulum baru di Form Murid:** Cambridge Lower Secondary, terpisah dari Cambridge IGCSE. Mapel yang tersedia adalah Cambridge Lower Secondary Science (0893), dan label jenjangnya memakai Stage yang diisi tutor.",
+      "**Katalog Stage 7 dimulai dari enam strand resmi** (Biology, Chemistry, Physics, Earth and Space, Thinking and Working Scientifically, Science in Context). Sumbernya [ringkasan kurikulum resmi Cambridge](https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-lower-secondary/curriculum/science/); ini indeks awal tingkat strand, bukan daftar lengkap learning objectives Stage 7. Combined Science IGCSE (0653) tidak diisi dengan materi Lower Secondary.",
+      "**Pemeriksaan:** `npx tsc -b` lulus · suite **1670 tes / 121 berkas** lulus · `npx eslint .` lulus · `npm run build` lulus (dengan peringatan ukuran chunk dan data Browserslist lama) · `npx playwright test` **102 lulus / 6 dilewati**.",
+    ],
+  },
+  {
     version: "v1.121.0",
     date: "2026-12-11",
     title: "Bulan tagihan paket lintas bulan kini Anda pilih, durasi sesi dibatasi 8 jam, dan tiga lubang bukti audit ditutup",

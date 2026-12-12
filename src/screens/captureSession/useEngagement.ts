@@ -1,9 +1,8 @@
 import { useState, useCallback, useRef } from "react";
 import {
-  calcEngagementScore, scoreLabel, engagementScoreBasis, hasObservedSignals,
+  calcEngagementScoreV2, scoreLabel, engagementScoreBasisV2, hasEngagementV2Signals,
 } from "../../lib/engagement";
 import type { BehaviorTag, ResponseTag } from "../../lib/responseTaxonomy";
-import { BEHAVIOR_TAGS } from "../../lib/responseTaxonomy";
 import type { EngagementLevel } from "../../db/types";
 
 export interface EngagementState {
@@ -15,6 +14,7 @@ export interface EngagementState {
   playingPhone: boolean;
   needsRepetition: boolean;
   hwMissed: boolean;
+  /** Field lama untuk draf tersimpan; sesi baru mencatat keterlambatan sebagai situasi. */
   late: boolean;
   bathroomBreaks: boolean;
   restless: boolean;
@@ -28,22 +28,18 @@ const INITIAL: EngagementState = {
   bathroomBreaks: false, restless: false, offTask: false,
 };
 
-/** Urutan tampil indikator di lapisan 2 (audit P2 #13).
- *
- *  Enam pertama = yang paling sering terpakai pada data nyata tutor
- *  (`scripts/analyze-engagement-usage.mjs` atas ekspor 2026-08-23: dari 8 sesi
- *  yang benar-benar memakai indikator, urutan terbanyak = cepat paham → fokus →
- *  aktif bertanya → sudah siap, sedangkan semua indikator negatif 0×).
- *  Sisanya tetap tersedia di balik "lainnya" — jadi tidak ada sinyal yang
- *  hilang, hanya tidak lagi menuntut perhatian tiap sesi. */
-export const PRIMARY_ENGAGEMENT_FLAGS: ReadonlyArray<keyof EngagementState> = [
-  "focused", "quickLearner", "activeAsking", "prepared",
+/** Enam indikator depan dikelompokkan sebagai empat sinyal positif lalu dua
+ *  perhatian umum; keterlambatan kini dicatat sebagai situasi, bukan skor. */
+type EngagementFlag = Exclude<keyof EngagementState, "late">;
+
+export const PRIMARY_ENGAGEMENT_FLAGS: ReadonlyArray<EngagementFlag> = [
+  "prepared", "focused", "activeAsking", "quickLearner",
   "playingPhone", "drowsy",
 ];
 
-export const SECONDARY_ENGAGEMENT_FLAGS: ReadonlyArray<keyof EngagementState> =
-  (Object.keys(INITIAL) as (keyof EngagementState)[])
-    .filter((k) => !PRIMARY_ENGAGEMENT_FLAGS.includes(k));
+export const SECONDARY_ENGAGEMENT_FLAGS: ReadonlyArray<EngagementFlag> = [
+  "needsRepetition", "hwMissed", "bathroomBreaks", "restless", "offTask",
+];
 
 export default function useEngagement() {
   const [flags, setFlags] = useState<EngagementState>(INITIAL);
@@ -87,23 +83,9 @@ export default function useEngagement() {
     flags.hwMissed || flags.late || flags.bathroomBreaks ||
     flags.restless || flags.offTask;
 
-  const behaviorValences = behaviorTags.length > 0
-    ? behaviorTags.map((id) => BEHAVIOR_TAGS.find((t) => t.id === id)?.valence)
-        .filter(Boolean) as ("positive" | "neutral" | "negative")[]
-    : undefined;
-
-  const scoredInput = {
-    ...flags,
-    behaviorValences,
-    responseTagId: responseTag,
-  };
-
-  // Basis skor (audit P2 #11): mood / kondisi umum TIDAK dihitung sebagai
-  // pengamatan. Sebelumnya memilih mood saja sudah cukup membuat skor 5/10
-  // muncul — angka yang berarti "belum diisi", bukan "cukup".
-  const basis = engagementScoreBasis(scoredInput);
-  const hasObservation = hasObservedSignals(scoredInput);
-  const rawScore = hasObservation ? calcEngagementScore(scoredInput) : 0;
+  const basis = engagementScoreBasisV2(flags);
+  const hasObservation = hasEngagementV2Signals(flags);
+  const rawScore = calcEngagementScoreV2(flags) ?? 0;
   /** Skor yang ditampilkan. 0 = belum ada pengamatan (bukan "5/10"). */
   const score = rawScore;
   const scoreInfo = score > 0 ? scoreLabel(score) : null;
@@ -111,7 +93,7 @@ export default function useEngagement() {
   /** Ada apa pun yang tersimpan? Termasuk mood/kondisi — keduanya tetap
    *  disimpan sebagai konteks meski tidak membentuk skor. */
   const hasEngagementInput =
-    hasObservation || Boolean(mood) || Boolean(level);
+    hasObservation || Boolean(mood) || Boolean(level) || behaviorTags.length > 0 || Boolean(responseTag);
 
   const toggleFlag = useCallback((key: keyof EngagementState) => {
     setFlags((prev) => ({ ...prev, [key]: !prev[key] }));

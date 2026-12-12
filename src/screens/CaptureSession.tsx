@@ -34,7 +34,6 @@ import useStudentBrief from "./captureSession/useStudentBrief";
 import useCaptureDraft from "./captureSession/useCaptureDraft";
 import AiTagTooltip from "./captureSession/AiTagTooltip";
 import useAiFill from "./captureSession/useAiFill";
-import GayaPenulisanPicker from "./captureSession/GayaPenulisanPicker";
 import CloseOutSheet from "./captureSession/CloseOutSheet";
 import ConfirmSheet from "../components/ConfirmSheet";
 import ScheduleStep from "./captureSession/ScheduleStep";
@@ -447,6 +446,7 @@ export default function CaptureSession() {
       level: engLevel,
       scoreBasis: engBasis,
       score: engScore,
+      scoreModelVersion: 2 as const,
     } : undefined;
     try {
       let savedSession: {
@@ -703,7 +703,7 @@ export default function CaptureSession() {
   const {
     aiNoteLoading, aiWaLoading, aiWaText, setAiWaText, aiError, aiRetry, clearAiError,
     aiNoteDraft, setAiNoteDraft, aiNoteOriginal, setAiNoteOriginal,
-    aiNoteStyle, setAiNoteStyle, showAiContext, setShowAiContext,
+    showAiContext, setShowAiContext,
     handleLocalGenerate, appendNoteChip, onAiNoteConfirm, onPolishWa,
   } = useAiFill({
     student: currentStudent, sessionType, subjects: activeSubjects, topic: topic || undefined, mood,
@@ -712,7 +712,7 @@ export default function CaptureSession() {
     followUps: briefFollowUps.map((f) => f.text),
     engagement: { prepared: engPrepared, focused: engFocused, activeAsking: engActiveAsking,
       quickLearner: engQuickLearner, drowsy: engDrowsy, playingPhone: engPhone,
-      needsRepetition: engNeedsRepeat, hwMissed: engHwMissed, late: engLate,
+      needsRepetition: engNeedsRepeat, hwMissed: engHwMissed,
       bathroomBreaks: engBathroom, restless: engRestless, offTask: engOffTask, score: engScore },
     hasEngagementInput: engTouched, originalWaMessage, tutorName, shortNote, setShortNote,
     // G3-04: biaya dicatat lewat callback ini, bukan oleh hook itu sendiri,
@@ -1633,7 +1633,6 @@ export default function CaptureSession() {
           setNeedsWork={setNeedsWork}
           engScore={engScore}
           engScoreInfo={engScoreInfo}
-          engBasis={engBasis}
         />
       )}
 
@@ -1780,10 +1779,7 @@ export default function CaptureSession() {
                       description: shortNote.trim()
                         ? `Tulisan di textbox (${shortNote.trim().length} karakter) dikirim sebagai bahan utama, lalu dipoles AI.`
                         : "Textbox kosong — AI akan membuat catatan baru.",
-                      dataSent: "Nama, level dan kelas murid; mapel, topik, jenis dan durasi sesi, mood, area perhatian, prediksi nilai, Situasi Hari Ini, skor dan indikator engagement, label perilaku dan respons, catatan sesi lalu, tindak lanjut, isi textbox, dan gaya penulisan yang dipilih. Data opsional disertakan bila tersedia.",
-                      extraContent: (
-                        <GayaPenulisanPicker nilaiAwal={aiNoteStyle} onGanti={setAiNoteStyle} />
-                      ),
+                      dataSent: "Nama, level dan kelas murid; mapel, topik, jenis dan durasi sesi, mood, area perhatian, prediksi nilai tutor, Situasi Hari Ini, indikator engagement, label perilaku dan respons, catatan sesi lalu, tindak lanjut, dan isi textbox. Data opsional disertakan bila tersedia; AI hanya boleh mengulang prediksi tutor, skor engagement numerik tidak dikirim, dan AI tidak boleh menaksir atau menghitung nilai/skor.",
                       aksi: () => onAiNoteConfirm(est.idrCost),
                     });
                   }}
@@ -1803,7 +1799,7 @@ export default function CaptureSession() {
             {aiNoteDraft && (
               <div className="mt-2 bg-[var(--accent-tint)] border border-[var(--border-accent)] rounded-xl p-3">
                 <div className="flex items-center justify-between mb-1.5">
-                  <p className="text-xs font-bold text-[var(--ink-accent)]">✨ Usulan AI ({aiNoteStyle === "rapikan" ? "Rapikan" : aiNoteStyle === "perluas" ? "Perluas" : "Ringkas"})</p>
+                  <p className="text-xs font-bold text-[var(--ink-accent)]">✨ Usulan AI</p>
                   <button type="button" onClick={() => setAiNoteDraft(null)}
                     className="text-xs text-[var(--ink-accent)] hover:text-[var(--ink-accent)]">Tutup</button>
                 </div>
@@ -2086,7 +2082,7 @@ export default function CaptureSession() {
               { prepared: engPrepared, focused: engFocused, activeAsking: engActiveAsking,
                 quickLearner: engQuickLearner, drowsy: engDrowsy, playingPhone: engPhone,
                 needsRepetition: engNeedsRepeat, hwMissed: engHwMissed,
-                late: engLate, bathroomBreaks: engBathroom, score: engScore },
+                bathroomBreaks: engBathroom, score: engScore },
               currentStudent.name,
             ),
           } : undefined}

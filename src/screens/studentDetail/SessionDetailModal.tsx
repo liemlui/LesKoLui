@@ -3,7 +3,11 @@ import type { Session, Settings, EngagementLevel } from "../../db/types";
 import { dayLabel } from "../../lib/format";
 import MaskedMoney from "../../components/ui/MaskedMoney";
 import { Z } from "../../lib/zIndex";
-import { ENGAGEMENT_LEVELS, scoreLabel, engagementScoreBasis, calcEngagementScore } from "../../lib/engagement";
+import {
+  ENGAGEMENT_LEVELS, scoreLabel, engagementScoreBasis, engagementScoreBasisV2,
+  calcEngagementScore, calcEngagementScoreV2,
+  hasScoreRelevantEngagementChanges, hasScoreRelevantEngagementV2Changes,
+} from "../../lib/engagement";
 import { engagementLevelClass } from "../../lib/toneStyles";
 import { BEHAVIOR_TAGS, RESPONSE_TAGS, getResponseTag } from "../../lib/responseTaxonomy";
 import { MOODS } from "../../lib/moods";
@@ -29,10 +33,7 @@ interface SessionDetailModalProps {
   onUpdateSession?: (patch: Partial<Session>) => Promise<void> | void;
 }
 
-/** Daftar label indikator yang AKTIF — mencakup ke-12 indikator.
- *  Sebelum audit P2 #16 modal ini hanya menampilkan 8, sehingga ⏰ Telat,
- *  🚻 Sering ke toilet, 🦘 Gelisah, dan 🙈 Sibuk sendiri tidak pernah bisa
- *  diperiksa ulang — padahal keempatnya ikut menentukan skor. */
+/** Daftar indikator engagement yang bisa dikoreksi; `late` lama ditampilkan sebagai konteks. */
 const FLAG_LABELS: ReadonlyArray<{ key: string; label: string; positive: boolean }> = [
   { key: "prepared",       label: "✓ Siap belajar",       positive: true },
   { key: "focused",        label: "✓ Fokus",              positive: true },
@@ -42,7 +43,6 @@ const FLAG_LABELS: ReadonlyArray<{ key: string; label: string; positive: boolean
   { key: "drowsy",         label: "🌙 Mengantuk",          positive: false },
   { key: "needsRepetition",label: "↩ Perlu diulang",      positive: false },
   { key: "hwMissed",       label: "✗ PR tidak dikerjakan", positive: false },
-  { key: "late",           label: "⏰ Telat",              positive: false },
   { key: "bathroomBreaks", label: "🚻 Sering ke toilet",   positive: false },
   { key: "restless",       label: "🦘 Gelisah",            positive: false },
   { key: "offTask",        label: "🙈 Sibuk sendiri",      positive: false },
@@ -67,6 +67,7 @@ export default function SessionDetailModal({
   const [draftLevel, setDraftLevel] = useState<EngagementLevel | undefined>();
   const [draftMood, setDraftMood] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const session = detailSession;
   // Reset panel koreksi setiap kali modal dibuka untuk sesi lain.
@@ -82,6 +83,7 @@ export default function SessionDetailModal({
   const eng      = s.engagement;
 
   const startEditing = () => {
+    setSaveError("");
     setDraftFlags(ALL_EDITABLE_FLAGS.filter((k) => Boolean((eng as Record<string, unknown> | undefined)?.[k])));
     setDraftTags(s.behaviorTags ?? []);
     setDraftResponse(s.responseTag);
@@ -98,23 +100,53 @@ export default function SessionDetailModal({
   const saveCorrections = async () => {
     if (!onUpdateSession) return;
     setSaving(true);
+    setSaveError("");
     try {
-      const flags = Object.fromEntries(ALL_EDITABLE_FLAGS.map((k) => [k, draftFlags.includes(k)]));
+      const flags = {
+        ...Object.fromEntries(ALL_EDITABLE_FLAGS.map((k) => [k, draftFlags.includes(k)])),
+        late: Boolean(eng?.late),
+      };
       const behaviorValences = draftTags.length > 0
         ? draftTags
             .map((id) => BEHAVIOR_TAGS.find((t) => t.id === id)?.valence)
             .filter(Boolean) as ("positive" | "neutral" | "negative")[]
         : undefined;
       const scored = { ...flags, behaviorValences, responseTagId: draftResponse };
-      const basis = engagementScoreBasis(scored);
+      const isV2 = eng?.scoreModelVersion === 2;
+      const basis = isV2 ? engagementScoreBasisV2(flags) : engagementScoreBasis(scored);
+      const scoreInputsChanged = isV2
+        ? hasScoreRelevantEngagementV2Changes(s, { flags })
+        : hasScoreRelevantEngagementChanges(s, {
+          flags,
+          behaviorTags: draftTags,
+          responseTag: draftResponse,
+        });
+      const preserveScoreSnapshot = typeof eng?.score === "number" && !scoreInputsChanged;
+      const calculatedScore = isV2
+        ? calcEngagementScoreV2(flags)
+        : calcEngagementScore(scored);
+      const nextScore = basis === "none" ? 0 : calculatedScore;
+      if (nextScore == null) {
+        setSaveError("Skor tidak dapat dihitung dari pengamatan yang dipilih. Periksa indikator lalu coba lagi.");
+        return;
+      }
       // Pertahankan `level` yang sudah ada bila pengguna tidak menyentuhnya.
-      const nextEngagement = basis === "none"
-        ? { ...flags, level: draftLevel, scoreBasis: basis, score: 0 }
+      const nextEngagement = preserveScoreSnapshot
+        ? {
+            ...flags,
+            level: draftLevel,
+            scoreBasis: eng?.scoreBasis,
+            score: eng?.score ?? 0,
+            ...(isV2 ? { scoreModelVersion: 2 as const } : {}),
+          }
+        : basis === "none"
+        ? { ...flags, level: draftLevel, scoreBasis: basis, score: 0, ...(isV2 ? { scoreModelVersion: 2 as const } : {}) }
         : {
             ...flags,
             level: draftLevel,
             scoreBasis: basis,
-            score: calcEngagementScore(scored),
+            score: nextScore,
+            ...(isV2 ? { scoreModelVersion: 2 as const } : {}),
           };
       await onUpdateSession({
         engagement: nextEngagement,
@@ -123,6 +155,8 @@ export default function SessionDetailModal({
         mood: draftMood,
       });
       setEditing(false);
+    } catch (error) {
+      setSaveError(error instanceof Error ? `Koreksi gagal disimpan: ${error.message}` : "Koreksi gagal disimpan.");
     } finally {
       setSaving(false);
     }
@@ -171,7 +205,9 @@ export default function SessionDetailModal({
               </span>
             )}
             {eng && eng.scoreBasis !== "none" && (
-              <span className="text-xs px-3 py-1 rounded-full bg-[var(--accent-tint)] text-[var(--ink-purple)] font-semibold">Skor {eng.score}/10</span>
+              <span className="text-xs px-3 py-1 rounded-full bg-[var(--accent-tint)] text-[var(--ink-purple)] font-semibold">
+                {eng.scoreModelVersion === 2 ? "Keterlibatan" : "Skor"} {eng.score}/10
+              </span>
             )}
           </div>
 
@@ -184,10 +220,13 @@ export default function SessionDetailModal({
           )}
 
           {/* Situasi hari ini — konteks humanis */}
-          {s.situasiNote && (
+          {(s.situasiNote || eng?.late) && (
             <div className="bg-[var(--bg-success)] rounded-xl p-3">
               <p className="text-xs text-[var(--ink-success)] font-medium mb-1">🫶 Situasi hari ini</p>
-              <p className="text-sm text-[var(--ink-success)]">{s.situasiNote}</p>
+              {s.situasiNote && <p className="text-sm text-[var(--ink-success)]">{s.situasiNote}</p>}
+              {eng?.late && !s.situasiNote?.toLowerCase().includes("telat") && (
+                <p className="text-sm text-[var(--ink-success)]">Telat (catatan sesi lama)</p>
+              )}
             </div>
           )}
 
@@ -274,7 +313,9 @@ export default function SessionDetailModal({
                     const t = getResponseTag(s.responseTag);
                     return t ? (
                       <div>
-                        <p className="text-xs text-[var(--ink-muted)] font-medium mb-1">Respons akademik</p>
+                        <p className="text-xs text-[var(--ink-muted)] font-medium mb-1">
+                          {eng?.scoreModelVersion === 2 ? "Pemahaman Materi" : "Respons akademik"}
+                        </p>
                         <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--surface-strong)] text-[var(--ink-brand)]">{t.icon} {t.label}</span>
                       </div>
                     ) : null;
@@ -326,7 +367,9 @@ export default function SessionDetailModal({
 
                   {/* Respons akademik */}
                   <div>
-                    <p className="text-xs font-semibold text-[var(--ink-muted)] uppercase tracking-wide mb-1.5">Respons akademik</p>
+                    <p className="text-xs font-semibold text-[var(--ink-muted)] uppercase tracking-wide mb-1.5">
+                      {eng?.scoreModelVersion === 2 ? "Pemahaman Materi" : "Respons akademik"}
+                    </p>
                     <div className="flex flex-wrap gap-1.5">
                       {RESPONSE_TAGS.map((t) => {
                         const active = draftResponse === t.id;
@@ -388,9 +431,11 @@ export default function SessionDetailModal({
                       {saving ? "Menyimpan…" : "Simpan koreksi"}
                     </button>
                   </div>
+                  {saveError && <p role="alert" className="text-xs text-[var(--ink-danger)]">{saveError}</p>}
                   <p className="text-xs text-[var(--ink-muted)]">
-                    Skor dihitung ulang dari koreksi ini. Bila semua pengamatan dikosongkan, skor menjadi
-                    0 dan sesi ini tidak lagi ikut rata-rata.
+                    Skor tersimpan dipertahankan bila indikator, perilaku, dan respons tidak berubah.
+                    Perubahan pada pengamatan tersebut menghitung ulang skor; bila semua dikosongkan,
+                    skor menjadi 0 dan sesi ini tidak lagi ikut rata-rata.
                   </p>
                   {eng?.score != null && !editing && (
                     <p className="text-xs text-[var(--ink-muted)]">Skor tersimpan saat ini: {scoreLabel(eng.score).text} ({eng.score}/10)</p>

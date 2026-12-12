@@ -55,6 +55,14 @@ export const IB_DP_GROUPS: IBGroup[] = [
   },
 ];
 
+// ── Cambridge Lower Secondary ────────────────────────────────────────────────
+export const CAMBRIDGE_LOWER_SECONDARY_GROUPS: SubjectGroup[] = [
+  {
+    group: "Science",
+    subjects: ["Cambridge Lower Secondary Science (0893)"],
+  },
+];
+
 // ── Cambridge IGCSE ───────────────────────────────────────────────────────────
 export const CAMBRIDGE_IGCSE_GROUPS: SubjectGroup[] = [
   {
@@ -242,6 +250,7 @@ export interface CurriculumMeta {
 export const CURRICULUM_META: Record<CurriculumType, CurriculumMeta> = {
   "IB MYP":           { label: "IB MYP",            shortLabel: "MYP",    color: "bg-[var(--brand-tint-strong)]",   text: "text-[var(--ink-brand)]"   },
   "IB DP":            { label: "IB DP",              shortLabel: "DP",     color: "bg-[var(--brand-solid)]",   text: "text-[var(--on-strong)]"      },
+  "Cambridge Lower Secondary": { label: "Cambridge Lower Secondary", shortLabel: "Lower Sec", color: "bg-[var(--accent-tint)]", text: "text-[var(--ink-purple)]" },
   "Cambridge IGCSE":  { label: "Cambridge IGCSE",    shortLabel: "IGCSE",  color: "bg-[var(--accent-tint)]", text: "text-[var(--ink-purple)]" },
   "Cambridge O Level":{ label: "Cambridge O Level",  shortLabel: "O Lvl",  color: "bg-[var(--accent-tint)]", text: "text-[var(--ink-purple)]" },
   "Cambridge AS Level":{ label: "Cambridge AS Level",shortLabel: "AS Lvl", color: "bg-[var(--accent-tint)]", text: "text-[var(--ink-accent)]" },
@@ -253,6 +262,7 @@ export const CURRICULUM_META: Record<CurriculumType, CurriculumMeta> = {
 
 export const ALL_CURRICULA: CurriculumType[] = [
   "IB MYP", "IB DP",
+  "Cambridge Lower Secondary",
   "Cambridge IGCSE", "Cambridge O Level",
   "Cambridge AS Level", "Cambridge A Level",
   "AP", "National", "Custom",
@@ -263,6 +273,7 @@ export function getSubjectGroups(curriculum: CurriculumType): SubjectGroup[] {
   switch (curriculum) {
     case "IB MYP":            return [{ group: "IB MYP", subjects: IB_MYP_SUBJECTS }];
     case "IB DP":             return IB_DP_GROUPS;
+    case "Cambridge Lower Secondary": return CAMBRIDGE_LOWER_SECONDARY_GROUPS;
     case "Cambridge IGCSE":   return CAMBRIDGE_IGCSE_GROUPS;
     case "Cambridge O Level": return CAMBRIDGE_OLEVEL_GROUPS;
     case "Cambridge AS Level":return CAMBRIDGE_ASLEVEL_GROUPS;

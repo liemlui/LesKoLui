@@ -1,8 +1,6 @@
 import { useRef } from "react";
 import type { KeyboardEvent } from "react";
 import { RESPONSE_TAGS } from "../../lib/responseTaxonomy";
-import { scoreBasisLabel } from "../../lib/engagement";
-import type { EngagementScoreBasis } from "../../db/types";
 import { RefreshIcon } from "../../components/icons";
 import ProgressBar from "../../components/charts/ProgressBar";
 import { nextRadioIndex } from "./helpers";
@@ -54,8 +52,6 @@ interface ResponseStepProps {
   engScore: number;
   /** Label rona skor; `null` bila skor belum dihitung. */
   engScoreInfo: { text: string; color: string; bg: string } | null;
-  /** Dasar perhitungan skor (diisi indikator/tag mana). */
-  engBasis: EngagementScoreBasis;
 }
 
 /** Langkah 4 wizard Catat Sesi: respons akademik, fokus perbaikan, dan skor sesi.
@@ -65,7 +61,7 @@ interface ResponseStepProps {
  *  induk (`useEngagement` + draf), komponen ini hanya menerimanya sebagai prop. */
 export default function ResponseStep({
   responseTag, setResponseTag, needsWork, setNeedsWork,
-  engScore, engScoreInfo, engBasis,
+  engScore, engScoreInfo,
 }: ResponseStepProps) {
   /**
    * **Satu-satunya penulis `responseTag` di langkah ini (C-03).**
@@ -172,14 +168,13 @@ export default function ResponseStep({
           dalamnya hanya pengelompokan visual; pilihannya tetap satu grup, jadi
           `role="radiogroup"` dipasang di wadah ini (bukan di tiap blok). */}
       <div>
-        <label className="label" id="cs-kualitas-respons">🎓 Kualitas Respons Akademik <span className="text-[var(--ink-muted)] font-normal text-xs">(pilih satu)</span></label>
+        <label className="label" id="cs-kualitas-respons">🎓 Pemahaman Materi <span className="text-[var(--ink-muted)] font-normal text-xs">(pilih satu)</span></label>
         <div className="space-y-3 mt-2" role="radiogroup" aria-labelledby="cs-kualitas-respons" onKeyDown={handleGroupKeyDown(ALL_RESPONSE_IDS)}>
           {/* ── Pemahaman Baik ── */}
           <div>
             <p className="text-xs font-semibold text-[var(--ink-success)] uppercase tracking-wide mb-1.5">✨ Pemahaman Baik</p>
             <div className="flex flex-wrap gap-1.5">
               {RESPONSE_TAGS.filter(t => ["correct-independent","correct-with-prompt","can-explain-orally","transfer-attempt","metacognitive"].includes(t.id)).map((tag) => {
-                const score = tag.id === "correct-independent" ? "+2" : "+1";
                 return (
                   <button data-emoji-vocab="affect" key={tag.id} type="button" role="radio" aria-checked={responseTag === tag.id}
                     tabIndex={fullTabStop === tag.id ? 0 : -1}
@@ -190,7 +185,6 @@ export default function ResponseStep({
                         ? "bg-[var(--bg-success-strong)] text-[var(--on-strong)] border-[var(--border-success)] shadow-sm"
                         : "bg-[var(--surface-strong)] text-[var(--ink-strong)] border-[var(--border)] hover:border-[var(--border-success)] hover:bg-[var(--bg-success)]"}`}>
                     <span>{tag.icon}</span> {tag.label}
-                    <span className={`ml-0.5 text-xs font-bold rounded px-1 ${responseTag === tag.id ? "bg-[var(--bg-success-strong)] text-[var(--ink-success)]" : "bg-[var(--bg-success)] text-[var(--ink-success)]"}`}>{score}</span>
                   </button>
                 );
               })}
@@ -202,7 +196,6 @@ export default function ResponseStep({
             <p className="text-xs font-semibold text-[var(--ink-warn)] uppercase tracking-wide mb-1.5">📊 Perlu Pendalaman</p>
             <div className="flex flex-wrap gap-1.5">
               {RESPONSE_TAGS.filter(t => ["partial-correct","can-do-procedurally","guessing"].includes(t.id)).map((tag) => {
-                const score = tag.id === "guessing" ? "−1" : "0";
                 return (
                   <button data-emoji-vocab="affect" key={tag.id} type="button" role="radio" aria-checked={responseTag === tag.id}
                     tabIndex={fullTabStop === tag.id ? 0 : -1}
@@ -213,7 +206,6 @@ export default function ResponseStep({
                         ? "bg-[var(--bg-warn-strong)] text-[var(--on-strong)] border-[var(--border-warn)] shadow-sm"
                         : "bg-[var(--surface-strong)] text-[var(--ink-strong)] border-[var(--border)] hover:border-[var(--border-warn)] hover:bg-[var(--bg-warn)]"}`}>
                     <span>{tag.icon}</span> {tag.label}
-                    <span className={`ml-0.5 text-xs font-bold rounded px-1 ${responseTag === tag.id ? "bg-[var(--bg-warn-strong)] text-[var(--ink-warn)]" : "bg-[var(--bg-warn)] text-[var(--ink-warn)]"}`}>{score}</span>
                   </button>
                 );
               })}
@@ -235,7 +227,6 @@ export default function ResponseStep({
                         ? "bg-[var(--bg-danger-strong)] text-[var(--on-strong)] border-[var(--ink-danger)] shadow-sm"
                         : "bg-[var(--surface-strong)] text-[var(--ink-strong)] border-[var(--border)] hover:border-[var(--border-danger)] hover:bg-[var(--bg-danger)]"}`}>
                     <span>{tag.icon}</span> {tag.label}
-                    <span className={`ml-0.5 text-xs font-bold rounded px-1 ${responseTag === tag.id ? "bg-[var(--bg-danger-strong)] text-[var(--ink-danger)]" : "bg-[var(--bg-danger)] text-[var(--ink-danger)]"}`}>−2</span>
                   </button>
                 );
               })}
@@ -300,7 +291,7 @@ export default function ResponseStep({
               />
             </div>
             <p className="text-xs mt-1.5" style={{ color: engScoreInfo.color }}>
-              Dasar 5/10 · kelengkapan data: {scoreBasisLabel(engBasis)}.
+              Skor keterlibatan hanya memakai indikator yang ditandai; respons akademik dicatat terpisah.
             </p>
           </div>
         ) : (
