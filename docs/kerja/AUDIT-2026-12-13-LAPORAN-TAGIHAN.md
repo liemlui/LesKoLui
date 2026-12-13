@@ -61,12 +61,12 @@ Tingkat akhir memperhitungkan keputusan pemilik 2026-12-13 dan perbaikan yang su
 
 | ID | Status | Bukti |
 |---|---|---|
-| R1 | **lulus (fixture)** | `reportSessionScope.test.ts`, `finalReportGuard.test.ts`, `e2e/report-export.spec.ts`; total dihitung di `MonthlyReport.tsx:494-495` |
+| R1 | **lulus (fixture + browser lokal)** | `reportSessionScope.test.ts`, `finalReportGuard.test.ts`, `e2e/report-export.spec.ts`; verifikasi lokal menambah sesi susulan dan jumlah sesi laporan tidak berubah (`verify-local-final.txt`, 4A) |
 | R2 | **lulus sesudah perbaikan** | `finalReportGuard.test.ts`: update/delete sesi final ditolak; upsert finansial ditolak; AI setelah shared ditolak |
 | R3 | **lulus** | `reportUnlock.test.ts` (9 tes) + `e2e/report-unlock.spec.ts`; PAID/manual/paket ditolak tanpa mutasi |
-| R4 | **lulus (kode) / belum terbukti (isi berkas)** | `sharedAt`/`pdfGeneratedAt`; ekspor memakai snapshot; `e2e/report-export` hanya memastikan unduhan ada |
-| R5 | **lulus (struktur) / belum terbukti (visual)** | `ReportData` tanpa field uang (`src/template/types.ts:57-82`); PDF berupa gambar, jadi pencarian teks “Rp” tidak sah |
-| R6 | **lulus (satu koneksi) / belum terbukti (dua tab)** | `audit-p3.test.ts` berurutan & `Promise.all` = 1 baris; `repos.test.ts` dueAt/bulan |
+| R4 | **lulus (browser lokal)** | `verify-local-final.txt` R5/R4: JPG > 10 KB, dimensi > 100 px, PDF berawalan `%PDF-`, nama berkas memuat “Andi”; pratinjau tanpa `Rp <angka>` |
+| R5 | **lulus (browser lokal)** | `ReportData` tanpa field uang (`src/template/types.ts:57-82`); verifikasi lokal membuka berkas JPG/PDF nyata dan memeriksa pratinjau |
+| R6 | **lulus (satu koneksi + dua tab lokal)** | `audit-p3.test.ts` berurutan & `Promise.all` = 1 baris; `verify-local-final.txt` P3 dua tab = 1 baris; `repos.test.ts` dueAt/bulan |
 | R7 | **lulus** | `sessionPricing.test.ts`; tarif berubah tidak retroaktif tanpa centang; sesi tercakup tidak direprice |
 | R8 | **lulus** | `sessionCountBilling.test.ts`; FIFO, kuota, lintas bulan, no-show; total = Σ cost (override dihormati) |
 | R9 | **lulus** | `sessionCountBilling.test.ts`; batal mengembalikan sesi; PAID/manual ditolak |
@@ -76,21 +76,19 @@ Tingkat akhir memperhitungkan keputusan pemilik 2026-12-13 dan perbaikan yang su
 | R13 | **lulus (teks) / pengiriman tidak bisa** | `waBilling.test.ts`; teks tanpa “tagihan”, nominal asli; pengiriman WhatsApp nyata di luar mesin |
 | R14 | **belum ada fitur** | Tidak ada aksi gabungan; jangan menilai sebagai lulus/gagal |
 | R15 | **lulus sebagian** | `finance.test.ts`/`financeRows.test.ts`/`financeOverview.test.ts` 56 lulus; `getCashSummary.kasBersih` diuji; daftar “Belum dibayar” tetap memfilter bulan invoice |
-| R16 | **kode terbaca / belum terbukti runtime** | `useInvoiceExports.ts:98-111` 8 kolom; unduhan CSV belum diperiksa di browser |
+| R16 | **lulus (browser lokal)** | `verify-local-final.txt` R16: CSV diunduh, header 8 kolom, setiap baris 8 field |
 | R17 | **lulus (D23)** | `studentDelete.test.ts` + `audit-p9` (fixture): yatim 0, pengeluaran tanpa tautan, murid lain utuh; dialog menyebut jumlah, bukan nominal |
 | R18 | **lulus (injeksi galat)** | `audit-p7`: payment gagal → 0 baris; paket gagal → laporan/tagihan 0, sesi utuh; kuota nyata belum |
-| R19 | **lulus (unit) / belum terbukti runtime** | `moneyGate.test.ts`, `moneyRouteGate.test.ts`, `uangBlok.test.tsx` 34 lulus; DOM/title/aria saat Kunci belum disisir |
+| R19 | **lulus (unit + browser lokal)** | `moneyGate.test.ts`, `moneyRouteGate.test.ts`, `uangBlok.test.tsx` 34 lulus; `verify-local-final.txt` R19: setelah Kunci, nominal tidak ada di body, `title`, atau `aria-label` pada Uang, murid, dan laporan |
 
 ## 5. Yang tidak bisa dibuktikan
 
 - **Rekonsiliasi data asli** — kata sandi arsip tidak tersedia; tidak ada klaim tentang data pemilik.
-- **Isi berkas ekspor** — JPG/PDF adalah gambar; belum dibuka dan diperiksa visual. Yang terbukti
-  hanya unduhan berhasil dan `ReportData` tidak punya field uang.
-- **Kunci uang runtime** — tes unit lulus; menyisir DOM/`title`/`aria-label` setelah tombol Kunci
-  belum dijalankan.
-- **Dua tab / dua koneksi** untuk satu tagihan — belum.
-- **CSV tagihan** — kode 8 kolom; unduhan dan isi belum diperiksa.
 - **Perangkat** — WhatsApp nyata, PWA, kamera, unduhan, cetak, kuota penyimpanan: di luar mesin.
+- **Cakupan layar kunci uang** — Uang, murid, dan laporan sudah disisir; layar lain belum satu per
+  satu.
+- **Keseluruhan kombinasi data** — verifikasi browser memakai fixture sintetis, bukan seluruh
+  kombinasi murid/bulan/tagihan nyata.
 - **`confirmedAt`** — tidak ada, sehingga “berubah setelah finalisasi” tidak bisa dipastikan dari
   data saja; guard mencegah perubahan ke depan, bukan merekonstruksi masa lalu.
 
@@ -112,7 +110,9 @@ Tingkat akhir memperhitungkan keputusan pemilik 2026-12-13 dan perbaikan yang su
 **Gate akhir:** `npx tsc -b` ✓ · `npx eslint .` 0 error ✓ · suite **1.697 tes / 125 berkas** ✓ ·
 `npm run build` ✓ · `npm run check:docs` 0 pelanggaran ✓ · Playwright fokus **11 lulus**
 (`report-export`, `report-unlock`, `billing-session-count.runtime`, `session-cost-manual`,
-`finance`, Chromium). Bukti: `gate-*.txt`, `e2e-final.txt`.
+`finance`, Chromium) · verifikasi lokal tambahan **5 lulus** (`verify-local-final.txt`: snapshot
+final, isi JPG/PDF, CSV 8 kolom, kunci uang, dua tab). Bukti: `gate-*.txt`, `e2e-final.txt`,
+`verify-local-final.txt`.
 
 ## 7. Keputusan pemilik 2026-12-13
 
@@ -139,4 +139,4 @@ Tingkat akhir memperhitungkan keputusan pemilik 2026-12-13 dan perbaikan yang su
 
 | Tanggal | Perubahan |
 |---|---|
-| 2026-12-13 | Audit dijalankan: baseline, inventaris 40 penulis, P1–P9, 8 temuan S1/S2, perbaikan A + keputusan 1A–8B, gate, laporan. Data asli tidak diperiksa (kata sandi tidak tersedia). |
+| 2026-12-13 | Audit dijalankan: baseline, inventaris 40 penulis, P1–P9, 8 temuan S1/S2, perbaikan A + keputusan 1A–8B, gate, verifikasi browser lokal 5/5 (snapshot, JPG/PDF, CSV, kunci uang, dua tab), laporan. Data asli tidak diperiksa (kata sandi tidak tersedia). |
