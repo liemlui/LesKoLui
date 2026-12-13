@@ -114,6 +114,24 @@ Tingkat akhir memperhitungkan keputusan pemilik 2026-12-13 dan perbaikan yang su
 final, isi JPG/PDF, CSV 8 kolom, kunci uang, dua tab). Bukti: `gate-*.txt`, `e2e-final.txt`,
 `verify-local-final.txt`.
 
+## 6a. Kompatibilitas data lama
+
+Data lama **tidak dimigrasi, tidak di-backfill, dan tidak ditulis ulang** oleh versi ini:
+`src/db/db.ts` tidak berubah (skema tetap v16), tidak ada upgrade callback baru, dan tidak ada
+perubahan `backup.ts`/`crypto.ts`. Uji sintetis dengan bentuk data lama (laporan tanpa `status`,
+tanpa `billingMode`, tanpa `periodStart/End`; pembayaran tanpa `source`/`dueAt`/`reportId`) lulus:
+
+1. jalur baca (`getReport`, `getCashSummary`, `listInvoiceSessions`) **tidak mengubah** snapshot
+   tabel students/sessions/reports/payments;
+2. laporan lama tanpa status tetap dibaca sebagai **final**; sesinya tidak bisa diubah/dihapus dan
+   laporan tidak bisa didiscard — ini perilaku baru yang disengaja (1A/2A), bukan perubahan data;
+3. teks laporan lama masih bisa diperbaiki; `totalHours`, `totalCost`, dan `sessionIds` tidak
+   berubah.
+
+Bukti: `.design-audit/audit/2026-12-13/legacy-compat-2.txt` (3 lulus), sumber tes disimpan di
+folder bukti. **Batas:** ini fixture sintetis, bukan cadangan pemilik; pemilik tetap harus memegang
+salinan cadangan sebelum membuka versi baru.
+
 ## 7. Keputusan pemilik 2026-12-13
 
 | Nomor | Keputusan | Akibat |

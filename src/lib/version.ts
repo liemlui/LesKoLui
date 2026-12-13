@@ -22,6 +22,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "**Membatalkan tagihan paket yang laporannya sudah dibagikan kini memperingatkan** bahwa versi yang sudah dikirim tidak bisa ditarik kembali.",
       "**Rekap memakai istilah akuntansi yang jelas:** kartu **Kas bersih** = uang masuk − pengeluaran; laba akrual dan piutang dijelaskan terpisah. CSV memakai kolom Kas bersih, bukan mencampurnya dengan laba akrual. No-show tidak diotomatiskan: tutor mencatat sesi 1 jam + keterangan atau menagih manual.",
       "**Pemeriksaan:** `npx tsc -b` lulus · `npx eslint .` 0 error · suite **1.697 tes / 125 berkas** lulus · `npm run build` lulus · `npm run check:docs` 0 pelanggaran · Playwright fokus **11 lulus** · verifikasi browser lokal **5 lulus** (snapshot final, isi JPG/PDF, CSV 8 kolom, kunci uang, dua tab).",
+      "**Data lama tidak dimigrasi atau dihitung ulang.** Skema tetap v16; uji kompatibilitas sintetis **3 lulus** membuktikan jalur baca tidak menulis, laporan lama tanpa status tetap dibaca final dan dilindungi, dan teks laporan lama masih bisa diperbaiki tanpa mengubah angka atau daftar sesinya.",
     ],
   },
   {
