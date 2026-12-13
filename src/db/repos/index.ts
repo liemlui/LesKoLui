@@ -65,6 +65,7 @@ export {
   markPaymentTransferred, markPaymentUnpaid, updatePaymentAmount,
   getPaymentByReport, syncReportPayment,
   markPaymentTransferredById, markPaymentUnpaidById, updatePaymentAmountById,
+  resetInvoiceAmountToAuto,
   listSessionCountBillingProgress, createSessionCountInvoice, billingMonthOptions,
   cancelSessionCountInvoice, getCashSummary,
   cancelReportInvoice, deleteManualPayment, updatePaymentDueAt,

@@ -275,6 +275,16 @@ export async function updateSession(id: string, patch: Partial<Session>): Promis
 
   const finalPatch: Partial<Session> = { ...patch, updatedAt: timestamp() };
   const session = await db.sessions.get(id);
+  // Keputusan pemilik 2026-12-13: sesi yang sudah masuk laporan final tidak boleh
+  // diubah lewat jalur biasa. Perbaikan harus lewat buka kunci laporan.
+  const claimedByFinal = await db.reports
+    .filter((report) => reportStatus(report) === "confirmed" && (report.sessionIds ?? []).includes(id))
+    .first();
+  if (claimedByFinal) {
+    throw new Error(
+      "Sesi ini sudah masuk laporan final. Batalkan tagihannya lalu buka kunci laporan bila perlu diperbaiki.",
+    );
+  }
 
   // ── Pemilik sesi berganti → tarif ikut pindah (keputusan pemilik 2026-10-05) ──
   // Memindahkan sesi memindahkan tagihannya, jadi nominalnya harus memakai tarif
@@ -731,6 +741,15 @@ export async function deleteSession(id: string): Promise<void> {
         }
         throw new Error("Sesi sudah masuk tagihan paket yang lunas atau diedit manual, sehingga tidak dapat dihapus.");
       }
+    }
+    // Keputusan pemilik 2026-12-13: laporan final biasa juga mengunci sesinya.
+    const claimedByFinalOrdinary = affectedReports.find(
+      (report) => report.billingMode !== "session_count" && reportStatus(report) === "confirmed",
+    );
+    if (claimedByFinalOrdinary) {
+      throw new Error(
+        "Sesi ini sudah masuk laporan final. Batalkan tagihannya lalu buka kunci laporan bila perlu diperbaiki.",
+      );
     }
 
     await db.sessions.delete(id);

@@ -29,15 +29,15 @@ export function selectCountReportSessions<T extends Pick<Session, "id">>(
  */
 export function shouldUseStoredReportSnapshot(
   report: Pick<MonthlyReport, "status"> | undefined,
-  snapshotLocked: boolean,
-  hasProtectedInvoice: boolean,
+  _snapshotLocked?: boolean,
+  _hasProtectedInvoice?: boolean,
 ): boolean {
-  return Boolean(
-    snapshotLocked
-    && report
-    && reportStatus(report) === "confirmed"
-    && hasProtectedInvoice,
-  );
+  void _snapshotLocked;
+  void _hasProtectedInvoice;
+  // Keputusan pemilik 2026-12-13: laporan yang sudah final selalu dibaca dari
+  // daftar sesi yang difinalkan — bukan dari antrean sesi live. Dengan begitu
+  // dokumen yang sudah dikirim tidak berubah hanya karena ada sesi susulan.
+  return Boolean(report && reportStatus(report) === "confirmed");
 }
 
 /**

@@ -28,6 +28,8 @@ interface InvoiceRowProps {
   onOpenReport: () => void;
   onOpenInvoice: () => void;
   onCancelPackage: () => void;
+  /** Kembalikan nominal tagihan laporan ke hitungan otomatis. */
+  onResetAuto?: () => void;
   /** TASK-10 L7 — aksi pembatalan/pemulihan/jatuh tempo (PIN-gated di induk). */
   recovery?: {
     /** Tagihan belum lunas yang boleh dibatalkan/dihapus lewat jalur ini. */
@@ -50,7 +52,7 @@ const REPORT_DISPLAY_STATUS_CLASS: Record<ReturnType<typeof reportDisplayStatus>
 export default function InvoiceRow({
   invoice, report, student, sessions, settings, expanded, amount, cancelBusy,
   onOpen, onAmountChange, onAmountSave, onTogglePaid, onOpenReport, onOpenInvoice, onCancelPackage,
-  recovery,
+  onResetAuto, recovery,
 }: InvoiceRowProps) {
   const paid = invoice.status === "PAID";
   const dueAt = invoiceDueAt(invoice);
@@ -197,6 +199,15 @@ export default function InvoiceRow({
           >
             {pesan.pesan}
           </p>
+          {!paid && report && invoice.source === "manual" && onResetAuto && (
+            <button
+              type="button"
+              onClick={onResetAuto}
+              className="mt-1 min-h-[36px] rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface)]"
+            >
+              ↺ Kembalikan ke hitungan otomatis
+            </button>
+          )}
         </div>
         {!paid && recovery && (
           <div className="space-y-1.5 rounded-lg bg-[var(--surface-strong)] px-2.5 py-2">

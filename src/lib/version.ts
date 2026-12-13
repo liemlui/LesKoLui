@@ -11,6 +11,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.126.0",
+    date: "2026-12-13",
+    title: "Laporan final mengunci sesi dan snapshot; teks terkunci setelah dibagikan; rekap memisahkan kas dari akrual",
+    items: [
+      "**Sesi yang sudah masuk laporan final tidak dapat diubah atau dihapus lagi.** Ini menutup jalur yang dulu bisa menulis ulang total laporan final dan membuat laporan berbeda dari tagihan yang sudah lunas. Koreksi tetap bisa lewat buka kunci laporan setelah tagihannya dibatalkan.",
+      "**Laporan final selalu memakai daftar sesi yang difinalkan**, termasuk saat dibuka lewat pemilih bulan. Sesi yang dicatat setelah final tidak otomatis masuk laporan; layar menyebutkan hal itu.",
+      "**Setelah laporan ditandai dibagikan, teks, tema, dan hasil AI tidak dapat diubah lagi.** Sebelum dibagikan, teks masih boleh diperbaiki; perubahan uang/cakupan tetap ditolak.",
+      "**Tagihan yang sudah lunas tidak bisa diedit nominalnya, dan klik “lunas” kedua tidak memindahkan tanggal bayar.** Tagihan paket yang terlanjur diedit punya tombol **Kembalikan ke hitungan otomatis** agar bisa dibatalkan dan sesinya kembali ke antrean.",
+      "**Membatalkan tagihan paket yang laporannya sudah dibagikan kini memperingatkan** bahwa versi yang sudah dikirim tidak bisa ditarik kembali.",
+      "**Rekap memakai istilah akuntansi yang jelas:** kartu **Kas bersih** = uang masuk − pengeluaran; laba akrual dan piutang dijelaskan terpisah. CSV memakai kolom Kas bersih, bukan mencampurnya dengan laba akrual. No-show tidak diotomatiskan: tutor mencatat sesi 1 jam + keterangan atau menagih manual.",
+      "**Pemeriksaan:** `npx tsc -b` lulus · `npx eslint .` 0 error · suite **1.697 tes / 125 berkas** lulus · `npm run build` lulus · `npm run check:docs` 0 pelanggaran · Playwright fokus **11 lulus**.",
+    ],
+  },
+  {
     version: "v1.125.0",
     date: "2026-12-13",
     title: "Tanggal pembatalan masal tidak lagi mundur sehari, dan jejak pembersihan sesi punya label sendiri",

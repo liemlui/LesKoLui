@@ -1170,13 +1170,16 @@ export async function updatePaymentDueAt(paymentId: string, dueAt: string): Prom
 export async function markPaymentTransferredById(
   id: string, method = "transfer", paidAt = todayWIB()
 ): Promise<void> {
-  const existing = await db.transaction("rw", db.payments, async () => {
+  const result = await db.transaction("rw", db.payments, async () => {
     const payment = await db.payments.get(id);
     if (!payment) throw new Error("Payment not found");
+    // Idempoten: klik kedua tidak boleh memindahkan tanggal bayar ke hari lain.
+    if (payment.status === "PAID") return { payment, changed: false };
     await db.payments.update(id, { status: "PAID", paidAt, method });
-    return payment;
+    return { payment, changed: true };
   });
-  await logAudit("payment.paid", "payment", id, `${existing.month} paid ${paidAt} via ${method}`);
+  if (!result.changed) return;
+  await logAudit("payment.paid", "payment", id, `${result.payment.month} paid ${paidAt} via ${method}`);
 }
 
 /** Set a payment back to unpaid (undo "Sudah Transfer"), by its row id. */
@@ -1193,10 +1196,41 @@ export async function updatePaymentAmountById(id: string, totalCost: number): Pr
   const existing = await db.transaction("rw", db.payments, async () => {
     const payment = await db.payments.get(id);
     if (!payment) throw new Error("Payment not found");
+    if (payment.status === "PAID") {
+      throw new Error("Nominal tagihan yang sudah lunas tidak dapat diubah");
+    }
     await db.payments.update(id, { totalCost, source: "manual" });
     return payment;
   });
   await logAudit("payment.amount", "payment", id, `${existing.month}: ${totalCost}`);
+}
+
+/**
+ * Kembalikan nominal tagihan laporan ke hitungan otomatis (`source="auto"`).
+ * Dipakai tutor yang terlanjur mengedit nominal tagihan paket: tanpa jalan ini,
+ * tagihan tidak bisa dibatalkan dan sesinya terjebak.
+ */
+export async function resetInvoiceAmountToAuto(paymentId: string): Promise<void> {
+  await db.transaction("rw", db.payments, db.reports, db.auditLog, async () => {
+    const payment = await db.payments.get(paymentId);
+    if (!payment) throw new Error("Tagihan tidak ditemukan");
+    if (payment.status !== "UNPAID") {
+      throw new Error("Nominal tagihan yang sudah lunas tidak dapat diubah");
+    }
+    if (!payment.reportId) throw new Error("Hanya tagihan yang terbit dari laporan yang bisa dikembalikan otomatis");
+    const report = await db.reports.get(payment.reportId);
+    if (!report) throw new Error("Laporan tagihan ini tidak ditemukan");
+    if (payment.source === "auto" && payment.totalCost === report.totalCost) return;
+    await db.payments.update(paymentId, { totalCost: report.totalCost, source: "auto" });
+    await db.auditLog.add({
+      id: crypto.randomUUID(),
+      action: "payment.amount",
+      entityType: "payment",
+      entityId: paymentId,
+      timestamp: timestamp(),
+      details: `${payment.month}: kembali otomatis ${report.totalCost}`,
+    });
+  });
 }
 
 
@@ -1210,7 +1244,10 @@ export interface MonthCashSummary {
   realisasi: number;     // uang masuk — by paidAt (basis kas)
   piutang: number;       // tagihan belum lunas — dialokasikan by tanggal sesi (akrual)
   pengeluaran: number;
-  laba: number;          // Laba = pendapatan - pengeluaran (akrual, matching principle)
+  /** Kas bersih: uang yang benar-benar masuk − pengeluaran (basis kas). */
+  kasBersih: number;
+  /** Laba akrual: pendapatan diakui − pengeluaran (bukan kas). */
+  laba: number;
 }
 
 /**
@@ -1328,6 +1365,7 @@ export async function getCashSummary(months: string[]): Promise<MonthCashSummary
       realisasi,
       piutang,
       pengeluaran,
+      kasBersih: realisasi - pengeluaran,
       laba: pendapatan - pengeluaran,
     };
   });

@@ -309,26 +309,37 @@ export default function MonthlyReportPage() {
   );
   const fixedPeriodLookupReady = fixedPeriodReportQuery?.key === fixedPeriodKey;
   const fixedPeriodReport = fixedPeriodLookupReady ? fixedPeriodReportQuery.report : undefined;
+  const fixedPeriodSessionKey = fixedPeriodReport?.sessionIds.join("|") ?? "";
+  const fixedPeriodSessionsQuery = useLiveQuery(async () => {
+    const reportId = fixedPeriodReport?.id ?? "";
+    if (!fixedPeriodReport) return { reportId, sessions: [] as Session[] };
+    const rows = await db.sessions.bulkGet(fixedPeriodReport.sessionIds);
+    return {
+      reportId,
+      sessions: rows.filter((session): session is Session => session !== undefined),
+    };
+  }, [fixedPeriodReport?.id, fixedPeriodSessionKey]);
+  const fixedPeriodSessionsReady = fixedPeriodSessionsQuery?.reportId === (fixedPeriodReport?.id ?? "");
+  const fixedPeriodSessions = fixedPeriodSessionsReady ? fixedPeriodSessionsQuery?.sessions : undefined;
+  const snapshotSessions = editingReport ? editingReportSessions : fixedPeriodSessions;
+  const snapshotSessionsReady = editingReport ? editingReportSessionsReady : fixedPeriodSessionsReady;
   const scopeReport = editingReport ?? fixedPeriodReport;
   const scopeHasProtectedInvoice = Boolean(
     scopeReport
     && protectedReportIds.has(scopeReport.id)
   );
-  const useStoredEditingSnapshot = shouldUseStoredReportSnapshot(
-    editingReport,
-    snapshotLocked,
-    scopeHasProtectedInvoice,
-  );
+  const useStoredEditingSnapshot = shouldUseStoredReportSnapshot(scopeReport);
   const configuredPackageCount = student && billingPolicyOf(student) === "session_count"
     ? Math.max(1, Math.min(20, student.billingSessionCount ?? 8))
     : undefined;
   // The live profile quota governs drafts and automatic unpaid reports, so a
   // historical session recorded later can complete the same package. A
   // paid/manual invoice keeps its recorded quota and session snapshot.
-  const reportTargetCount = mode === "jumlah"
-    && configuredPackageCount !== undefined
-    && !(useStoredEditingSnapshot && editingReport?.billingMode === "session_count")
-    ? configuredPackageCount
+  const storedPackageTarget = useStoredEditingSnapshot && scopeReport?.billingMode === "session_count"
+    ? (scopeReport.billingSessionCount ?? scopeReport.sessionIds.length)
+    : undefined;
+  const reportTargetCount = mode === "jumlah" && configuredPackageCount !== undefined
+    ? (storedPackageTarget ?? configuredPackageCount)
     : count;
 
   // Only confirmed reports own a session snapshot. A draft never reserves its
@@ -376,11 +387,11 @@ export default function MonthlyReportPage() {
 
   // Periode rekap efektif + sesi yang masuk laporan.
   const { periodStart, periodEnd, reportSessions } = useMemo(() => {    if (!studentId) return { periodStart: "", periodEnd: "", reportSessions: [] as Session[] };
-    if (editingReport && useStoredEditingSnapshot) {
+    if (scopeReport && useStoredEditingSnapshot) {
       return {
-        periodStart: editingReport.periodStart,
-        periodEnd: editingReport.periodEnd,
-        reportSessions: editingReportSessions ?? [],
+        periodStart: scopeReport.periodStart,
+        periodEnd: scopeReport.periodEnd,
+        reportSessions: snapshotSessions ?? [],
       };
     }
     if (mode === "jumlah") {
@@ -408,7 +419,7 @@ export default function MonthlyReportPage() {
       reportSessions: allowed,
     };
   }, [
-    studentId, editingReport, useStoredEditingSnapshot, editingReportSessions,
+    studentId, scopeReport, useStoredEditingSnapshot, snapshotSessions,
     mode, sessions, blockedSessionIds, ownedSessionIds, scopeHasProtectedInvoice, reportTargetCount,
     monthStart, monthEnd, rangeStart, rangeEnd,
   ]);
@@ -467,10 +478,8 @@ export default function MonthlyReportPage() {
     && studentPayments !== undefined
     && fixedPeriodLookupReady
     && periodReportLookupReady
-    && (!editingReportId || (
-      editingReportLookupReady
-      && (!useStoredEditingSnapshot || editingReportSessionsReady)
-    ));
+    && (!editingReportId || editingReportLookupReady)
+    && (!useStoredEditingSnapshot || snapshotSessionsReady);
 
   const availability = useMemo<ReportAvailability>(() => {
     const masukan = {

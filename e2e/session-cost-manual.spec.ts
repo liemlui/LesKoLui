@@ -215,6 +215,12 @@ function bedaUang(sebelum: BarisSesi[], sesudah: BarisSesi[]) {
 /** Modal Edit Catatan Sesi untuk kartu selesai pertama di tab Sesi. */
 async function bukaModalSesi(page: Page, opsi: { editBiaya?: boolean } = {}) {
   await page.getByRole("tab", { name: "Sesi", exact: true }).click();
+  // Sesi Juni Andi/Bella sudah masuk laporan final dan sengaja tidak boleh
+  // diedit lagi (keputusan pemilik 2026-12-13). Pilih Mei yang belum direkap.
+  const filterBulan = page.getByLabel("Filter bulan riwayat sesi");
+  if (await filterBulan.locator('option[value="2026-05"]').count()) {
+    await filterBulan.selectOption("2026-05");
+  }
   const pensil = page.getByRole("button", { name: /^Edit catatan sesi/ }).first();
   await expect(pensil).toBeVisible({ timeout: 30_000 });
   await pensil.click();

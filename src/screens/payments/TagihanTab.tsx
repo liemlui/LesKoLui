@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import {
   createManualPayment, syncReportPayment,
   markPaymentTransferredById, markPaymentUnpaidById, updatePaymentAmountById,
+  resetInvoiceAmountToAuto,
   listAllBillableSessions, listInvoiceSnapshotPoints, billingMonthOptions,
 } from "../../db/repos";
 import type { InvoiceCancellation } from "../../db/repos";
@@ -336,6 +337,30 @@ export default function TagihanTab({
    * sesinya (`invoiceOriginOf`), bukan dari nominalnya — jadi tutor tidak perlu
    * khawatir koreksi nominal akan memindahkan tagihan ke mekanisme lain.
    */
+  const resetNominalKeOtomatis = async (payment: Payment, studentName: string) => {
+    try {
+      await resetInvoiceAmountToAuto(payment.id);
+      setMessage(`Nominal tagihan ${studentName} kembali mengikuti laporan ✓`);
+    } catch (error) {
+      setMessage(`Gagal mengembalikan nominal: ${(error as Error).message}`);
+    }
+  };
+
+  const askResetNominalKeOtomatis = (payment: Payment, report: MonthlyReport | undefined, studentName: string) => {
+    if (!report) return;
+    setConfirmState({
+      title: "Kembalikan ke hitungan otomatis?",
+      message:
+        `Nominal tagihan ${studentName} akan kembali mengikuti laporan (${formatRupiah(report.totalCost)}). `
+        + "Setelah itu tagihan paket bisa dibatalkan seperti biasa dan sesinya kembali ke antrean.",
+      confirmLabel: "Ya, kembalikan",
+      onConfirm: () => {
+        setConfirmState(null);
+        void resetNominalKeOtomatis(payment, studentName);
+      },
+    });
+  };
+
   const askSaveBillAmount = (payment: Payment, studentName: string) => {
     const raw = billEdits[payment.id];
     setBillEdits((prev) => { const c = { ...prev }; delete c[payment.id]; return c; });
@@ -940,8 +965,9 @@ export default function TagihanTab({
                 onOpenReport={() => navigate(report ? `/report?reportId=${encodeURIComponent(report.id)}` : `/report?studentId=${encodeURIComponent(payment.studentId)}`)}
                 onOpenInvoice={() => student && setInvoiceTarget({ payment, student })}
                 onCancelPackage={() => void handleCancelSessionCountInvoice(
-                  payment, student?.name ?? "murid", report?.billingPolicyTransitionTarget ?? report?.billingPolicyAfterBatch, Boolean(report?.finalBillingBatch),
+                  payment, student?.name ?? "murid", report?.billingPolicyTransitionTarget ?? report?.billingPolicyAfterBatch, Boolean(report?.finalBillingBatch), report,
                 )}
+                onResetAuto={() => askResetNominalKeOtomatis(payment, report, student?.name ?? "murid")}
                 recovery={{
                   cancelLabel: cancelLabelFor(payment, report),
                   cancelBusy: Boolean(recovery.busyKeys[`cancel-${payment.id}`]),

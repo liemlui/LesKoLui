@@ -19,6 +19,11 @@ export async function applyAiNarrativeBatch(
     if (sessions.some((session) => !session)) throw new Error("Sesi untuk respons AI tidak ditemukan.");
     const currentReport = await db.reports.get(report.id);
     if (!currentReport) throw new Error("Laporan untuk respons AI tidak ditemukan.");
+    // Keputusan pemilik 2026-12-13: teks boleh diperkuat AI selama laporan belum
+    // ditandai dibagikan; setelah itu dokumen yang beredar tidak boleh berubah.
+    if (currentReport.sharedAt || currentReport.pdfGeneratedAt) {
+      throw new Error("Laporan sudah ditandai dibagikan; teksnya tidak dapat diubah lagi.");
+    }
     for (const item of narratives) {
       await db.sessions.update(item.id, {
         narrative: item.narrative,

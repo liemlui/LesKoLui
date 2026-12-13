@@ -37,6 +37,7 @@ function makeCash(month: string, overrides: Partial<MonthCashSummary> = {}): Mon
     realisasi: 0,
     piutang: 0,
     pengeluaran: 0,
+    kasBersih: (overrides.realisasi ?? 0) - (overrides.pengeluaran ?? 0),
     laba: 0,
     ...overrides,
   };

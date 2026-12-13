@@ -36,6 +36,40 @@ function sessionScopesOverlap(a: readonly string[], b: readonly string[]): boole
   return b.some((id) => ids.has(id));
 }
 
+/**
+ * Identitas finansial laporan. Laporan final boleh mengganti teks, tema, atau
+ * tanda "sudah dibagikan", tetapi tidak boleh mengganti cakupan/total/periode
+ * lewat jalur tulis biasa: itu jalan diam-diam yang mengubah angka yang sudah
+ * dikirim. Perbaikan angka final harus lewat `unlockReport`.
+ */
+function sameReportFinancials(a: MonthlyReport, b: MonthlyReport): boolean {
+  const mode = (report: MonthlyReport) => report.billingMode ?? "monthly";
+  return a.studentId === b.studentId
+    && a.month === b.month
+    && reportPeriodOf(a).periodStart === reportPeriodOf(b).periodStart
+    && reportPeriodOf(a).periodEnd === reportPeriodOf(b).periodEnd
+    && mode(a) === mode(b)
+    && a.billingSessionCount === b.billingSessionCount
+    && a.totalHours === b.totalHours
+    && a.totalCost === b.totalCost
+    && sameSessionIds(a.sessionIds, b.sessionIds)
+    && a.finalBillingBatch === b.finalBillingBatch
+    && a.billingTargetSessionCount === b.billingTargetSessionCount
+    && a.billingPolicyAfterBatch === b.billingPolicyAfterBatch
+    && a.billingPolicyTransitionTarget === b.billingPolicyTransitionTarget;
+}
+
+/** Teks/tampilan yang tidak boleh berubah setelah laporan ditandai dibagikan. */
+function sameReportText(a: MonthlyReport, b: MonthlyReport): boolean {
+  return a.summaryText === b.summaryText
+    && a.teacherNote === b.teacherNote
+    && a.quote === b.quote
+    && JSON.stringify(a.nextMonthPlan ?? null) === JSON.stringify(b.nextMonthPlan ?? null)
+    && a.templateKey?.themeId === b.templateKey?.themeId
+    && a.templateKey?.layoutId === b.templateKey?.layoutId
+    && a.entriesPerPage === b.entriesPerPage;
+}
+
 /** Laporan lama (tanpa periode) dianggap satu bulan kalender penuh. */
 export function reportPeriodOf(report: { month: string; periodStart?: string; periodEnd?: string }): { periodStart: string; periodEnd: string } {
   if (report.periodStart && report.periodEnd) {
@@ -143,8 +177,12 @@ export async function listConfirmedReportsByStudent(studentId: string): Promise<
     .sortBy("createdAt");
 }
 
-/** Hapus laporan draft — tanggal & sesi kembali bebas. */
+/** Hapus laporan draft — tanggal & sesi kembali bebas. Laporan final ditolak. */
 export async function discardReport(id: string): Promise<void> {
+  const report = await db.reports.get(id);
+  if (report && reportStatus(report) === "confirmed") {
+    throw new Error("Laporan final tidak dapat dihapus. Batalkan tagihannya lalu buka kunci laporan.");
+  }
   await db.reports.delete(id);
 }
 
@@ -390,6 +428,25 @@ export async function upsertReport(report: ReportWrite): Promise<string> {
       const existing = await db.reports.get(normalized.id);
       if (existing) {
         await assertConfirmedScopeAvailable(normalized, existing);
+        if (reportStatus(existing) === "confirmed" && !sameReportFinancials(existing, normalized)) {
+          throw new Error(
+            "Laporan yang sudah final tidak boleh mengubah cakupan, total, periode, atau murid. "
+            + "Batalkan tagihannya lalu buka kunci laporan bila angkanya memang perlu diperbaiki.",
+          );
+        }
+        const wasShared = Boolean(existing.sharedAt || existing.pdfGeneratedAt);
+        if (wasShared) {
+          const stillShared = Boolean(normalized.sharedAt || normalized.pdfGeneratedAt);
+          if (!stillShared) {
+            throw new Error("Tanda “sudah dibagikan” hanya boleh dilepas lewat buka kunci laporan.");
+          }
+          if (normalized.status !== existing.status || !sameReportText(existing, normalized)) {
+            throw new Error(
+              "Laporan sudah ditandai dibagikan; teks dan tampilannya tidak dapat diubah lagi. "
+              + "Buka kunci laporan bila memang perlu diperbaiki.",
+            );
+          }
+        }
         await db.reports.update(existing.id, { ...normalized, createdAt: existing.createdAt });
         return existing.id;
       }

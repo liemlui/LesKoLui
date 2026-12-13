@@ -117,6 +117,9 @@ export default function ReportStatusPanel({
                 ? `Periode belajar dikunci dan laporan sudah ditandai dibagikan ${report.sharedAt || report.pdfGeneratedAt ? `pada ${dayLabel(dateInWIB((report.sharedAt || report.pdfGeneratedAt)!) ?? (report.sharedAt || report.pdfGeneratedAt)!.slice(0, 10))}` : ""}.`
                 : "Periode belajar sudah dikunci sebagai laporan final. Setelah berkasnya dikirim ke orang tua, tandai agar statusnya jelas."}
             </p>
+            <p className="mt-1 text-xs leading-relaxed opacity-80">
+              Daftar sesi dikunci saat laporan difinalkan. Sesi yang dicatat setelahnya tidak otomatis masuk laporan ini.
+            </p>
             {/* D6 — angka final dibekukan supaya nominal yang sudah dikirim tidak
                 berubah diam-diam saat sesi dihitung ulang. */}
             {totalsDrifted && (

@@ -690,7 +690,7 @@ describe("Financial summaries", () => {
     expect(summary[0].realisasi).toBe(0);
     // Invoice manual tanpa data sesi → pendapatan mengikuti bulan anchor invoice (April).
     expect(summary[0].pendapatan).toBe(300_000);
-    expect(summary[2]).toMatchObject({ realisasi: 500_000, piutang: 150_000, pengeluaran: 50_000, laba: 300_000, pendapatan: 350_000 });
+    expect(summary[2]).toMatchObject({ realisasi: 500_000, piutang: 150_000, pengeluaran: 50_000, kasBersih: 450_000, laba: 300_000, pendapatan: 350_000 });
 
     const trend = await getMonthlyIncomeVsExpense(["2026-04", "2026-05", "2026-06"]);
     expect(trend.map((row) => row.income)).toEqual([0, 0, 500_000]);
@@ -963,6 +963,7 @@ describe("Report payments", () => {
     const rid = crypto.randomUUID();
     await upsertReport({
       id: rid, studentId: sid, month: "2026-06", periodStart: "2026-06-01", periodEnd: "2026-06-30",
+      status: "draft",
       sessionIds: [s1, s2], templateKey: { themeId: "blue", layoutId: "cards" },
       summaryText: "", totalHours: 3, totalCost: 3 * DEFAULT_RATE,
     });

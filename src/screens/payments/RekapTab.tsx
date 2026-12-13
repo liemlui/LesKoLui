@@ -46,23 +46,18 @@ export default function AuditTab({ payments, students }: AuditTabProps) {
     realisasi: (auditData ?? []).reduce((s, r) => s + r.realisasi, 0),
     piutang: (auditData ?? []).reduce((s, r) => s + r.piutang, 0),
     pengeluaran: (auditData ?? []).reduce((s, r) => s + r.pengeluaran, 0),
+    kasBersih: (auditData ?? []).reduce((s, r) => s + r.kasBersih, 0),
     laba: (auditData ?? []).reduce((s, r) => s + r.laba, 0),
   };
   const marginRate = auditTotals.pendapatan > 0
     ? Math.round((auditTotals.laba / auditTotals.pendapatan) * 100)
     : 0;
-  /**
-   * Pendapatan (akrual) vs uang masuk (kas) berbeda persis sebesar piutang yang
-   * belum tertagih. Menampilkan selisihnya mencegah pertanyaan "kenapa dua angka
-   * ini tidak sama".
-   */
-  const unexplainedGap = Math.max(0, auditTotals.pendapatan - auditTotals.realisasi);
 
   const exportAuditCsv = () => {
     const rows = auditData ?? [];
-    const header = "Bulan,Pertemuan,Jam,Pendapatan,Uang masuk,Piutang,Pengeluaran,Sisa kas";
-    const body = rows.map((r) => `${r.month},${r.sesi},${r.jam},${r.pendapatan},${r.realisasi},${r.piutang},${r.pengeluaran},${r.laba}`);
-    const total = `Total ${auditYear},${auditTotals.sesi},${auditTotals.jam},${auditTotals.pendapatan},${auditTotals.realisasi},${auditTotals.piutang},${auditTotals.pengeluaran},${auditTotals.laba},`;
+    const header = "Bulan,Pertemuan,Jam,Pendapatan,Uang masuk,Piutang,Pengeluaran,Kas bersih";
+    const body = rows.map((r) => `${r.month},${r.sesi},${r.jam},${r.pendapatan},${r.realisasi},${r.piutang},${r.pengeluaran},${r.kasBersih}`);
+    const total = `Total ${auditYear},${auditTotals.sesi},${auditTotals.jam},${auditTotals.pendapatan},${auditTotals.realisasi},${auditTotals.piutang},${auditTotals.pengeluaran},${auditTotals.kasBersih}`;
     const csv = [header, ...body, total].join("\n");
     downloadBlob(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }), `Rekap-Keuangan-${auditYear}.csv`);
   };
@@ -89,7 +84,8 @@ Pendapatan,${found.pendapatan}
 Uang masuk,${found.realisasi}
 Piutang,${found.piutang}
 Pengeluaran,${found.pengeluaran}
-Sisa kas,${found.laba}
+Kas bersih,${found.kasBersih}
+Laba akrual,${found.laba}
 Collection Rate,${found.realisasi > 0 ? Math.round((found.realisasi / (found.realisasi + found.piutang)) * 100) + "%" : "-"}
 
 ### TAGIHAN
@@ -131,34 +127,35 @@ ${invoiceRows.join("\n")}
             <p className="mt-0.5 text-base font-bold text-[var(--ink-danger)]">{formatRupiah(auditTotals.pengeluaran)}</p>
             <p className="mt-0.5 text-[13px] leading-snug text-[var(--ink-danger)]">Transaksi keluar tahun ini</p>
           </div>
-          <div className={`rounded-xl border p-3 ${auditTotals.laba >= 0 ? "border-[var(--border-success)] bg-[var(--bg-success-strong)]" : "border-[var(--border-danger)] bg-[var(--bg-danger-strong)]"}`}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--on-strong)]/90">Sisa kas</p>
-            <p className="mt-0.5 text-base font-bold text-[var(--on-strong)]">{formatRupiah(auditTotals.laba)}</p>
+          <div className={`rounded-xl border p-3 ${auditTotals.kasBersih >= 0 ? "border-[var(--border-success)] bg-[var(--bg-success-strong)]" : "border-[var(--border-danger)] bg-[var(--bg-danger-strong)]"}`}>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--on-strong)]/90">Kas bersih</p>
+            <p className="mt-0.5 text-base font-bold text-[var(--on-strong)]">{formatRupiah(auditTotals.kasBersih)}</p>
             <p className="mt-0.5 text-[13px] leading-snug text-[var(--on-strong)]/90">Uang masuk − pengeluaran</p>
           </div>
         </div>
 
-        {unexplainedGap > 0 && (
-          <p className="rounded-lg bg-[var(--surface)] px-3 py-2 text-xs leading-relaxed text-[var(--ink-muted)]">
-            Selisih <strong>{formatRupiah(unexplainedGap)}</strong> antara pendapatan dan uang masuk adalah tagihan yang belum dibayar:
-            sudah dihitung sebagai pendapatan, tetapi transfernya belum diterima pada {auditYear}.
-          </p>
-        )}
+        <p className="rounded-lg bg-[var(--surface)] px-3 py-2 text-xs leading-relaxed text-[var(--ink-muted)]">
+          <strong>Kas</strong> menghitung uang yang benar-benar masuk. <strong>Pendapatan akrual</strong>
+          {" "}menghitung nilai les saat diberikan, termasuk yang belum dibayar. Laba akrual
+          (pendapatan − pengeluaran) tahun ini: <strong>{formatRupiah(auditTotals.laba)}</strong>.
+          Selisih pendapatan dan kas bukan otomatis piutang karena pembayaran bisa lintas tahun;
+          piutang yang tercatat tahun ini: <strong>{formatRupiah(auditTotals.piutang)}</strong>.
+        </p>
 
         <div className="flex flex-wrap gap-1.5 text-xs">
           {auditTotals.sesi > 0 && <span className="rounded-full bg-[var(--bg-subtle)] text-[var(--ink-muted)] px-2 py-0.5 font-semibold">{auditTotals.sesi} pertemuan · {auditTotals.jam} jam</span>}
           {auditTotals.piutang > 0 && <span className="rounded-full bg-[var(--bg-warn)] text-[var(--ink-warn)] px-2 py-0.5 font-semibold">Belum dibayar {formatRupiah(auditTotals.piutang)}</span>}
-          {marginRate > 0 && <span className="rounded-full bg-[var(--accent-tint)] text-[var(--ink-accent)] px-2 py-0.5 font-semibold">Margin {marginRate}%</span>}
+          {marginRate > 0 && <span className="rounded-full bg-[var(--accent-tint)] text-[var(--ink-accent)] px-2 py-0.5 font-semibold">Margin akrual {marginRate}%</span>}
         </div>
 
-        {/* Tabel utama: 3 kolom. Bulan · Sisa kas · Belum dibayar — cukup untuk
+        {/* Tabel utama: 3 kolom. Bulan · Kas bersih · Belum dibayar — cukup untuk
             menjawab "bulan mana yang bocor" tanpa menggeser layar. */}
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="text-[var(--ink-muted)] text-left">
                 <th className="font-medium pb-1">Bulan</th>
-                <th className="font-medium pb-1 text-right">Sisa kas</th>
+                <th className="font-medium pb-1 text-right">Kas bersih</th>
                 <th className="font-medium pb-1 text-right">Belum dibayar</th>
               </tr>
             </thead>
@@ -173,8 +170,8 @@ ${invoiceRows.join("\n")}
                         {r.sesi ? `${r.sesi} pertemuan · ${r.jam} jam` : "Tidak ada pertemuan"}
                       </span>
                     </td>
-                    <td className={`py-1.5 text-right font-semibold ${r.laba >= 0 ? "text-[var(--ink-success)]" : "text-[var(--ink-danger)]"}`}>
-                      {has ? formatRupiah(r.laba) : "–"}
+                    <td className={`py-1.5 text-right font-semibold ${r.kasBersih >= 0 ? "text-[var(--ink-success)]" : "text-[var(--ink-danger)]"}`}>
+                      {has ? formatRupiah(r.kasBersih) : "–"}
                     </td>
                     <td className="py-1.5 text-right text-[var(--ink-warn)]">
                       {r.piutang > 0 ? formatRupiah(r.piutang) : "–"}
@@ -186,8 +183,8 @@ ${invoiceRows.join("\n")}
             <tfoot>
               <tr className="border-t-2 border-[var(--border)] font-bold">
                 <td className="py-1 text-[var(--ink-strong)]">Total</td>
-                <td className={`py-1 text-right ${auditTotals.laba >= 0 ? "text-[var(--ink-success)]" : "text-[var(--ink-danger)]"}`}>
-                  {formatRupiah(auditTotals.laba)}
+                <td className={`py-1 text-right ${auditTotals.kasBersih >= 0 ? "text-[var(--ink-success)]" : "text-[var(--ink-danger)]"}`}>
+                  {formatRupiah(auditTotals.kasBersih)}
                 </td>
                 <td className="py-1 text-right text-[var(--ink-warn)]">{formatRupiah(auditTotals.piutang)}</td>
               </tr>
@@ -215,7 +212,7 @@ ${invoiceRows.join("\n")}
                   <th className="font-medium pb-1 text-right">Pendapatan</th>
                   <th className="font-medium pb-1 text-right">Uang masuk</th>
                   <th className="font-medium pb-1 text-right">Pengeluaran</th>
-                  <th className="font-medium pb-1 text-right">Sisa kas</th>
+                  <th className="font-medium pb-1 text-right">Kas bersih</th>
                   <th className="font-medium pb-1 text-right">Belum dibayar</th>
                   <th className="font-medium pb-1 text-center">CSV</th>
                 </tr>
@@ -230,7 +227,7 @@ ${invoiceRows.join("\n")}
                       <td className="py-1 text-right text-[var(--ink-accent)]">{r.pendapatan ? formatRupiah(r.pendapatan) : "–"}</td>
                       <td className="py-1 text-right text-[var(--ink-success)]">{r.realisasi ? formatRupiah(r.realisasi) : "–"}</td>
                       <td className="py-1 text-right text-[var(--ink-danger)]">{r.pengeluaran ? formatRupiah(r.pengeluaran) : "–"}</td>
-                      <td className={`py-1 text-right font-semibold ${r.laba >= 0 ? "text-[var(--ink-success)]" : "text-[var(--ink-danger)]"}`}>{has ? formatRupiah(r.laba) : "–"}</td>
+                      <td className={`py-1 text-right font-semibold ${r.kasBersih >= 0 ? "text-[var(--ink-success)]" : "text-[var(--ink-danger)]"}`}>{has ? formatRupiah(r.kasBersih) : "–"}</td>
                       <td className="py-1 text-right text-[var(--ink-warn)]">{r.piutang ? formatRupiah(r.piutang) : "–"}</td>
                       <td className="py-1 text-center">
                         <button onClick={() => exportMonthlyCsv(r.month)}
@@ -248,7 +245,7 @@ ${invoiceRows.join("\n")}
                   <td className="py-1 text-right text-[var(--ink-accent)]">{formatRupiah(auditTotals.pendapatan)}</td>
                   <td className="py-1 text-right text-[var(--ink-success)]">{formatRupiah(auditTotals.realisasi)}</td>
                   <td className="py-1 text-right text-[var(--ink-danger)]">{formatRupiah(auditTotals.pengeluaran)}</td>
-                  <td className={`py-1 text-right ${auditTotals.laba >= 0 ? "text-[var(--ink-success)]" : "text-[var(--ink-danger)]"}`}>{formatRupiah(auditTotals.laba)}</td>
+                  <td className={`py-1 text-right ${auditTotals.kasBersih >= 0 ? "text-[var(--ink-success)]" : "text-[var(--ink-danger)]"}`}>{formatRupiah(auditTotals.kasBersih)}</td>
                   <td className="py-1 text-right text-[var(--ink-warn)]">{formatRupiah(auditTotals.piutang)}</td>
                   <td></td>
                 </tr>

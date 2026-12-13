@@ -87,7 +87,7 @@ test("finance data stays connected across summary, expenses, and audit", async (
   await expect(page.getByText("Rekap & Ekspor", { exact: true })).toBeVisible();
   await expect(page.getByText("Pendapatan (akrual)", { exact: true })).toBeVisible();
   await expect(page.getByText("Uang masuk (kas)", { exact: true })).toBeVisible();
-  await expect(page.getByText("Sisa kas", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Kas bersih", { exact: true }).first()).toBeVisible();
 
   // Tabel utama 3 kolom berlaku di semua lebar layar — inilah yang menggantikan
   // kartu dua baris untuk layar sempit. Judul kolom ketiganya **"Belum dibayar"**,
@@ -100,6 +100,6 @@ test("finance data stays connected across summary, expenses, and audit", async (
   await expect(page.getByRole("columnheader", { name: "Pertemuan", exact: true })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Pendapatan", exact: true })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Uang masuk", exact: true })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Sisa kas", exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Kas bersih", exact: true }).first()).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Pengeluaran", exact: true })).toBeVisible();
 });

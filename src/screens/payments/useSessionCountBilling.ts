@@ -170,6 +170,7 @@ export function useSessionCountBilling({
     studentName: string,
     restoresPolicy?: "monthly" | "manual",
     finalBatch = false,
+    report?: { sharedAt?: string; pdfGeneratedAt?: string },
   ) => {
     const invoiceKind = finalBatch ? "tagihan penutup" : "tagihan paket";
     if (sessionCountCancelBusy[payment.id]) return;
@@ -180,6 +181,9 @@ export function useSessionCountBilling({
       title: `Batalkan ${invoiceKind}?`,
       message:
         `Batalkan ${invoiceKind} ${studentName}?\n\nInvoice dan laporan ${finalBatch ? "penutup" : "paket"} yang belum lunas akan dihapus. Semua sesinya kembali ke antrean dan dapat diterbitkan ulang.`
+        + (report?.sharedAt || report?.pdfGeneratedAt
+          ? "\n\nLaporan ini sudah ditandai dibagikan. Versi yang sudah dikirim ke orang tua tidak bisa ditarik kembali."
+          : "")
         + (effectiveRestoredPolicy ? ` Siklus kembali ke paket, lalu peralihan ke ${restoredPolicyLabel} ditunda sampai antrean diselesaikan.` : ""),
       confirmLabel: "Batalkan",
       danger: true,
