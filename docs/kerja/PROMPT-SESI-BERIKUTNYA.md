@@ -1,164 +1,325 @@
-# PROMPT-SESI-BERIKUTNYA — audit alur laporan bulanan sampai tagihan rapi
+# PROMPT — audit kesiapan versi besar: membuat fitur yang ada bekerja maksimal
 
-> **Ini satu-satunya berkas prompt proyek ini.** Setiap prompt baru mengganti isi berkas ini.
-> Dilarang membuat `PROMPT-*.md` baru di folder mana pun (`ATURAN-AI.md` §9 P1).
-> **Bukan daftar pekerjaan.** Daftar tetap `PEKERJAAN.md`; kalau isi di sini bertentangan dengan
-> `ATURAN-AI.md` atau `PEKERJAAN.md`, dua berkas itu yang menang.
-
-> **Sekilas.** Jenis: prompt audit alur uang-dokumen. Status: berlaku sesudah v1.125.0.
-> Untuk siapa: AI pengawas yang memimpin, dengan subagen sebagai pelaksana.
+> **Satu-satunya berkas prompt proyek ini.** Isi berkas ini diganti, bukan ditambah dengan
+> `PROMPT-*.md` baru. Bukan daftar pekerjaan; daftar tetap `PEKERJAAN.md`. Kalau ada pertentangan,
+> `ATURAN-AI.md` dan `PEKERJAAN.md` yang menang.
+>
+> **Untuk:** model penalaran kuat. **Tidak perlu akses repo**; konteks yang diperlukan ada di sini.
+> **Sifat:** audit kesiapan, bukan pembangunan fitur. **Tanggal acuan:** 2026-12-13 · **Versi:** 1.126.0.
 
 ---
 
-## Salinan mulai di sini
+## 1. Mandat
 
-Anda adalah **pengawas audit** untuk aplikasi **Les Ko Lui** (jurnal les privat, PWA lokal-first,
-IndexedDB lewat Dexie, tanpa server data). Aplikasi sudah dipakai dengan data murid sungguhan.
+Anda adalah **arsitek perangkat lunak senior + pengawas mutu** untuk aplikasi **Les Ko Lui**: PWA
+local-first untuk jurnal les privat, data di IndexedDB (Dexie v16), tanpa server data, dipakai
+dengan data murid dan uang sungguhan.
 
-Tugas Anda **bukan membangun fitur**. Tugas Anda membuktikan bahwa alur berikut utuh dari awal
-sampai rapi, tanpa kehilangan data dan tanpa salah angka:
+Tugas Anda **bukan** menambah fitur. Tugas Anda menjawab satu pertanyaan:
 
-> **laporan bulanan dibuat → difinalkan → dibagikan ke orang tua → tagihan terbit → dikirim →
-> dibayar/ditandai → rekap dan piutang cocok.**
+> **Apakah aplikasi ini sudah siap naik ke versi besar berikutnya — atau masih ada cacat
+> signifikan yang membuat fitur yang sudah ada tidak bekerja maksimal, angka bisa salah, data lama
+> bisa terganggu, atau pengguna bisa terjebak?**
 
-Anda memimpin. Subagen menjalankan pekerjaan rendah. Anda **tidak percaya ringkasan**; Anda percaya
-`berkas:baris`, keluaran perintah, dan jumlah baris yang Anda periksa sendiri.
+Fokuskan seluruh analisis pada **fungsi yang sudah ada**: kebenaran uang, konsistensi dokumen,
+jalan keluar dari setiap keadaan, ketahanan data, performa, kejelasan layar, dan kesiapan rilis.
+Jangan mengusulkan fitur baru. Jangan menilai fitur yang memang tidak ada (mis. kirim laporan +
+tagihan dalam satu aksi) sebagai cacat.
 
-### 1. Fakta yang tidak perlu dicari ulang
+**Keluaran utama:** vonis **siap / belum siap** untuk versi besar, dengan daftar cacat signifikan
+yang harus diperbaiki lebih dulu, urutan perbaikan, dan rencana migrasi/rollback data.
+
+---
+
+## 2. Fakta yang mengikat
 
 | Hal | Kenyataan |
 |---|---|
-| Repo | `les-ko-lui/` di dalam `Private Tutor/`. Akar workspace bukan repo git. |
-| Versi | dari `package.json`. Jangan mengutip dari dokumen. |
-| Jumlah tes | dari keluaran `npm run test:sandbox`. |
-| Gate | `npx tsc -b` · `npx eslint .` · `npm run test:sandbox` · `npm run build` · `npm run check:docs` · `npx playwright test` |
-| Suite di sandbox | `$env:NODE_OPTIONS = "--require=../.dsh-vitest-shim.cjs"; npm run test:sandbox` — jalur relatif, satu proses PowerShell. |
-| E2E | `e2e` dan `e2e:uiux` memakai port 5174 yang sama: berurutan. |
-| Data asli | hanya lewat salinan: impor `leskolui-backup-2026-12-10.jles` ke profil kosong. Berkas asli tidak dipindah/ditimpa/diompres. |
-| Berkas terlarang | `src/db/db.ts`, `src/lib/crypto.ts`, isi `formatRupiah()`, `src/lib/waBilling.ts`, `src/lib/invoicePresentation.ts` (kecuali `buildManualBillingText` menurut D19), `src/lib/engagement.ts`, `src/lib/finance.ts`, `src/lib/financePipeline.ts`, `src/lib/csv.ts`, seluruh `src/template/`, `STEP_META`, prompt `aiClient.ts` (kecuali D12/D19/D29). |
-| Larangan lain | menambah pustaka, mengubah `playwright.config.ts`/`vite.config.ts`, mengubah enam langkah wizard, mode gelap, CI. |
+| Repo | `les-ko-lui/` di dalam `Private Tutor/`; akar workspace bukan repo git |
+| Stack | React + TypeScript + Vite, Dexie/IndexedDB v16, PWA, tanpa API data |
+| Versi | `1.126.0` (dibaca dari `package.json`) |
+| Data | seluruhnya lokal; backup `.jles` terenkripsi; tidak ada server |
+| Data asli | **tidak boleh dipakai** untuk audit ini. Uji dengan fixture sintetis/salinan. Kata sandi arsip tidak boleh ditebak |
+| Uji | Vitest + fake-indexeddb; Playwright; gate: `tsc`, `eslint`, suite, `build`, `check:docs`, Playwright |
+| Sandbox | suite/build butuh shim `.dsh-vitest-shim.cjs` di folder induk, `NODE_OPTIONS` jalur relatif, satu proses PowerShell |
+| E2E | `e2e` dan `e2e:uiux` berbagi port 5174 → berurutan |
+| Berkas terlarang | `src/db/db.ts`, `src/lib/crypto.ts`, isi `formatRupiah()`, `src/lib/waBilling.ts`, `src/lib/invoicePresentation.ts` (kecuali `buildManualBillingText` menurut D19), `src/lib/engagement.ts`, `src/lib/finance.ts`, `src/lib/financePipeline.ts`, `src/lib/csv.ts`, seluruh `src/template/`, `STEP_META`, prompt `aiClient.ts` (kecuali D12/D19/D29) |
+| Larangan lain | pustaka baru, `playwright.config.ts`/`vite.config.ts` (kecuali D10), jumlah langkah wizard, mode gelap, CI |
 
-### 2. Hukum yang tidak boleh dilanggar
+**Keputusan final yang tidak boleh ditanyakan lagi:** B1–B4, D2, D6, D9, D11–D14, D17–D29, dan
+keputusan pemilik 2026-12-13 (1A/2A/3B/4A/5B/6/7/8B, dirinci di §3). Yang boleh ditanyakan hanya
+tiga hal: **uang, perilaku pengguna, hapus data**.
 
-1. Baca `ATURAN-AI.md` lebih dulu, penuh.
-2. Jangan menyentuh data asli pemilik. Uji tulis hanya pada salinan/profil sekali pakai.
-3. Jangan mengubah kode kecuali cacat **S0/S1** (data bisa hilang/rusak, angka uang bisa salah)
-   yang **sudah direproduksi gagal**. Selain itu laporkan.
-4. Jangan menghapus/menyingkat dokumen. Tambahkan ke `PEKERJAAN.md` §4 dengan tanggal + sumber.
-5. Jangan menomori ulang bagian dokumen.
-6. Jangan `git add -A`. Periksa `git status -sb` dan `git log -1`.
-7. Jangan memakai `Set-Content`. UTF-8 tanpa BOM, akhir baris LF.
-8. Jangan mengklaim menjalankan sesuatu yang tidak dijalankan. "Tidak bisa dibuktikan" wajib ditulis.
-9. Sebelum menutup: hapus `test-results/`, skrip sekali pakai, artefak sementara (`ATURAN-AI.md` §9).
-10. Jangan menjalankan reset total (butir 39, D14).
+**Batas kejujuran:** WhatsApp nyata, PWA di HP, kamera, unduhan, cetak, dan kuota penyimpanan
+perangkat di luar jangkauan mesin. PIN Keuangan adalah gerbang tampilan, bukan enkripsi database.
 
-### 3. Subagen (diizinkan, diharapkan)
+---
 
-- Pekerjaan rendah memakai **DeepSeek V4.1 Flash 1017** secara eksplisit:
-  `model: opencode-go/deepseek-v4.1-flash`.
-- Maksimal **3 paket paralel**. Satu paket = satu pertanyaan yang bisa dijawab lulus/gagal.
-- Tiap paket memuat: sasaran satu kalimat · berkas:baris wajib · langkah persis · bukti berbentuk
-  tabel · larangan · batas berkas/perintah · syarat berhenti.
-- Subagen menulis keluaran mentah ke `.design-audit/audit/<tanggal>/<nama>.txt`; yang dikembalikan
-  hanya ringkasan tabel.
-- Anda **wajib** membuka sendiri minimal satu klaim kunci per paket. Ringkasan bukan bukti.
-- Subagen dilarang: mengubah kode, menghapus data, menjalankan reset, memakai profil pemilik.
+## 3. Keadaan setelah audit 2026-12-13
 
-### 4. Yang sudah dibuktikan — jangan diuji ulang
+### 3.1 Yang sudah diperbaiki (v1.126.0)
 
-- Pemulihan cadangan asli ke DB kosong: 10 tabel sama persis, 0 yatim, impor ulang tidak menggandakan.
-- Migrasi IndexedDB v3→v16 (`migration.test.ts`).
-- Nominal manual bertahan saat durasi berubah (D9) dan saat pindah murid dengan pilihan (D20).
-- Batalkan sesi menghapus baris (D21); pembatalan masal; tanggalnya tidak mundur sehari (v1.125.0).
-- Restore tidak lagi memunculkan peringatan palsu; batas galat per layar.
+- Laporan final mengunci sesinya: `updateSession`/`deleteSession` menolak sesi yang sudah masuk
+  laporan final.
+- `upsertReport` menolak perubahan cakupan/total/periode/murid pada laporan final; teks/tema masih
+  boleh selama belum dibagikan.
+- Laporan final selalu memakai snapshot `sessionIds`; sesi susulan tidak otomatis masuk.
+- `applyAiNarrativeBatch` dan perubahan teks/tema ditolak setelah laporan ditandai dibagikan.
+- `updatePaymentAmountById` menolak invoice `PAID`; klik “lunas” kedua tidak memindahkan `paidAt`.
+- `discardReport` menolak laporan confirmed.
+- Tagihan paket yang diedit punya tombol **Kembalikan ke hitungan otomatis**.
+- Batal tagihan paket yang laporannya sudah dibagikan memberi peringatan.
+- Rekap memisahkan **Kas bersih** (uang masuk − pengeluaran) dari **laba akrual**; CSV memakai
+  kas bersih.
+- No-show tidak diotomatiskan (keputusan pemilik): tutor mencatat sesi 1 jam + keterangan atau
+  menagih manual.
 
-### 5. Matriks audit — jawab lulus / gagal / belum dibuktikan
+### 3.2 Yang masih terbuka (jangan dianggap selesai)
 
-Setiap baris wajib punya bukti: nama tes + hasil, atau `berkas:baris`, atau jalur keluaran.
-Jangan menulis "sepertinya".
+- **F-M:** laporan bertotal 0 bisa menampilkan “tagihan berhasil dibuat” tanpa baris tagihan.
+- **F-G:** satu laporan bisa punya lebih dari satu tagihan; belum ada unique index; data lama
+  mungkin sudah duplikat; dua tab sudah diuji lulus di fixture, tetapi belum semua kombinasi.
+- **F-D:** `supplementalForReportId` ada di tipe/guard tetapi **tidak ada produsen**; pesan
+  “laporan susulan” menunjuk jalan yang belum ada.
+- **F-H:** aging memakai zona waktu perangkat; `src/lib/finance.ts` terlarang.
+- **F-I:** tidak ada `confirmedAt`/audit finalisasi dan penerbitan invoice.
+- **F-J:** `moneyGate` memindai 6 berkas; beberapa layar ber-MaskedMoney belum masuk penjaga statis.
+- **R14:** tidak ada aksi gabungan kirim laporan + tagihan; bukan cacat, jangan dinilai.
+- Sesi susulan setelah laporan final tidak punya jalur tagih otomatis; ini konsekuensi 4A, bukan
+  bug yang boleh “diperbaiki” tanpa keputusan pemilik.
 
-#### A. Laporan bulanan
+### 3.3 Yang belum dibuktikan
 
-| ID | Yang diuji | Lulus bila |
-|---|---|---|
-| R1 | Buat laporan dari sesi satu periode | Total jam, total biaya, dan jumlah baris sesi di laporan **sama** dengan sesi yang tercakup; tidak ada sesi dobel |
-| R2 | Finalkan laporan | Status final terkunci; mengubah sesi setelahnya **tidak** mengubah total final diam-diam; bila ada selisih, peringatan tampil |
-| R3 | Buka kunci laporan final | Kembali ke draft, tercatat di audit, dan tagihan yang sudah **lunas** tidak berubah |
-| R4 | Bagikan laporan | Status "dibagikan" tersimpan dengan waktu; teks/berkas yang keluar memuat total yang sama dengan laporan |
-| R5 | Ekspor JPG/PDF | Berkas jadi, nama memuat nama murid, isi tidak kosong, dan **tidak memuat nominal uang** (template laporan memang tanpa uang) |
+- Rekonsiliasi data asli (kata sandi arsip tidak tersedia; data asli tidak dipakai).
+- Perilaku perangkat: WhatsApp, PWA, kamera, unduhan, cetak, kuota.
+- Skala besar di luar 200 murid / 2.000 sesi; performa layar laporan/tagihan pada data nyata.
+- Beberapa kombinasi status lama/legacy dan invoice manual yang belum pernah muncul di data nyata.
 
-#### B. Tagihan
+**Bukti audit sebelumnya:** `docs/kerja/AUDIT-2026-12-13-LAPORAN-TAGIHAN.md` dan
+`.design-audit/audit/2026-12-13/`. Jangan percaya ringkasan; buka `berkas:baris` bila tersedia.
 
-| ID | Yang diuji | Lulus bila |
-|---|---|---|
-| R6 | Tagihan dari laporan final | Terbit satu tagihan per laporan; total = total laporan; jatuh tempo terisi; bulan sesuai periode |
-| R7 | Ubah tarif murid setelah tagihan lunas | Tagihan lunas/final **tidak berubah**; sesi yang sudah masuk paket tidak dihitung ulang |
-| R8 | Tagihan paket N pertemuan | Sesi diambil FIFO, tidak ada sesi yang masuk dua tagihan, total = N × tarif paket, bulan bisa dipilih bila lintas bulan (v1.121) |
-| R9 | Batalkan tagihan paket | Sesi kembali ke antrean, tidak hilang; tagihan yang sudah lunas ditolak untuk dibatalkan |
-| R10 | Tagihan manual berdampingan dengan tagihan laporan | Keduanya hidup di murid+bulan yang sama tanpa saling menimpa; nominal manual tidak dihitung ulang mesin |
-| R11 | Tandai lunas / belum lunas | Idempoten (klik dua kali tidak menggandakan); status dan tanggal tercatat; kas masuk di bulan pembayaran |
-| R12 | Edit nominal tagihan | Hanya untuk tagihan belum lunas/non-final; nilai tersimpan apa adanya; tidak menimpa snapshot laporan |
+---
 
-#### C. Kirim ke orang tua
+## 4. Area audit mendalam
 
-| ID | Yang diuji | Lulus bila |
-|---|---|---|
-| R13 | Teks WhatsApp tagihan | Nominal, nama murid, dan bulan benar; tidak ada nominal tersamar; istilah memakai "Rincian Les"/"Biaya Les" (D19), bukan "tagihan" pada dokumen orang tua |
-| R14 | Kirim laporan + tagihan bersamaan | Tidak ada nomor ganda, tidak ada teks separuh, dan tidak ada nominal dari murid lain |
+Periksa **fungsi yang ada** di area berikut. Untuk tiap area: cari jalan buntu, angka yang bisa
+salah, data yang bisa berubah diam-diam, kegagalan senyap, dan layar yang menyesatkan.
 
-#### D. Rekap dan kerapian
+### A. Kebenaran uang dan akuntansi
+- `Session.cost`, `costOverride`, `rateSnapshot`; `sessionCost` satu-satunya rumus.
+- Total laporan final vs sesi; total tagihan vs laporan; nominal manual; paket N pertemuan;
+  no-show; pembulatan; alokasi ke bulan sesi.
+- **Kas vs akrual:** pastikan semua layar/ekspor konsisten. `getCashSummary` sekarang punya
+  `kasBersih` dan `laba`; cari tempat yang masih memakai `laba` sebagai “kas” atau mencampur
+  keduanya (`RekapTab`, `RingkasanTab`, `UangBeranda`, `financeOverview`, `financialInsights`,
+  CSV, teks AI). Nilai apakah “piutang” dan “selisih pendapatan−kas” masih membingungkan lintas
+  tahun.
+- **Alokasi historis:** `allocatePaymentToMonths` memakai tanggal/biaya sesi live. Setelah guard
+  final, apakah masih ada jalur yang menggeser pendapatan bulan lampau? Periksa invoice PAID
+  dengan sesi legacy, edit sebelum final, atau data tanpa laporan.
+- **Tagihan manual vs laporan:** urutan pembuatan, adopsi bulan penuh, invoice manual yang
+  berdampingan, nominal yang tidak boleh dihitung ulang.
+- **Paket:** FIFO, kuota, lintas bulan, sisa paket, pembatalan, pemulihan, kebijakan transisi,
+  reset ke otomatis. Cari keadaan yang membuat sesi tidak bisa kembali ke antrean.
 
-| ID | Yang diuji | Lulus bila |
-|---|---|---|
-| R15 | Rekap kas/piutang | Total = jumlah baris yang ditampilkan; pembulatan konsisten; umur piutang sesuai tanggal |
-| R16 | Ekspor CSV tagihan | Jumlah kolom dan urutan tetap; angka tidak bergeser; satu baris per tagihan |
-| R17 | Hapus murid/laporan bertagihan | Tidak ada baris yatim; tagihan lunas tidak berubah diam-diam; ringkasan konfirmasi menyebut apa yang ikut hilang |
-| R18 | Gagal simpan/offline saat menerbitkan | Pesan jelas, tidak ada tagihan/laporan separuh, data lama utuh |
-| R19 | Uang terkunci | Tidak ada nominal di layar murid, rekap, atau ekspor saat kunci aktif (B1/B2) |
+### B. Konsistensi dokumen dan snapshot
+- Laporan final: keanggotaan (`sessionIds`) dan isi (durasi, mapel, catatan, narasi) harus sama
+  dengan yang dikirim. Cari jalur tulis lain yang belum dijaga: `aiRepo`, `updateSeriesSessions`,
+  `CaptureSession`, `shrinkSessionPhotos`, pemulihan backup, atau layar lain.
+- Laporan dibuka lewat `reportId` vs lewat bulan: apakah hasilnya sama?
+- Ekspor JPG/PDF/WA: apakah memakai snapshot dan bukan data live? Apakah nama/isi berkas benar?
+- Laporan lama tanpa status: apakah diperlakukan konsisten sebagai final di semua layar dan guard?
+- Laporan susulan: karena belum ada produsen, apakah ada pesan yang menyesatkan atau sesi yang
+  tidak bisa ditagih?
 
-### 6. Bukti yang harus dikumpulkan
+### C. Mesin keadaan dan jalan keluar
+- Draft → final → dibagikan → buka kunci; invoice UNPAID/PAID/manual; batal/pulihkan; paket;
+  edit nominal; hapus murid; hapus laporan; no-show; sesi seri; jadwal ulang.
+- Cari **dead end**: tindakan yang membuat pengguna tidak punya jalan kembali tanpa restore.
+- Cari **konfirmasi yang tidak menyebut akibat** atau tombol yang mati tanpa alasan.
+- **Kandidat yang belum diperiksa:** `cancelSeriesSessions` masih menulis status `CANCELLED`,
+  sedangkan `cancelSession`/`cancelSessions` menghapus baris (D21). Apakah pembatalan seri
+  meninggalkan data yang seharusnya tidak ada? Apakah UI menyebut bedanya?
+- Cari tulisan langsung ke `db.sessions/reports/payments` yang melewati guard baru.
 
-1. Untuk setiap baris R, satu dari:
-   - nama berkas uji + nama tes + hasil (lulus/gagal),
-   - `berkas:baris` yang menunjukkan aturan,
-   - jalur keluaran perintah di `.design-audit/audit/<tanggal>/`.
-2. **Pemeriksaan angka silang** pada salinan data pemilik: untuk satu murid dan satu bulan,
-   bandingkan `Σ session.cost` yang tercakup ↔ `report.totalCost` ↔ `payment.totalCost`.
-   Tulis ketiganya dan selisihnya (harus 0).
-3. **Pemeriksaan yatim**: sesi tanpa murid, laporan tanpa sesi, tagihan tanpa laporan/murid.
-4. **Pemeriksaan dobel**: satu sesi muncul di lebih dari satu tagihan; satu laporan punya lebih dari
-   satu tagihan aktif.
-5. Simpan keluaran mentah; jangan menyalin log panjang ke jawaban.
+### D. Data lama, migrasi, backup, dan rollback
+- Skema tetap v16; tidak ada migrasi baru. Apakah ada perubahan perilaku yang membuat data lama
+  tidak bisa dibaca/diperbaiki?
+- Uji bentuk lama: laporan tanpa `status`, tanpa `billingMode`, tanpa `periodStart/End`; pembayaran
+  tanpa `source`/`dueAt`/`reportId`; sesi lama; laporan statusless; invoice legacy.
+- Jalur baca tidak boleh menulis. Jalur tulis harus menolak atau mempertahankan angka lama.
+- Backup/restore: apakah berkas lama masih bisa dipulihkan? Apakah data baru (jika ada field baru)
+  aman bila di-restore ke versi lama? Apa rencana **migrasi v2** dan **rollback**-nya?
+- V2: field/tabel baru apa yang benar-benar perlu? Apakah bisa tanpa migrasi? Jika perlu, tulis
+  urutan migrasi, guard, dan uji rollback.
 
-### 7. Triase dan perbaikan
+### E. Ketahanan dan kegagalan
+- Offline, quota penuh, IndexedDB error, tab ganda, PWA update saat menulis, transaksi gagal di
+  tengah, data lama yang rusak.
+- Apakah setiap tulisan multi-tabel atomik? Apakah kegagalan meninggalkan baris separuh?
+- Apakah pengguna mendapat pesan yang jelas dan bisa mengulang tanpa menggandakan data?
 
-| Tingkat | Arti | Tindakan |
-|---|---|---|
-| S0 | Data bisa hilang/rusak/tertimpa | Reproduksi gagal → perbaiki → uji → laporkan |
-| S1 | Angka uang bisa salah | idem |
-| S2 | Alur utama macet | Laporkan; perbaiki hanya bila satu baris dan jelas |
-| S3 | Tampilan/kenyamanan | Laporkan, jangan sentuh |
+### F. Performa dan skala
+- `getCashSummary` memuat seluruh sesi; `listAllBillableSessions`; laporan dengan banyak sesi;
+  `useLiveQuery` yang memuat ulang; foto/Blob; jumlah tagihan.
+- Uji 200 murid / 2.000 sesi sudah ada; cari query O(n) baru, render berat, atau memori di layar
+  Rekap/Tagihan/Laporan.
+- Apakah angka besar (ribuan baris) masih wajar di HP? Jangan mengoptimasi tanpa mengukur.
 
-Syarat perbaikan S0/S1: ada reproduksi gagal sebelum perbaikan, diff kecil, tidak menyentuh berkas
-terlarang, ada uji yang gagal lagi bila cacat kembali, dan gate dijalankan sekali sesudahnya.
-Bila perbaikan menuntut berkas terlarang: **berhenti dan minta keputusan pemilik**.
+### G. Layar, kejelasan, dan aksesibilitas
+- Setiap status punya alasan yang terlihat; tombol mati menyebut sebabnya; kesalahan punya jalan
+  keluar.
+- Label uang/kas/akrual/piutang konsisten; tidak ada istilah “Sisa kas” untuk angka akrual.
+- Empty state, loading, error state, konfirmasi, dan fokus keyboard.
+- Target sentuh, teks 15 px, light-only, tanpa mode gelap.
+- **Jangan menambah fitur**; perbaiki kejelasan dan jalan keluar yang sudah ada.
 
-### 8. Gate dan penutup
+### H. Keamanan dan privasi
+- PIN adalah gerbang UI, bukan enkripsi database. Apakah ada klaim/tombol yang membuat pengguna
+  mengira data terenkripsi?
+- PII di IndexedDB, backup, ekspor CSV/PDF, dan audit log; apakah ada kebocoran ke layar tanpa
+  gerbang atau ke pesan keluar?
+- Backup/restore password; audit log lokal tidak ikut backup.
 
-1. `npx tsc -b` · suite · `npm run build` sekali di akhir (kode menyentuh uang/data).
-2. `npm run check:docs` sekali.
-3. Rilis hanya bila ada perubahan yang dikirim: `package.json`, `src/lib/version.ts`,
-   `docs/RIWAYAT-RILIS.md` — tiga berkas sekaligus.
-4. Laporan rinci: `docs/kerja/AUDIT-<tanggal>-LAPORAN-TAGIHAN.md`, memuat: lingkup · baseline ·
-   tabel temuan · hasil matriks R1–R19 · yang tidak bisa dibuktikan · perbaikan · batas kejujuran.
-5. Selaraskan kepala `SERAH-TERIMA.md` dan tambahkan butir ke `PEKERJAAN.md` §4 dengan tanggal.
+### I. Tes dan kesiapan rilis
+- Tes mana yang benar-benar membuktikan aturan, dan mana yang hanya menguji permukaan?
+- Gate: `tsc`, `eslint`, suite, `build`, `check:docs`, Playwright. Cari flake beban, tes yang
+  hanya lulus sendirian, dan tes yang tidak pernah gagal.
+- Apakah ada tes yang **harus gagal** bila cacat kembali? Apakah ada jalur tanpa tes?
+- Dokumen: versi, jumlah tes, riwayat rilis, `SERAH-TERIMA`, `PEKERJAAN` §4. Apakah ada klaim
+  yang tidak bisa dibuktikan?
+- Rilis v2: tiga berkas versi, backup sebelum upgrade, rollback, komunikasi perubahan perilaku.
 
-### 9. Batas kejujuran yang wajib ditulis
+### J. Arsitektur dan utang teknis
+- Di mana aturan uang ditegakkan? Apakah masih ada penulis yang melewati batas?
+- Fungsi legacy yang masih bisa menulis `PAID`/nominal (`upsertPayment`, `markPaymentTransferred`,
+  `updatePaymentAmount`) — masih dipakai atau hanya tes/seed?
+- Kode mati/duplikat: `waAllRows`, `useNarrativeAutosave`, helper bernama menyesatkan
+  (`packageCoveredSessionIds`), perhitungan kas ganda.
+- Berkas besar, ketergantungan pada layar, dan cara membuat aturan tetap satu sumber tanpa
+  menambah fitur.
 
-- Kiriman WhatsApp sebenarnya tidak dapat dibuktikan mesin: yang dibuktikan hanya teks yang disusun.
-- Perilaku perangkat (PWA, kamera, unduhan, cetak) di luar jangkauan.
-- Data asli hanya dibuktikan lewat salinan; berkas pemilik tidak boleh diubah.
-- Bila gate gagal karena lingkungan, perbaiki lingkungannya dulu dan catat — jangan menyebut
-  aplikasi rusak.
+---
 
-## Salinan selesai
+## 5. Yang harus Anda hasilkan
+
+Tulis dalam **Bahasa Indonesia**, Markdown, siap dipakai pemilik. Bedakan tegas **bukti**,
+**dugaan**, dan **keputusan pemilik**. Jangan menyalin log panjang.
+
+### Hasil 1 — Vonis kesiapan
+- **Siap / belum siap** naik versi besar, dengan 5 alasan terkuat.
+- Apa arti “versi besar” untuk aplikasi ini: perubahan skema, perubahan perilaku, atau hanya
+  nomor versi? Apakah kenaikan itu memang perlu?
+- Tiga hal yang **wajib** selesai sebelum v2; tiga hal yang **boleh** menyusul.
+
+### Hasil 2 — Cacat signifikan (bukan fitur)
+Tabel: ID · tingkat (S0–S3) · bukti (`berkas:baris`, tes, atau skenario) · dampak uang/data/
+pengguna · apakah sudah ada tes · usulan perbaikan minimal · keputusan pemilik?
+Urutkan berdasarkan risiko, bukan kemudahan. Jangan mengusulkan fitur baru.
+
+### Hasil 3 — “Fitur bekerja maksimal”
+Untuk setiap alur utama (laporan, tagihan, paket, kirim, lunas, rekap, hapus, buka kunci,
+no-show, data lama), tulis:
+- apakah alur bisa diselesaikan tanpa jalan buntu;
+- apa yang terjadi saat gagal/offline/tab ganda;
+- apakah angka dan dokumen konsisten;
+- apa yang masih membingungkan di layar;
+- satu tes/verifikasi yang membuktikannya.
+
+### Hasil 4 — Arsitektur dan invarian
+Untuk I1–I12 (satu sesi satu laporan; satu laporan satu tagihan; PAID tidak berubah; final beku;
+invoice = laporan; biaya sesi; alokasi; yatim; kunci uang; paket FIFO; dokumen = baris; audit):
+- status penjagaan, celah, dan tes reproduksi;
+- satu perubahan arsitektur terkecil yang menutup paling banyak celah, **tanpa** migrasi besar;
+- trade-off dan apa yang tidak boleh dilakukan (mis. unique index tanpa pembersihan data).
+
+### Hasil 5 — Rencana v2 dan data lama
+- Apakah v2 butuh migrasi skema? Jika ya: field/tabel, urutan, guard, uji, rollback.
+- Apakah data lama tetap terbaca dan tidak ditulis ulang? Bagaimana membuktikannya?
+- Backup sebelum upgrade, restore, dan kompatibilitas berkas lama.
+- Apa yang harus dikomunikasikan ke pemilik karena perilakunya berubah (mis. laporan final
+  terkunci, kas vs akrual, no-show manual)?
+
+### Hasil 6 — Rencana audit/perbaikan
+- Maksimal **3 paket paralel**; satu paket = satu pertanyaan yang bisa dijawab lulus/gagal.
+- Untuk tiap paket: sasaran · berkas:baris · langkah · bukti · larangan · batas · syarat berhenti.
+- Tentukan mana yang supervisor wajib buka sendiri.
+- Urutkan gelombang berdasarkan risiko uang/data.
+
+### Hasil 7 — Kesiapan rilis
+Checklist go/no-go: gate, tes, performa, data lama, backup, rollback, dokumen, versi, flake,
+perangkat. Sebutkan apa yang **belum** bisa dibuktikan mesin.
+
+### Hasil 8 — Keputusan pemilik
+Maksimal 7 pertanyaan; hanya uang/perilaku/hapus data. Jangan menanyakan ulang D23 atau R14.
+Sertakan pilihan jawaban dan konsekuensinya.
+
+---
+
+## 6. Format keluaran
+
+Gunakan urutan Hasil 1–8. Tabel padat. Di akhir, jawab eksplisit:
+
+- **Apa yang paling mungkin membuat rilis v2 merusak data/uang?**
+- **Satu cacat yang wajib diperbaiki lebih dulu, dan mengapa?**
+- **Satu hal yang tidak boleh dimigrasikan/diubah tanpa bukti?**
+- **Apa yang masih “belum terbukti” dan tidak boleh diklaim selesai?**
+
+---
+
+## 7. Larangan
+
+1. Jangan menulis kode atau patch; rancang dan beri contoh assertion.
+2. Jangan mengusulkan fitur baru. Fokus pada fitur yang ada bekerja maksimal.
+3. Jangan menyentuh berkas terlarang; jika solusi membutuhkannya, tulis “butuh keputusan pemilik”.
+4. Jangan memakai data asli atau kata sandi arsip; gunakan salinan/fixture sintetis.
+5. Jangan menambah pustaka, mengubah config Playwright/Vite, jumlah langkah wizard, mode gelap,
+   atau CI.
+6. Jangan mengklaim menjalankan sesuatu yang tidak dijalankan. Tulis “belum terbukti”.
+7. Jangan menyalin log panjang; tunjuk path.
+8. Jangan menomori ulang bagian dokumen atau menyarankan menghapus dokumen kerja.
+9. Jangan `git add -A`; jangan menyarankan reset total (D14).
+10. Jangan menanyakan ulang keputusan final (B1–B4, D2, D9, D11–D14, D17–D29, 1A/2A/3B/4A/5B/6/7/8B).
+
+---
+
+## 8. Peta berkas untuk verifikasi
+
+| Kebutuhan | Berkas:baris |
+|---|---|
+| Skema & index | `src/db/db.ts:79-117` |
+| Tipe & status | `src/db/types.ts:30-90`, `:276-460` |
+| Biaya sesi/override | `src/db/repos/sessionRepo.ts:88-107`, `:271-365` |
+| Guard sesi final | `src/db/repos/sessionRepo.ts:271-365`, `:715-805` |
+| Laporan final/beku | `src/db/repos/reportRepo.ts:60-77,152-156,182-253,384-403` |
+| Snapshot vs live | `src/lib/reportSessionScope.ts:11-147`; `src/screens/MonthlyReport.tsx:177-189,317-414` |
+| Tagihan dari laporan | `src/db/repos/paymentRepo.ts:194-273` |
+| Paket N / batal / reset | `src/db/repos/paymentRepo.ts:320-493,610-672`; `:1191-1230` |
+| Lunas/edit nominal | `src/db/repos/paymentRepo.ts:1170-1200` |
+| Rekap/kas | `src/db/repos/paymentRepo.ts:1211-1345`; `src/screens/payments/RekapTab.tsx` |
+| Aging | `src/lib/finance.ts:51-117` (terlarang) |
+| Hapus murid | `src/db/repos/studentRepo.ts:167-190` |
+| Ekspor laporan | `src/screens/monthlyReport/useReportExport.ts`; `src/lib/exportReport.ts` |
+| WA tagihan | `src/lib/waBilling.ts`; `src/lib/invoicePresentation.ts` |
+| Kunci uang | `src/hooks/useMoneyVisible.ts`; `src/lib/moneyDisplay.ts`; `src/__tests__/moneyGate.test.ts` |
+| Tes penjaga baru | `src/__tests__/finalReportGuard.test.ts`, `invoiceAutoReset.test.ts` |
+| Laporan audit | `docs/kerja/AUDIT-2026-12-13-LAPORAN-TAGIHAN.md` |
+
+**Definisi yang harus dipakai konsisten:**
+- Laporan biasa mengikat = `status === "confirmed"` eksplisit, atau statusless dengan invoice
+  terlindungi (PAID/manual). Laporan paket mengikat = `reportStatus() === "confirmed"` dan punya
+  invoice.
+- Tagihan aktif = baris `Payment` yang ada; pembatalan menghapus baris; snapshot pemulihan adalah
+  audit, bukan tagihan.
+- Draft tidak mengikat.
+- Manual/legacy tanpa `reportId` bukan yatim; hanya `reportId` yang menunjuk laporan hilang yang
+  yatim.
+- Kas ≠ akrual. `kasBersih = realisasi − pengeluaran`; `laba = pendapatan − pengeluaran`.
+  Jangan menyebut laba akrual sebagai kas.
+
+---
+
+## Mulai.
+
+Baca mandat, fakta, dan keadaan §3. Jangan percaya ringkasan. Cari cacat signifikan pada fitur
+yang **sudah ada**, nilai kesiapan versi besar, dan beri vonis yang bisa dieksekusi.
