@@ -30,6 +30,7 @@ import {
   peringatanGantiMurid,
   pilihanMurid,
   sesiFormAwal,
+  tampilkanKebijakanTagihan,
   tampilkanPemilihMurid,
   validasiReschedule,
   type FormUbahJadwal,
@@ -84,6 +85,8 @@ export default function ManageSessionSheet({
 }: ManageSessionSheetProps) {
   const navigate = useNavigate();
   const berseri = Boolean(session.seriesId);
+  const sesiStudent = students.find((student) => student.id === session.studentId);
+  const bolehTetapTagih = tampilkanKebijakanTagihan(sesiStudent);
 
   /**
    * Aksi terpilih. Untuk sesi **terjadwal**, `Simpan perubahan` sudah terpilih sejak
@@ -216,8 +219,8 @@ export default function ManageSessionSheet({
         });
         onResult("Sesi dijadwalkan ulang ✓");
       } else if (aksi === "tidak-hadir") {
-        await markSessionNoShow(session.id, { reason: form.alasan, billable: form.billable });
-        onResult(form.billable ? "Tidak hadir ditandai — tetap ditagihkan." : "Tidak hadir ditandai — tidak ditagihkan.");
+        await markSessionNoShow(session.id, { reason: form.alasan, billable: bolehTetapTagih ? form.billable : false });
+        onResult(bolehTetapTagih && form.billable ? "Tidak hadir ditandai - tetap ditagihkan." : "Tidak hadir ditandai - tidak ditagihkan.");
       }
       onClose();
     } catch (e) {
@@ -510,7 +513,7 @@ export default function ManageSessionSheet({
                 </div>
               )}
 
-              {aksiTerpilih.id === "tidak-hadir" && (
+              {aksiTerpilih.id === "tidak-hadir" && bolehTetapTagih && (
                 <div className="rounded-[var(--radius-card)] border border-[var(--border-attention)] bg-[var(--bg-attention)] p-[var(--space-3)]">
                   <p className="text-sm font-semibold text-[var(--ink-attention)] m-0">Kebijakan tagihan</p>
                   <div className="mt-[var(--space-2)] grid grid-cols-2 gap-[var(--space-2)]">

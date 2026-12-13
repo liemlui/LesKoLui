@@ -294,6 +294,7 @@ export async function unlockReport(
 async function assertConfirmedScopeAvailable(
   report: MonthlyReport,
   existing?: MonthlyReport,
+  options: { forceOverlapCheck?: boolean } = {},
 ): Promise<void> {
   if (reportStatus(report) !== "confirmed") return;
   const payments = await db.payments.where({ studentId: report.studentId }).toArray();
@@ -367,7 +368,7 @@ async function assertConfirmedScopeAvailable(
   // allowing a draft to bypass the guard merely because its own dates match.
   // An ordinary report edit still checks package snapshots, because its period
   // can stay unchanged while its selected session ids change.
-  if (scopeUnchanged && existing && reportStatus(existing) === "confirmed") {
+  if (scopeUnchanged && existing && reportStatus(existing) === "confirmed" && !options.forceOverlapCheck) {
     if (isSessionCount || existingIsSessionCount) return;
     const packageConflict = await db.reports
       .where({ studentId: report.studentId })
@@ -412,10 +413,53 @@ async function assertConfirmedScopeAvailable(
     return candidate.sessionIds.some((id) => windowReportIds.has(id));
   });
   if (overlap) {
-    throw new Error("Periode laporan bertumpuk dengan laporan sah lain");
+    const periode = `${overlap.periodStart ?? overlap.month} s/d ${overlap.periodEnd ?? overlap.month}`;
+    throw new Error(
+      `Periode laporan bertumpuk dengan laporan sah lain (${periode}, murid ${overlap.studentId}). `
+      + "Buka laporan itu atau pilih periode lain.",
+    );
   }
 
   if (isSessionCount) return;
+}
+
+/**
+ * Materialkan status final eksplisit untuk laporan lama yang belum punya
+ * `status`. Dipanggil DI DALAM transaksi pemanggil (students/reports/payments/
+ * auditLog) supaya tagihan dan status tidak pernah tertulis separuh.
+ *
+ * Pemeriksaan tumpang-tindih dipaksa penuh: laporan legacy yang sudah tampil
+ * sebagai final tidak boleh diam-diam menerbitkan tagihan untuk sesi yang sudah
+ * diklaim laporan lain.
+ */
+export async function ensureReportExplicitlyConfirmed(
+  reportId: string,
+  reason: string,
+): Promise<{ materialized: boolean }> {
+  const report = await db.reports.get(reportId);
+  if (!report) throw new Error("Laporan tidak ditemukan");
+  if (report.status != null) return { materialized: false };
+
+  const candidate = { ...report, status: "confirmed" as ReportStatus };
+  await assertConfirmedScopeAvailable(candidate, report, { forceOverlapCheck: true });
+  await db.reports.update(report.id, { status: "confirmed" as ReportStatus });
+  await db.auditLog.add({
+    id: crypto.randomUUID(),
+    action: "report.confirm",
+    entityType: "report",
+    entityId: report.id,
+    timestamp: timestamp(),
+    details: JSON.stringify({
+      reason,
+      previousStatus: null,
+      totalCost: report.totalCost,
+      totalHours: report.totalHours,
+      sessionCount: report.sessionIds.length,
+      periodStart: report.periodStart,
+      periodEnd: report.periodEnd,
+    }),
+  });
+  return { materialized: true };
 }
 
 /** Save one report identity and enforce confirmed-scope invariants atomically. */

@@ -38,35 +38,39 @@ test("catatan sesi panjang tidak terpotong (halaman bertinggi otomatis)", async 
 
   await page.goto("/report");
   await closeChangelog(page);
-  await page.locator('input[type="month"]').fill("2026-06");
+  await page.locator('input[type="month"]').fill("2026-05");
 
-  // Narasi panjang untuk SEMUA sesi Andi Juni → isi halaman pasti meluap bila
-  // paginasi tetap berbasis jumlah buta.
-  const longNarrative = "Catatan sesi ini sengaja dibuat sangat panjang untuk menguji apakah teks terpotong di rasio 3:4. ".repeat(8);
+  /**
+   * Narasi panjang ditulis ke sesi **Mei**, bukan Juni: laporan Juni Andi sudah
+   * final (statusless dibaca final) dan sejak v1.126.0 sesinya tidak boleh
+   * diubah. Mei belum direkap, jadi sesinya masih boleh diisi narasi dan
+   * laporannya dibuat dari layar ini.
+   */
+  const longNarrative = "Catatan sesi ini sengaja dibuat sangat panjang untuk menguji apakah teks terpotong di rasio 3:4. ".repeat(12);
   // Auto-seed dev berjalan asinkron; `seedDummy(true)` bisa kembali sebelum
-  // sesi Juni benar-benar tertulis. Dulu baris ini `throw` dan membuat spec
+  // sesi Mei benar-benar tertulis. Dulu baris ini `throw` dan membuat spec
   // gagal acak ("tidak ada sesi Andi Juni 2026 di seed") — sekarang menunggu
   // terbatas (maks 15 dtk) lalu gagal dengan pesan yang sama bila memang kosong.
   const narrativeApplied = await page.evaluate(async ({ id, narrative }) => {
     const mod = await import("/src/db/repos.ts");
     for (let attempt = 0; attempt < 30; attempt += 1) {
-      const sessions = await mod.listSessionsByStudentRange(id, "2026-06-01", "2026-06-30");
+      const sessions = await mod.listSessionsByStudentRange(id, "2026-05-01", "2026-05-31");
       if (sessions.length > 0) {
-        for (const s of sessions) await mod.updateSession(s.id, { narrative: narrative + s.narrative });
+        for (const s of sessions) await mod.updateSession(s.id, { narrative: narrative + (s.narrative ?? "") });
         return sessions.length;
       }
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
     return 0;
   }, { id: andiId, narrative: longNarrative });
-  expect(narrativeApplied, "tidak ada sesi Andi Juni 2026 di seed").toBeGreaterThan(0);
+  expect(narrativeApplied, "tidak ada sesi Andi Mei 2026 di seed").toBeGreaterThan(0);
 
   await page.locator("select").first().selectOption(andiId);
   /**
    * Berkas ini **sengaja memakai Andi**, bukan murid mana pun: narasi panjang
-   * ditulis ke sesi Andi Juni di atas, dan yang diuji adalah halaman laporan
-   * dengan narasi itu. Karena data seed sudah memuat laporan Juni milik Andi,
-   * memilih "murid yang belum punya laporan" justru menguji murid yang salah.
+   * ditulis ke sesi Andi Mei di atas, dan yang diuji adalah halaman laporan
+   * dengan narasi itu. Mei dipilih karena laporan Juni Andi sudah final dan
+   * sesinya terkunci sejak v1.126.0, sedangkan Mei belum direkap.
    *
    * Sebelumnya baris ini memanggil `pilihMuridYangBisaDirekap(page)`, yang
    * **berpindah ke murid lain** begitu tombol Andi belum siap — sehingga yang

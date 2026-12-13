@@ -5,10 +5,11 @@ import {
   markPaymentTransferredById, markPaymentUnpaidById, updatePaymentAmountById,
   resetInvoiceAmountToAuto,
   listAllBillableSessions, listInvoiceSnapshotPoints, billingMonthOptions,
+  listLegacyMonthlyNoShows,
 } from "../../db/repos";
 import type { InvoiceCancellation } from "../../db/repos";
 import type { Payment, Student, Settings, Session, MonthlyReport } from "../../db/types";
-import { formatRupiah, todayWIB, periodLabel, monthLabel } from "../../lib/format";
+import { formatRupiah, todayWIB, periodLabel, monthLabel, dayLabel } from "../../lib/format";
 import { MAX_PAYMENT_AMOUNT, isValidCurrencyAmount, parseCurrencyDigits } from "../../lib/money";
 import { invoiceAgeDays, ageBucket, AGE_BUCKET_LABEL, type AgeBucket } from "../../lib/finance";
 import { db } from "../../db/db";
@@ -202,6 +203,15 @@ export default function TagihanTab({
     }));
   }, [billRows]);
   const agingTotal = agingRows.reduce((sum, row) => sum + row.amount, 0);
+  const duplicateReportCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const payment of allPayments) {
+      if (!payment.reportId) continue;
+      counts.set(payment.reportId, (counts.get(payment.reportId) ?? 0) + 1);
+    }
+    return counts;
+  }, [allPayments]);
+  const legacyNoShows = useLiveQuery(() => listLegacyMonthlyNoShows(), []);
   const visibleBillRows = useMemo(() => {
     const rows = filteredBillRows.filter((row) => (
       agingFilter === "all"
@@ -968,6 +978,11 @@ export default function TagihanTab({
                   payment, student?.name ?? "murid", report?.billingPolicyTransitionTarget ?? report?.billingPolicyAfterBatch, Boolean(report?.finalBillingBatch), report,
                 )}
                 onResetAuto={() => askResetNominalKeOtomatis(payment, report, student?.name ?? "murid")}
+                duplicateCount={payment.reportId ? (duplicateReportCounts.get(payment.reportId) ?? 1) : 0}
+                duplicateBusy={Boolean(recovery.busyKeys[`dup-${payment.id}`])}
+                onCorrectDuplicate={() => recovery.askCorrectDuplicateInvoice(
+                  payment, student?.name ?? "murid", duplicateReportCounts.get(payment.reportId ?? "") ?? 1,
+                )}
                 recovery={{
                   cancelLabel: cancelLabelFor(payment, report),
                   cancelBusy: Boolean(recovery.busyKeys[`cancel-${payment.id}`]),
@@ -984,6 +999,43 @@ export default function TagihanTab({
       </div>
 
 
+
+      {/* No-show lama murid bulanan: informasi + "periksa dulu", bukan penagihan otomatis. */}
+      {(legacyNoShows ?? []).length > 0 && (
+        <section aria-labelledby="legacy-noshow-title" className="space-y-2 rounded-xl border border-[var(--border-warn)] bg-[var(--bg-warn)]/40 p-4 shadow-sm">
+          <div>
+            <h2 id="legacy-noshow-title" className="text-sm font-bold text-[var(--ink-warn)]">
+              No-show lama — periksa dulu
+            </h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-[var(--ink-warn)]">
+              Murid bulanan dengan no-show yang pernah ditandai “tetap tagihkan” tetapi belum tercakup tagihan mana pun.
+              Bisa saja sudah ditagih manual — periksa dulu sebelum menagih lagi. Daftar ini tidak menagih otomatis.
+            </p>
+          </div>
+          <ul className="divide-y divide-[var(--border)]">
+            {(legacyNoShows ?? []).map(({ session, student }) => (
+              <li key={session.id} className="flex items-center justify-between gap-2 py-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[var(--ink-strong)]">{student.name}</p>
+                  <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                    {dayLabel(session.date)} · {session.durationHours} jam · {session.statusReason || "tidak hadir"}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="text-sm font-bold text-[var(--ink-strong)]">{formatRupiah(session.cost)}</span>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/report?studentId=${encodeURIComponent(student.id)}`)}
+                    className="rounded-lg border border-[var(--border-warn)] px-2 py-1 text-xs font-semibold text-[var(--ink-warn)] transition-colors hover:bg-[var(--bg-warn)]"
+                  >
+                    Buka laporan
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* ── Tagihan dibatalkan (R1) — pemulihan lokal per perangkat ── */}
       <CancelledInvoicesSection

@@ -29,8 +29,12 @@ export default function PhotoMaintenance({ onToast }: { onToast: (m: string) => 
     setConfirmPrune(false);
     setBusy(true);
     try {
-      const n = await pruneSessionPhotosBefore(cutoff);
-      onToast(`${n} foto lama dihapus ✓`);
+      const r = await pruneSessionPhotosBefore(cutoff);
+      onToast(
+        `${r.pruned} foto lama dihapus`
+          + (r.skippedFinalReport > 0 ? ` · ${r.skippedFinalReport} dilewati karena laporan final` : "")
+          + " ✓",
+      );
     } catch (e) {
       onToast("Gagal hapus foto: " + ((e as Error).message || "coba lagi"));
     } finally { setBusy(false); }
@@ -40,9 +44,12 @@ export default function PhotoMaintenance({ onToast }: { onToast: (m: string) => 
     setBusy(true);
     try {
       const r = await shrinkSessionPhotosBefore(cutoff, shrinkPhotoBlob);
+      const skipped = r.skippedFinalReport > 0
+        ? ` · ${r.skippedFinalReport} dilewati karena laporan final`
+        : "";
       onToast(r.shrunk > 0
-        ? `${r.shrunk} foto diperkecil · hemat ±${Math.round(r.savedBytes / 1024)} KB ✓`
-        : "Tidak ada foto yang bisa diperkecil lagi ✓");
+        ? `${r.shrunk} foto diperkecil · hemat ±${Math.round(r.savedBytes / 1024)} KB${skipped} ✓`
+        : `Tidak ada foto yang bisa diperkecil lagi${skipped} ✓`);
     } catch (e) {
       onToast("Gagal perkecil foto: " + ((e as Error).message || "coba lagi"));
     } finally { setBusy(false); }
@@ -71,7 +78,7 @@ export default function PhotoMaintenance({ onToast }: { onToast: (m: string) => 
       <ConfirmSheet
         open={confirmPrune}
         title={`Hapus ${oldCount} foto lama?`}
-        message={`Foto sesi lebih lama dari 6 bulan akan DIHAPUS PERMANEN. Tindakan ini tidak bisa dibatalkan dan foto yang sudah dihapus TIDAK ada di file backup mana pun. Catatan & tanda tangan sesi tetap utuh.\n\nKalau hanya ingin menghemat ruang, pakai "Perkecil foto (tanpa menghapus)".`}
+        message={`Foto sesi lebih lama dari 6 bulan akan DIHAPUS PERMANEN. Tindakan ini tidak bisa dibatalkan dan foto yang sudah dihapus TIDAK ada di file backup mana pun. Catatan & tanda tangan sesi tetap utuh. Foto sesi yang sudah masuk laporan final dilewati.\n\nKalau hanya ingin menghemat ruang, pakai "Perkecil foto (tanpa menghapus)".`}
         confirmLabel="Hapus permanen"
         danger
         onCancel={() => setConfirmPrune(false)}

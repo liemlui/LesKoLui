@@ -33,6 +33,7 @@ export {
   listSessionsByStudentRange,
   isBillableSession, compareSessionsChronologically,
   listBillableSessionsForMonth, listBillableSessionsByStudentMonth, listAllBillableSessions,
+  listLegacyMonthlyNoShows,
   listBillableSessionsByStudentRange, listInvoiceSessions,
   listScheduledForMonth, listAllSessionsForMonth,
   listAllSessionsForWeek, listDoneSessionsForDate,
@@ -47,7 +48,7 @@ export {
   shrinkSessionPhotosBefore, photoMaintenanceCutoff,
   ringkasanPerubahanSesi,
 } from "./sessionRepo";
-export type { CancelMode, EditMode, PhotoShrinkResult } from "./sessionRepo";
+export type { CancelMode, EditMode, PhotoShrinkResult, PhotoPruneResult, LegacyMonthlyNoShow } from "./sessionRepo";
 
 // Reports
 export {
@@ -63,7 +64,9 @@ export type { ReportWrite, UnlockReportOptions, UnlockReportResult } from "./rep
 export {
   getPayment, createManualPayment, upsertPayment, listPayments, listPaymentsByStudent,
   markPaymentTransferred, markPaymentUnpaid, updatePaymentAmount,
-  getPaymentByReport, syncReportPayment,
+  getPaymentByReport, listPaymentsByReport, syncReportPayment,
+  issueReportInvoice, linkUnlinkedInvoiceToReport, correctDuplicateReportInvoice,
+  UnlinkedInvoiceDecisionRequired, InvoiceRestoreConfirmationRequired,
   markPaymentTransferredById, markPaymentUnpaidById, updatePaymentAmountById,
   resetInvoiceAmountToAuto,
   listSessionCountBillingProgress, createSessionCountInvoice, billingMonthOptions,
@@ -85,6 +88,9 @@ export type {
   InvoiceSnapshotPoint,
   InvoiceRestoreResult,
   InvoiceRestoreStatus,
+  IssueReportInvoiceResult,
+  InvoiceIssueDecision,
+  InvoiceRestoreConfirmationKind,
 } from "./paymentRepo";
 export type { ExpenseCategory } from "./paymentRepo";
 

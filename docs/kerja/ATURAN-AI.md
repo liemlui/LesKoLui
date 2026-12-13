@@ -221,6 +221,22 @@ Pertanyaan baru ke pemilik hanya sah untuk tiga hal: mengubah uang, mengubah per
 |---|---|---|
 | D29 | **Catatan sesi AI memakai satu gaya Rapikan; AI tidak membuat atau menaksir skor.** Pemilik memilih Rapikan, menyetujui penggunaan nilai prediksi yang telah diisi tutor hanya sebagai fakta, dan memberi izin terbatas membuka prompt yang disebut di bawah. | Pemilih Rapikan/Perluas/Ringkas dihapus; catatan singkat memakai konteks sesi yang tersedia tanpa mengarang fakta. `predictedGrade` boleh diulang persis sebagai prediksi tutor; AI dilarang membuat, menghitung, menaksir, atau memproyeksikan skor/nilai. Skor numerik `engagementScore` tidak dikirim ke draft AI; indikator pengamatan tetap menjadi konteks. Pengecualian §3 dibuka hanya untuk prompt dan pembentukan payload di fungsi `draftShortNote()` pada `src/lib/aiClient.ts` (bagian "Draft catatan singkat sesi"); prompt fitur AI lain tetap tertutup. |
 
+### 4.12 Keputusan pemilik 2026-12-13 (lanjutan — integritas tagihan dan jalan keluar)
+
+> Bagian **baru di akhir §4**, bukan sisipan — nomor §4.1–§4.11 dan §5–§9 tidak bergeser.
+
+| Nomor | Keputusan | Akibat yang mengikat |
+|---|---|---|
+| K1 | **Hanya tagihan otomatis UNPAID (termasuk yatim) yang boleh dibatalkan lewat pintu biasa; tagihan manual tidak disentuh.** Dua tagihan PAID ditampilkan berdampingan; bila uangnya hanya diterima sekali, tutor boleh mengoreksi salah satunya dengan PIN + audit. **Tanpa status “void”.** | Pintu normal menolak PAID/manual. Pintu **Koreksi duplikat** hanya berlaku saat ada >1 tagihan untuk satu laporan, tidak untuk manual, dan menolak yatim PAID. Koreksi menghapus baris terpilih dengan snapshot; pemulihan ditolak bila masih ada tagihan lain untuk laporan yang sama. Snapshot yatim menyimpan payment lengkap dan bisa dipulihkan dengan konfirmasi khusus. |
+| K2 | **Laporan lama tanpa `status` dimaterialkan menjadi final eksplisit** saat tagihan pertama diterbitkan (A) atau saat tagihan legacy dibatalkan (B), masing-masing dalam satu transaksi + audit. | Bila penjaga tumpang-tindih menolak, seluruh operasi batal dan pesan menyebut laporan yang bentrok. Dialog B menyatakan laporan tetap final, bukan kembali draft. Status tidak ditulis bila tutor memilih “sudah tercakup” atau membatalkan keputusan. |
+| K3 | **“Tetap tagihkan” pada no-show hanya untuk murid paket.** No-show lama murid bulanan yang ditandai tagih tetapi belum tercakup tagihan mana pun ditampilkan sebagai daftar **“periksa dulu”**. | Cakupan berarti dirujuk Payment melalui laporan; laporan draf atau laporan tanpa tagihan tidak menutupi. Daftar dengan nominal berada di Keuangan (di balik PIN), bukan di Beranda. Tidak ada penagihan otomatis baru. |
+| K4 | **Nominal di Riwayat Aktivitas disamarkan saat uang terkunci dan ditampilkan setelah PIN; data audit tetap utuh.** | Baris audit baru tidak menulis angka mentah ke teks; baris lama diredaksi saat tampil. Viewer masuk cakupan penjaga uang. |
+| K5 | **Perawatan foto otomatis dan manual melewati sesi yang dirujuk laporan final**, memakai helper status yang sama dengan layar laporan; jumlah yang dilewati ditampilkan. | `reportStatus()` dipakai, sehingga laporan statusless ikut dilindungi. Laporan draf tidak dilewati. |
+| K6 | **Skema tetap v16.** Pembuatan tagihan memeriksa `reportId` yang sudah ada di dalam transaksi yang sama. Nominal/periode hanya diselaraskan untuk otomatis UNPAID; PAID/manual tidak berubah. Bila ada tagihan manual/PAID belum terhubung untuk murid+bulan yang sama, **jangan** membuat tagihan baru tanpa pilihan tutor: (a) sudah tercakup, (b) buat tagihan terpisah. | >1 tagihan untuk satu `reportId` ditolak dan diarahkan ke Koreksi duplikat. Opsi (a) tidak menautkan `reportId`; penautan adalah aksi terpisah yang menjelaskan dampaknya dan hanya mengisi `reportId` tanpa mengubah nominal/status/periode. Tidak ada unique index. |
+| K7 | **Pemulihan paket menolak bila durasi, tanggal, biaya, murid, atau status sesi berubah, dan menyebut sesi yang berubah.** | Snapshot baru menyimpan rincian sesi. Snapshot lama: pakai rincian laporan bila ada; bila tidak, hanya total jam/biaya yang diperiksa dan pemulihan tetap wajib konfirmasi khusus yang menyebut apa yang tidak bisa diperiksa. Tidak ada pemulihan diam-diam hanya karena totalnya sama. |
+
+Pengecek baca-saja untuk populasi data nyata (tagihan dobel, yatim, laporan statusless bertagihan, tagihan manual/PAID belum terhubung) ada di `.design-audit/audit/2026-12-13/read-only-integrity-check.js`; skrip itu tidak menulis ke IndexedDB.
+
 ---
 
 ## 5. Fakta kode yang mengikat

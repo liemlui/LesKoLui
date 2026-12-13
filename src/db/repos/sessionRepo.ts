@@ -2,7 +2,7 @@
 // CRUD sessions, scheduling, conflicts, photo maintenance, streak.
 
 import { db } from "../db";
-import type { CaptureDraft, Payment, Session } from "../types";
+import type { CaptureDraft, Payment, Session, Student } from "../types";
 import {
   MIN_DURATION, MAX_DURATION, DURATION_STEP, reportStatus, billingPolicyOf, manualSessionCost,
 } from "../types";
@@ -20,15 +20,50 @@ export async function countSessionPhotos(beforeDate?: string): Promise<number> {
   return n;
 }
 
-export async function pruneSessionPhotosBefore(beforeDate: string): Promise<number> {
+export interface PhotoPruneResult {
+  /** Jumlah foto yang benar-benar dihapus. */
+  pruned: number;
+  /** Foto yang dilewati karena sesinya dirujuk laporan final. */
+  skippedFinalReport: number;
+}
+
+async function finalReportSessionIds(): Promise<Set<string>> {
+  const reports = await db.reports.toArray();
+  return new Set(
+    reports
+      .filter((report) => reportStatus(report) === "confirmed")
+      .flatMap((report) => report.sessionIds),
+  );
+}
+
+export async function pruneSessionPhotosBefore(beforeDate: string): Promise<PhotoPruneResult> {
   let pruned = 0;
-  await db.transaction("rw", db.sessions, async () => {
-    await db.sessions.where("date").below(beforeDate).modify((s) => {
-      if (s.photo) { delete s.photo; s.updatedAt = timestamp(); pruned++; }
-    });
+  let skippedFinalReport = 0;
+  await db.transaction("rw", db.sessions, db.reports, async () => {
+    const finalIds = await finalReportSessionIds();
+    const rows = await db.sessions.where("date").below(beforeDate).toArray();
+    for (const session of rows) {
+      if (!session.photo) continue;
+      if (finalIds.has(session.id)) { skippedFinalReport++; continue; }
+      await db.sessions.where("id").equals(session.id).modify((row) => {
+        delete row.photo;
+        row.updatedAt = timestamp();
+      });
+      pruned++;
+    }
   });
-  if (pruned > 0) await logAudit("photos.prune", "data", undefined, `${pruned} foto sesi < ${beforeDate} dihapus`);
-  return pruned;
+  if (pruned > 0 || skippedFinalReport > 0) {
+    await logAudit(
+      "photos.prune",
+      "data",
+      undefined,
+      `${pruned} foto sesi < ${beforeDate} dihapus`
+        + (skippedFinalReport > 0
+          ? ` · ${skippedFinalReport} dilewati karena sesinya ada di laporan final`
+          : ""),
+    );
+  }
+  return { pruned, skippedFinalReport };
 }
 
 export interface PhotoShrinkResult {
@@ -36,6 +71,8 @@ export interface PhotoShrinkResult {
   shrunk: number;
   /** Foto yang dilewati karena gagal dibaca atau hasilnya tidak lebih kecil. */
   skipped: number;
+  /** Foto yang dilewati karena sesinya dirujuk laporan final. */
+  skippedFinalReport: number;
   /** Perkiraan byte yang dihemat (selisih ukuran sebelum − sesudah). */
   savedBytes: number;
 }
@@ -53,11 +90,13 @@ export async function shrinkSessionPhotosBefore(
   beforeDate: string,
   shrink: (blob: Blob) => Promise<Blob | undefined>,
 ): Promise<PhotoShrinkResult> {
-  const result: PhotoShrinkResult = { shrunk: 0, skipped: 0, savedBytes: 0 };
+  const result: PhotoShrinkResult = { shrunk: 0, skipped: 0, skippedFinalReport: 0, savedBytes: 0 };
+  const finalIds = await finalReportSessionIds();
   const candidates = await db.sessions.where("date").below(beforeDate).toArray();
 
   for (const session of candidates) {
     if (!session.photo) continue;
+    if (finalIds.has(session.id)) { result.skippedFinalReport++; continue; }
     const shrunken = await shrink(session.photo);
     if (!shrunken) { result.skipped++; continue; }
     const saved = session.photo.size - shrunken.size;
@@ -67,9 +106,17 @@ export async function shrinkSessionPhotosBefore(
     result.savedBytes += saved;
   }
 
-  if (result.shrunk > 0) {
+  if (result.shrunk > 0 || result.skippedFinalReport > 0) {
     const kb = Math.round(result.savedBytes / 1024);
-    await logAudit("photos.shrink", "data", undefined, `${result.shrunk} foto sesi < ${beforeDate} diperkecil (hemat ±${kb} KB)`);
+    await logAudit(
+      "photos.shrink",
+      "data",
+      undefined,
+      `${result.shrunk} foto sesi < ${beforeDate} diperkecil (hemat ±${kb} KB)`
+        + (result.skippedFinalReport > 0
+          ? ` · ${result.skippedFinalReport} dilewati karena sesinya ada di laporan final`
+          : ""),
+    );
   }
   return result;
 }
@@ -417,6 +464,45 @@ export async function listBillableSessionsForMonth(month: string): Promise<Sessi
  *  daftar tagihan flat (tanpa folder bulan) di Keuangan. */
 export async function listAllBillableSessions(): Promise<Session[]> {
   return db.sessions.filter((s) => isBillableSession(s)).toArray();
+}
+
+export interface LegacyMonthlyNoShow {
+  session: Session;
+  student: Student;
+}
+
+/**
+ * No-show lama murid NON-paket yang ditandai "tetap tagihkan" tetapi belum
+ * tercakup tagihan mana pun. Cakupan dihitung dari Payment yang menunjuk
+ * laporan dan laporan itu memuat sesi tersebut — laporan draf atau laporan
+ * tanpa tagihan TIDAK menutupi. Tagihan manual tanpa tautan tidak bisa
+ * menutupi secara teknis, jadi baris tetap muncul dan UI memberi label
+ * "periksa dulu".
+ */
+export async function listLegacyMonthlyNoShows(): Promise<LegacyMonthlyNoShow[]> {
+  const [sessions, reports, payments, students] = await Promise.all([
+    db.sessions.filter((session) => session.status === "NO_SHOW" && session.noShowBillable === true).toArray(),
+    db.reports.toArray(),
+    db.payments.toArray(),
+    db.students.toArray(),
+  ]);
+  const reportById = new Map(reports.map((report) => [report.id, report]));
+  const coveredSessionIds = new Set<string>();
+  for (const payment of payments) {
+    if (!payment.reportId) continue;
+    const report = reportById.get(payment.reportId);
+    if (!report) continue;
+    for (const sessionId of report.sessionIds) coveredSessionIds.add(sessionId);
+  }
+  const studentById = new Map(students.map((student) => [student.id, student]));
+  return sessions
+    .filter((session) => {
+      if (coveredSessionIds.has(session.id)) return false;
+      const student = studentById.get(session.studentId);
+      return Boolean(student) && billingPolicyOf(student!) !== "session_count";
+    })
+    .map((session) => ({ session, student: studentById.get(session.studentId)! }))
+    .sort((a, b) => compareSessionsChronologically(a.session, b.session));
 }
 
 export async function listBillableSessionsByStudentMonth(studentId: string, month: string): Promise<Session[]> {

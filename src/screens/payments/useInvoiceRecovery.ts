@@ -15,7 +15,7 @@
 import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
-  cancelReportInvoice, deleteManualPayment, discardInvoiceCancellation, listInvoiceCancellations,
+  cancelReportInvoice, correctDuplicateReportInvoice, deleteManualPayment, discardInvoiceCancellation, listInvoiceCancellations,
   listInvoiceSnapshotPoints, restoreCancelledInvoice, updatePaymentDueAt,
 } from "../../db/repos";
 import type { InvoiceCancellation, InvoiceSnapshotPoint } from "../../db/repos";
@@ -174,6 +174,24 @@ export function useInvoiceRecovery({ setMessage, setConfirmState, pinAvailable }
     });
   };
 
+  /** Koreksi duplikat: hanya saat laporan punya >1 tagihan; PIN + snapshot. */
+  const askCorrectDuplicateInvoice = (invoice: Payment, studentName: string, duplicateCount: number) => {
+    askWithPin({
+      key: `dup-${invoice.id}`,
+      confirmTitle: "Koreksi tagihan duplikat?",
+      confirmMessage:
+        `Ada ${duplicateCount} tagihan untuk laporan ${studentName}. `
+        + `Baris ${monthLabel(invoice.month)} (${formatRupiah(invoice.totalCost)}, ${invoice.status === "PAID" ? "lunas" : "belum dibayar"}) `
+        + "akan dibatalkan sebagai duplikat.\n\n"
+        + "Tagihan lain tidak berubah. Baris ini keluar dari daftar aktif, tetapi snapshotnya disimpan dan bisa dipulihkan; "
+        + "pemulihan akan ditolak bila masih ada tagihan lain untuk laporan yang sama.",
+      confirmLabel: "Koreksi duplikat",
+      action: () => correctDuplicateReportInvoice(invoice.id, "Koreksi duplikat"),
+      success: `Tagihan duplikat ${studentName} dikoreksi; tagihan lain tidak berubah ✓`,
+      warning: "Hanya lakukan bila baris ini memang bukan tagihan yang sah.",
+    });
+  };
+
   /** Hapus tagihan manual yang belum lunas. */
   const askDeleteManualPayment = (invoice: Payment, studentName: string) => {
     askWithPin({
@@ -190,16 +208,26 @@ export function useInvoiceRecovery({ setMessage, setConfirmState, pinAvailable }
 
   /** Pulihkan tagihan yang dibatalkan dari snapshot di perangkat ini. */
   const askRestoreCancellation = (cancellation: InvoiceCancellation, studentName: string) => {
+    const oldSnapshotNote = cancellation.hasSessionDetails
+      ? ""
+      : "\n\nSnapshot ini dibuat sebelum rincian per sesi disimpan. Durasi, tanggal, murid, dan status tiap sesi tidak dapat diperiksa; hanya total jam/biaya yang akan dicocokkan.";
+    const orphanNote = cancellation.orphan
+      ? "\n\nTagihan ini yatim: laporan induknya sudah tidak ada. Memulihkan akan mengembalikan tagihan tanpa laporan."
+      : "";
     askWithPin({
       key: `restore-${cancellation.snapshotId}`,
       confirmTitle: "Pulihkan tagihan yang dibatalkan?",
       confirmMessage:
         `Pulihkan ${KIND_LABEL[cancellation.kind].toLowerCase()} ${studentName} `
         + `(${formatRupiah(cancellation.totalCost)}, ${monthLabel(cancellation.month)}, ${cancellation.sessionCount} sesi) `
-        + "dengan ID dan nilai yang sama seperti sebelum dibatalkan.",
+        + "dengan ID dan nilai yang sama seperti sebelum dibatalkan."
+        + oldSnapshotNote + orphanNote,
       confirmLabel: "Pulihkan",
       action: async () => {
-        const result = await restoreCancelledInvoice(cancellation.snapshotId);
+        const result = await restoreCancelledInvoice(cancellation.snapshotId, {
+          confirmUnverifiable: !cancellation.hasSessionDetails,
+          confirmOrphan: cancellation.orphan,
+        });
         if (result.status === "noop") {
           throw new Error("tagihan ini sudah berada persis seperti sebelum dibatalkan");
         }
@@ -230,6 +258,12 @@ export function useInvoiceRecovery({ setMessage, setConfirmState, pinAvailable }
     const kembali = point.restoredAt
       ? `\nTitik ini pernah dipulihkan ${snapshotMomentLabel(point.restoredAt)}; memilihnya lagi akan mengembalikan tagihan ke keadaan ${moment} dan menimpa perubahan sesudahnya.`
       : "";
+    const oldSnapshotNote = point.hasSessionDetails
+      ? ""
+      : "\nSnapshot ini dibuat sebelum rincian per sesi disimpan: durasi, tanggal, murid, dan status tiap sesi tidak dapat diperiksa; hanya total jam/biaya yang dicocokkan.";
+    const orphanNote = point.orphan
+      ? "\nTagihan ini yatim: laporan induknya tidak ada. Pemulihan mengembalikan tagihan tanpa laporan."
+      : "";
     askWithPin({
       key: `restore-${point.snapshotId}`,
       confirmTitle: "Pulihkan tagihan ke titik ini?",
@@ -238,10 +272,13 @@ export function useInvoiceRecovery({ setMessage, setConfirmState, pinAvailable }
         + `(${formatRupiah(point.totalCost)}, ${monthLabel(point.month)}, ${point.sessionCount} sesi)?\n`
         + `Tagihan, laporan, dan siklus murid dikembalikan seperti pada ${moment} — `
         + "perubahan yang terjadi sesudah tanggal itu tidak ikut kembali."
-        + kembali,
+        + kembali + oldSnapshotNote + orphanNote,
       confirmLabel: "Pulihkan",
       action: async () => {
-        const result = await restoreCancelledInvoice(point.snapshotId);
+        const result = await restoreCancelledInvoice(point.snapshotId, {
+          confirmUnverifiable: !point.hasSessionDetails,
+          confirmOrphan: point.orphan,
+        });
         if (result.status === "noop") {
           throw new Error(`tagihan ini sudah berada persis seperti pada ${moment}`);
         }
@@ -297,6 +334,7 @@ export function useInvoiceRecovery({ setMessage, setConfirmState, pinAvailable }
     cancelPinAction: () => setPinAction(null),
     requestPin,
     askCancelReportInvoice,
+    askCorrectDuplicateInvoice,
     askDeleteManualPayment,
     askRestoreCancellation,
     askRestoreSnapshot,

@@ -29,6 +29,7 @@ export interface PhotoShrinkRunResult {
   ran: boolean;
   shrunk: number;
   skipped: number;
+  skippedFinalReport: number;
   savedKB: number;
 }
 
@@ -41,7 +42,7 @@ export async function runPhotoShrinkIfDue(now = new Date()): Promise<PhotoShrink
   const settings = await getSettings();
   const last = settings.lastPhotoShrinkAt ? Date.parse(settings.lastPhotoShrinkAt) : 0;
   const due = !Number.isFinite(last) || now.getTime() - last >= PHOTO_SHRINK_INTERVAL_DAYS * 86_400_000;
-  if (!due) return { ran: false, shrunk: 0, skipped: 0, savedKB: 0 };
+  if (!due) return { ran: false, shrunk: 0, skipped: 0, skippedFinalReport: 0, savedKB: 0 };
 
   const cutoff = photoMaintenanceCutoff(PHOTO_SHRINK_AFTER_MONTHS, now);
   const result = await shrinkSessionPhotosBefore(cutoff, shrinkPhotoBlob);
@@ -53,6 +54,7 @@ export async function runPhotoShrinkIfDue(now = new Date()): Promise<PhotoShrink
     ran: true,
     shrunk: result.shrunk,
     skipped: result.skipped,
+    skippedFinalReport: result.skippedFinalReport,
     savedKB: Math.round(result.savedBytes / 1024),
   };
 }

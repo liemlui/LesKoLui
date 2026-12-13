@@ -7,6 +7,8 @@ import {
   auditDayLabel,
   auditTimeLabel,
   groupAuditByDay,
+  maskAuditAiDetail,
+  redactAuditMoney,
   type AuditEntryLike,
 } from "../lib/auditDisplay";
 import type { AuditAction } from "../db/types";
@@ -152,5 +154,27 @@ describe("auditAiDetail — fitur & biaya panggilan AI (G3-04)", () => {
 
   it("tanpa nama fitur tetap menampilkan biayanya", () => {
     expect(auditAiDetail({ action: "ai.call", costIdr: 3 })).toBe("±Rp 3");
+  });
+});
+
+describe("redaksi nominal audit saat uang terkunci", () => {
+  it("menyamarkan angka 4+ digit tetapi mempertahankan tanggal", () => {
+    const redacted = redactAuditMoney("2026-07-20: 500000 · cost: 300000 → 175000", false);
+    expect(redacted).toContain("2026-07-20");
+    expect(redacted).not.toContain("500000");
+    expect(redacted).not.toContain("300000");
+    expect(redacted).not.toContain("175000");
+    expect(redacted).toContain("Rp ••••••");
+    expect(redactAuditMoney("Juli 2026", false)).toBe("Juli 2026");
+  });
+
+  it("tidak mengubah apa pun saat uang terlihat", () => {
+    const asli = "cost: 300000 → 175000";
+    expect(redactAuditMoney(asli, true)).toBe(asli);
+  });
+
+  it("menyamarkan biaya AI saat terkunci", () => {
+    expect(maskAuditAiDetail("Draft catatan · ±Rp 3", false)).not.toContain("Rp 3");
+    expect(maskAuditAiDetail("Draft catatan · ±Rp 3", true)).toBe("Draft catatan · ±Rp 3");
   });
 });

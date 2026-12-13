@@ -14,6 +14,16 @@ import { todayWIB } from "../../lib/format";
 import type { EditMode } from "../../db/repos";
 import type { SesiAksi } from "./manageSession";
 
+/**
+ * Toggle "Tetap tagihkan" pada no-show hanya untuk murid paket. Murid bulanan
+ * tidak punya jalur tagih otomatis untuk no-show (keputusan pemilik 7 dan
+ * lanjutan #3), jadi pilihan itu tidak boleh tampil dan tidak boleh menjanjikan
+ * "masuk tagihan bulan berjalan".
+ */
+export function tampilkanKebijakanTagihan(student?: Pick<Student, "billingPolicy">): boolean {
+  return student?.billingPolicy === "session_count";
+}
+
 /** Nilai awal kolom isian. Semua bertipe string/angka datar supaya mudah diuji. */
 export interface SesiFormAwal {
   studentId: string;

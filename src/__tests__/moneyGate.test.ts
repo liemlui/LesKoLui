@@ -10,6 +10,7 @@ import noteEditSrc from "../screens/studentDetail/SessionNoteEditModal.tsx?raw";
 import monthlyReportSrc from "../screens/MonthlyReport.tsx?raw";
 import waBillingSrc from "../lib/waBilling.ts?raw";
 import invoicePresentationSrc from "../lib/invoicePresentation.ts?raw";
+import auditLogSrc from "../screens/settings/AuditLogViewer.tsx?raw";
 
 /**
  * Penjaga regresi "satu pintu uang" — TASK-08 Langkah 6 (G2-04).
@@ -32,6 +33,7 @@ const GATED = {
   "Riwayat pembayaran murid": riwayatBayarSrc,
   "Modal catatan & biaya sesi": noteEditSrc,
   "Laporan bulanan": monthlyReportSrc,
+  "Riwayat Aktivitas": auditLogSrc,
 };
 
 const NO_MONEY_AT_ALL = {

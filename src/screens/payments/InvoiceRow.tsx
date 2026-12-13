@@ -30,6 +30,10 @@ interface InvoiceRowProps {
   onCancelPackage: () => void;
   /** Kembalikan nominal tagihan laporan ke hitungan otomatis. */
   onResetAuto?: () => void;
+  /** Berapa tagihan yang menunjuk laporan yang sama (0/1 = bukan duplikat). */
+  duplicateCount?: number;
+  duplicateBusy?: boolean;
+  onCorrectDuplicate?: () => void;
   /** TASK-10 L7 — aksi pembatalan/pemulihan/jatuh tempo (PIN-gated di induk). */
   recovery?: {
     /** Tagihan belum lunas yang boleh dibatalkan/dihapus lewat jalur ini. */
@@ -52,7 +56,7 @@ const REPORT_DISPLAY_STATUS_CLASS: Record<ReturnType<typeof reportDisplayStatus>
 export default function InvoiceRow({
   invoice, report, student, sessions, settings, expanded, amount, cancelBusy,
   onOpen, onAmountChange, onAmountSave, onTogglePaid, onOpenReport, onOpenInvoice, onCancelPackage,
-  onResetAuto, recovery,
+  onResetAuto, duplicateCount = 0, duplicateBusy = false, onCorrectDuplicate, recovery,
 }: InvoiceRowProps) {
   const paid = invoice.status === "PAID";
   const dueAt = invoiceDueAt(invoice);
@@ -155,6 +159,7 @@ export default function InvoiceRow({
           <span className={paymentStatusPillClass(paid)}>{paid ? "Lunas" : "Belum dibayar"}</span>
           {report && <span className={`inline-flex rounded-full px-1.5 py-0.5 font-bold ${REPORT_DISPLAY_STATUS_CLASS[reportDisplayStatus(report)]}`}>Laporan: {REPORT_DISPLAY_STATUS_LABEL[reportDisplayStatus(report)]}</span>}
           {origin === "package" && <span className="inline-flex rounded-full bg-[var(--accent-tint)] px-1.5 py-0.5 font-bold text-[var(--ink-accent)]">{report?.finalBillingBatch ? "Paket penutup" : `Paket ${report?.billingSessionCount ?? sessions.length} pertemuan`}</span>}
+          {duplicateCount > 1 && <span className="inline-flex rounded-full bg-[var(--bg-danger)] px-1.5 py-0.5 font-bold text-[var(--ink-danger)]">Duplikat: {duplicateCount} tagihan</span>}
         </div>
         <div className="rounded-lg bg-[var(--surface-strong)] px-2.5 py-1.5 text-xs leading-relaxed text-[var(--ink-muted)]">
           <p>Periode pertemuan: <strong>{periodLbl || "Tanpa sesi"}</strong></p><p>Bulan tagihan: <strong>{monthLabel(invoice.month)}</strong></p><p>Jatuh tempo: <strong>{dueAt ? labelDueAt(dueAt) : hasNoDueDateLabel()}</strong></p>
@@ -250,6 +255,16 @@ export default function InvoiceRow({
               className="min-w-[128px] flex-1 rounded-lg border border-[var(--border-danger)] py-1.5 text-xs font-medium text-[var(--ink-danger)] transition-colors hover:bg-[var(--bg-danger)] disabled:cursor-wait disabled:opacity-50"
             >
               {recovery.cancelBusy ? "Memproses..." : recovery.cancelLabel}
+            </button>
+          )}
+          {duplicateCount > 1 && invoice.source !== "manual" && (report || invoice.status !== "PAID") && onCorrectDuplicate && (
+            <button
+              type="button"
+              disabled={duplicateBusy}
+              onClick={onCorrectDuplicate}
+              className="min-w-[128px] flex-1 rounded-lg border border-[var(--border-danger)] bg-[var(--bg-danger)] py-1.5 text-xs font-semibold text-[var(--ink-danger)] transition-colors hover:bg-[var(--bg-danger)] disabled:cursor-wait disabled:opacity-50"
+            >
+              {duplicateBusy ? "Mengoreksi..." : "Koreksi duplikat"}
             </button>
           )}
         </div>

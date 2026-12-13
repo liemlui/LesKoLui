@@ -193,7 +193,7 @@ describe("pruneSessionPhotosBefore", () => {
     ]);
     expect(await countSessionPhotos("2025-01-01")).toBe(1);
     const n = await pruneSessionPhotosBefore("2025-01-01");
-    expect(n).toBe(1);
+    expect(n).toEqual({ pruned: 1, skippedFinalReport: 0 });
     const old = await db.sessions.get("old1");
     const recent = await db.sessions.get("new1");
     expect(old?.photo).toBeUndefined();
@@ -209,6 +209,26 @@ describe("pruneSessionPhotosBefore", () => {
     await pruneSessionPhotosBefore("2025-01-01");
     const log = await listAuditLog(10);
     expect(log.some((e) => e.action === "photos.prune")).toBe(true);
+  });
+
+  it("melewati foto sesi yang dirujuk laporan final, termasuk laporan statusless", async () => {
+    const { pruneSessionPhotosBefore } = await import("../db/repos");
+    const photo = new Blob(["x"], { type: "image/jpeg" });
+    await db.sessions.bulkAdd([
+      { id: "final-confirmed", studentId: "s", date: "2020-01-01", durationHours: 1, subjects: [], shortNote: "", status: "DONE", rateSnapshot: 0, cost: 0, createdAt: "", updatedAt: "", photo },
+      { id: "final-statusless", studentId: "s", date: "2020-01-02", durationHours: 1, subjects: [], shortNote: "", status: "DONE", rateSnapshot: 0, cost: 0, createdAt: "", updatedAt: "", photo },
+      { id: "not-final", studentId: "s", date: "2020-01-03", durationHours: 1, subjects: [], shortNote: "", status: "DONE", rateSnapshot: 0, cost: 0, createdAt: "", updatedAt: "", photo },
+    ]);
+    await db.reports.bulkAdd([
+      { id: "rep-final", studentId: "s", month: "2020-01", periodStart: "2020-01-01", periodEnd: "2020-01-31", status: "confirmed", sessionIds: ["final-confirmed"], templateKey: { themeId: "blue", layoutId: "cards" }, summaryText: "", totalHours: 1, totalCost: 0, createdAt: "" },
+      { id: "rep-legacy", studentId: "s", month: "2020-01", periodStart: "2020-01-01", periodEnd: "2020-01-31", sessionIds: ["final-statusless"], templateKey: { themeId: "blue", layoutId: "cards" }, summaryText: "", totalHours: 1, totalCost: 0, createdAt: "" },
+    ] as never);
+
+    const result = await pruneSessionPhotosBefore("2025-01-01");
+    expect(result).toEqual({ pruned: 1, skippedFinalReport: 2 });
+    expect((await db.sessions.get("final-confirmed"))?.photo).toBeInstanceOf(Blob);
+    expect((await db.sessions.get("final-statusless"))?.photo).toBeInstanceOf(Blob);
+    expect((await db.sessions.get("not-final"))?.photo).toBeUndefined();
   });
 });
 
@@ -250,6 +270,37 @@ describe("shrinkSessionPhotosBefore", () => {
     expect(result.shrunk).toBe(0);
     expect(result.skipped).toBe(1);
     expect((await db.sessions.get("shrink-skip"))?.photo?.size).toBe(50);
+  });
+
+  it("melewati foto sesi yang dirujuk laporan final (termasuk statusless) dan melaporkan jumlahnya", async () => {
+    const { shrinkSessionPhotosBefore } = await import("../db/repos");
+    await seedSession("shrink-final", "2020-04-04", 400);
+    await seedSession("shrink-statusless", "2020-04-06", 400);
+    await seedSession("shrink-plain", "2020-04-05", 400);
+    await db.reports.bulkAdd([
+      {
+        id: "rep-shrink", studentId: "s", month: "2020-04", periodStart: "2020-04-01", periodEnd: "2020-04-30",
+        status: "confirmed", sessionIds: ["shrink-final"],
+        templateKey: { themeId: "blue", layoutId: "cards" }, summaryText: "",
+        totalHours: 1, totalCost: 0, createdAt: "",
+      },
+      {
+        id: "rep-shrink-legacy", studentId: "s", month: "2020-04", periodStart: "2020-04-01", periodEnd: "2020-04-30",
+        sessionIds: ["shrink-statusless"],
+        templateKey: { themeId: "blue", layoutId: "cards" }, summaryText: "",
+        totalHours: 1, totalCost: 0, createdAt: "",
+      },
+    ] as never);
+
+    const result = await shrinkSessionPhotosBefore(
+      "2025-01-01",
+      async () => new Blob([new Uint8Array(100)], { type: "image/jpeg" }),
+    );
+
+    expect(result).toMatchObject({ shrunk: 1, skippedFinalReport: 2 });
+    expect((await db.sessions.get("shrink-final"))?.photo?.size).toBe(400);
+    expect((await db.sessions.get("shrink-statusless"))?.photo?.size).toBe(400);
+    expect((await db.sessions.get("shrink-plain"))?.photo?.size).toBe(100);
   });
 
   it("melewati foto yang gagal diproses dan mencatat photos.shrink saat berhasil", async () => {
@@ -905,27 +956,43 @@ describe("Report payments", () => {
     expect((await getPaymentByReport(id2))?.source).toBe("manual");
   });
 
-  it("does NOT adopt a month payment for a partial-period report (no double billing)", async () => {
-    const { upsertPayment, syncReportPayment, getPaymentByReport, listPayments } = await import("../db/repos");
+  it("does NOT create a second invoice for a partial-period report when an unlinked manual exists", async () => {
+    const { upsertPayment, syncReportPayment, getPaymentByReport, listPayments, UnlinkedInvoiceDecisionRequired } = await import("../db/repos");
     await upsertPayment({ studentId: "stu-pay", month: "2026-02", totalCost: 600_000, status: "UNPAID" });
     const id = await seedReport();
-    await syncReportPayment({ id, studentId: "stu-pay", month: "2026-02", periodStart: "2026-01-20", periodEnd: "2026-02-03", totalCost: 600_000 });
-    // Tagihan lama tetap berdiri sendiri; laporan menerbitkan baris baru.
-    const p = await getPaymentByReport(id);
-    expect(p?.reportId).toBe(id);
-    expect(p?.periodStart).toBe("2026-01-20");
-    expect((await listPayments()).filter((x) => x.studentId === "stu-pay" && x.month === "2026-02")).toHaveLength(2);
+    await expect(syncReportPayment({ id, studentId: "stu-pay", month: "2026-02", periodStart: "2026-01-20", periodEnd: "2026-02-03", totalCost: 600_000 }))
+      .rejects.toBeInstanceOf(UnlinkedInvoiceDecisionRequired);
+    // Tidak ada tagihan kedua tanpa keputusan; tagihan manual lama tidak berubah.
+    expect(await getPaymentByReport(id)).toBeUndefined();
+    const rows = (await listPayments()).filter((x) => x.studentId === "stu-pay" && x.month === "2026-02");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ totalCost: 600_000, status: "UNPAID", source: "manual" });
   });
 
-  it("adopts a month payment when the report spans the full calendar month", async () => {
-    const { upsertPayment, syncReportPayment, getPaymentByReport, listPayments } = await import("../db/repos");
-    await upsertPayment({ studentId: "stu-pay", month: "2026-03", totalCost: 900_000, status: "UNPAID" });
+  it("adopts an unlinked auto UNPAID month payment for a full-month report", async () => {
+    const { syncReportPayment, getPaymentByReport, listPayments } = await import("../db/repos");
+    await db.payments.add({
+      id: crypto.randomUUID(), studentId: "stu-pay", month: "2026-03",
+      totalCost: 900_000, status: "UNPAID", source: "auto",
+    });
     const id = crypto.randomUUID();
     await syncReportPayment({ id, studentId: "stu-pay", month: "2026-03", periodStart: "2026-03-01", periodEnd: "2026-03-31", totalCost: 900_000 });
     const p = await getPaymentByReport(id);
     expect(p?.reportId).toBe(id);
     expect(p?.totalCost).toBe(900_000); // nominal lama dipertahankan
     expect((await listPayments()).filter((x) => x.studentId === "stu-pay" && x.month === "2026-03")).toHaveLength(1);
+  });
+
+  it("does not adopt a manual full-month payment; it requires a decision", async () => {
+    const { upsertPayment, syncReportPayment, getPaymentByReport, listPayments, UnlinkedInvoiceDecisionRequired } = await import("../db/repos");
+    await upsertPayment({ studentId: "stu-pay", month: "2026-03", totalCost: 900_000, status: "UNPAID" });
+    const id = crypto.randomUUID();
+    await expect(syncReportPayment({ id, studentId: "stu-pay", month: "2026-03", periodStart: "2026-03-01", periodEnd: "2026-03-31", totalCost: 900_000 }))
+      .rejects.toBeInstanceOf(UnlinkedInvoiceDecisionRequired);
+    expect(await getPaymentByReport(id)).toBeUndefined();
+    const rows = (await listPayments()).filter((x) => x.studentId === "stu-pay" && x.month === "2026-03");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ totalCost: 900_000, status: "UNPAID", source: "manual" });
   });
 
   it("drops the stale UNPAID bill when a report total becomes zero", async () => {

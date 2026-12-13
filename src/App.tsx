@@ -156,7 +156,13 @@ function Layout() {
       try {
         const { runPhotoShrinkIfDue } = await import("./lib/photoMaintenance");
         const r = await runPhotoShrinkIfDue();
-        if (r.ran && r.shrunk > 0) setFlash(`${r.shrunk} foto lama diperkecil · hemat ±${r.savedKB} KB ✓`);
+        if (r.ran && (r.shrunk > 0 || r.skippedFinalReport > 0)) {
+          setFlash(
+            `${r.shrunk} foto lama diperkecil · hemat ±${r.savedKB} KB`
+              + (r.skippedFinalReport > 0 ? ` · ${r.skippedFinalReport} dilewati karena laporan final` : "")
+              + " ✓",
+          );
+        }
       } catch (e) { console.warn("photo shrink failed:", e); }
     })();
   }, [checkAutoBackup]);

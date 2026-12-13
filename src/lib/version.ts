@@ -11,6 +11,22 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.127.0",
+    date: "2026-12-14",
+    title: "Integritas tagihan (duplikat/yatim/statusless), keputusan tagihan manual/PAID, no-show, kunci uang audit, dan foto laporan final",
+    items: [
+      "**Satu laporan kini hanya boleh punya satu tagihan.** Bila ada dua tagihan untuk satu laporan, keduanya tampil berdampingan dengan badge **Duplikat**; **Koreksi duplikat** meminta PIN Keuangan, menyimpan snapshot per sesi, lalu menghapus hanya baris yang dipilih. Tagihan lain tidak berubah. **Pulihkan** ditolak selama tagihan lain untuk laporan yang sama masih ada, dan tidak ada status \"void\".",
+      "**Tagihan otomatis yang belum lunas boleh diselaraskan; tagihan lunas atau manual tidak disentuh.** Nominal dan periode hanya mengikuti laporan untuk tagihan otomatis UNPAID. Tagihan yatim (laporannya sudah tidak ada) hanya bisa dibatalkan bila belum lunas, dan pemulihannya meminta konfirmasi khusus.",
+      "**Laporan lama tanpa status dimaterialkan menjadi final eksplisit saat tagihan pertama terbit atau tagihan lama dibatalkan**, dalam satu transaksi dengan jejak audit. Bila periode bertumpuk dengan laporan lain, seluruh operasi batal dan pesan menyebut laporan yang bentrok. Memilih \"sudah tercakup\" atau membatalkan tidak mengubah status laporan.",
+      "**Klik \"Buat Tagihan\" tidak lagi langsung membuat tagihan bila sudah ada tagihan manual atau lunas yang belum terhubung** untuk murid dan bulan yang sama. Tutor memilih: **sudah tercakup** (tidak membuat baris dan tidak menautkan), **buat tagihan terpisah**, atau **tautkan tagihan lama** — dan penautan hanya mengisi `reportId` tanpa mengubah nominal, status, sumber, periode, atau tanggal bayar.",
+      "**\"Tetap tagihkan\" pada no-show hanya untuk murid paket.** No-show lama murid bulanan yang ditandai tagih tetapi belum tercakup tagihan mana pun muncul di Keuangan sebagai daftar **\"No-show lama — periksa dulu\"**, bukan penagihan otomatis. Laporan draf atau laporan tanpa tagihan tidak dianggap menutupi.",
+      "**Nominal di Riwayat Aktivitas disamarkan saat uang terkunci** dan tampil setelah PIN Keuangan dibuka. Data audit yang tersimpan tidak diubah.",
+      "**Perawatan foto otomatis dan manual melewati sesi yang dirujuk laporan final** (termasuk laporan lama tanpa status), dan jumlah foto yang dilewati ditampilkan. Laporan draf tidak dilewati.",
+      "**Pemeriksaan:** `npx tsc -b` lulus · `npx eslint .` lulus · suite penuh lulus · `npm run build` lulus · `npm run check:docs` 0 pelanggaran · spec Playwright baru untuk duplikat/koreksi, keputusan tagihan manual/PAID, no-show, penyamaran audit, foto laporan final, serta backup-restore `.jles` dan pengecek baca-saja lulus di Chromium dan mobile.",
+      "**Skema tetap v16; data lama tidak dimigrasi atau dihitung ulang.** Uji bentuk lama membuktikan jalur baca tidak menulis, statusless tetap dibaca final, dan snapshot pembatalan tanpa rincian sesi hanya bisa dipulihkan setelah konfirmasi khusus.",
+    ],
+  },
+  {
     version: "v1.126.0",
     date: "2026-12-13",
     title: "Laporan final mengunci sesi dan snapshot; teks terkunci setelah dibagikan; rekap memisahkan kas dari akrual",

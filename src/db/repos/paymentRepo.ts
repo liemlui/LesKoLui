@@ -3,7 +3,8 @@
 import { db } from "../db";
 import type {
   AuditAction, AuditEntry, Expense, ExpenseCategory, IaEeMilestone, InvoiceCancelKind,
-  InvoiceCancelSnapshot, MonthlyReport, Payment, Session, Student, StudentBillingSnapshot,
+  InvoiceCancelSessionSnapshot, InvoiceCancelSnapshot, MonthlyReport, Payment, Session, Student,
+  StudentBillingSnapshot,
 } from "../types";
 import { billingPolicyOf, reportStatus } from "../types";
 import { timestamp, monthRange, packageCoveredSessionIds } from "./helpers";
@@ -12,6 +13,7 @@ import { logAudit } from "./auditRepo";
 import { compareSessionsChronologically, isBillableSession } from "./sessionRepo";
 import { isValidCurrencyAmount } from "../../lib/money";
 import { defaultInvoiceDueAt, invoiceDueAt, isValidYmd } from "../../lib/finance";
+import { ensureReportExplicitlyConfirmed } from "./reportRepo";
 
 // Re-export types for convenience
 export type { ExpenseCategory, IaEeMilestone };
@@ -182,7 +184,13 @@ export async function updatePaymentAmount(
 // ── Tagihan per Laporan (rekap periode) ────────────────────────────
 
 export async function getPaymentByReport(reportId: string): Promise<Payment | undefined> {
-  return db.payments.where("reportId").equals(reportId).first();
+  const rows = await listPaymentsByReport(reportId);
+  return rows.sort((a, b) => a.id.localeCompare(b.id))[0];
+}
+
+/** Semua tagihan untuk satu laporan — dasar deteksi duplikat dan tampilan berdampingan. */
+export async function listPaymentsByReport(reportId: string): Promise<Payment[]> {
+  return db.payments.where("reportId").equals(reportId).toArray();
 }
 
 type ReportPaymentInput = Pick<
@@ -190,9 +198,31 @@ type ReportPaymentInput = Pick<
   "id" | "studentId" | "month" | "periodStart" | "periodEnd" | "totalCost" | "billingMode"
 >;
 
+/** Tagihan manual/PAID belum terhubung yang menghalangi penerbitan otomatis. */
+export class UnlinkedInvoiceDecisionRequired extends Error {
+  readonly unlinked: Payment[];
+  constructor(unlinked: Payment[]) {
+    super(
+      "Ada tagihan manual atau lunas yang belum terhubung untuk murid dan bulan ini. "
+      + "Pilih: sudah tercakup (tidak perlu tagihan baru) atau buat tagihan terpisah.",
+    );
+    this.name = "UnlinkedInvoiceDecisionRequired";
+    this.unlinked = unlinked;
+  }
+}
+
 /** Reconcile one report payment inside the caller's transaction. */
-async function syncReportPaymentRecord(report: ReportPaymentInput): Promise<string | undefined> {
-  const byReport = await getPaymentByReport(report.id);
+async function syncReportPaymentRecord(
+  report: ReportPaymentInput,
+  options: { allowAdoption?: boolean } = {},
+): Promise<string | undefined> {
+  const linked = await listPaymentsByReport(report.id);
+  if (linked.length > 1) {
+    throw new Error(
+      `Ada ${linked.length} tagihan untuk laporan ini. Gunakan Koreksi duplikat di Keuangan untuk memilih baris yang dipertahankan.`,
+    );
+  }
+  const byReport = linked[0];
   if (byReport) {
     if (report.totalCost <= 0) {
       if (byReport.status === "UNPAID" && byReport.source !== "manual") {
@@ -200,18 +230,20 @@ async function syncReportPaymentRecord(report: ReportPaymentInput): Promise<stri
       }
       return report.totalCost > 0 ? byReport.id : undefined;
     }
+    // PAID dan manual tidak boleh berubah: tidak ada nominal, periode, status,
+    // maupun jatuh tempo yang ditulis ulang. Penyelarasan hanya untuk otomatis
+    // UNPAID (keputusan pemilik 2026-12-13 lanjutan).
+    if (byReport.status !== "UNPAID" || byReport.source === "manual") {
+      return byReport.id;
+    }
     const patch: Partial<Payment> = {
       month: report.month,
       periodStart: report.periodStart,
       periodEnd: report.periodEnd,
+      totalCost: report.totalCost,
     };
-    // Existing invoices keep their explicit deadline. A legacy row gets its
-    // old period-end/month behavior materialized, never a newly-imposed term.
     const legacyDueAt = invoiceDueAt(byReport);
     if (legacyDueAt && byReport.dueAt !== legacyDueAt) patch.dueAt = legacyDueAt;
-    if (byReport.status === "UNPAID" && byReport.source !== "manual") {
-      patch.totalCost = report.totalCost;
-    }
     await db.payments.update(byReport.id, patch);
     return byReport.id;
   }
@@ -224,9 +256,15 @@ async function syncReportPaymentRecord(report: ReportPaymentInput): Promise<stri
   const fullMonth = report.billingMode !== "session_count"
     && report.periodStart === `${report.month}-01`
     && report.periodEnd === monthRange(report.month).end;
-  if (unlinkedMonthPayment && fullMonth) {
-    // Adoption is metadata-only: keep manual amount, status, source, paidAt,
-    // and method exactly as the user recorded them.
+  // Adopsi hanya untuk otomatis UNPAID. Manual/PAID dibiarkan berdiri sendiri;
+  // penerbitan yang membutuhkannya harus lewat keputusan tutor.
+  if (
+    unlinkedMonthPayment
+    && fullMonth
+    && options.allowAdoption !== false
+    && unlinkedMonthPayment.source === "auto"
+    && unlinkedMonthPayment.status === "UNPAID"
+  ) {
     const adoptedDueAt = invoiceDueAt(unlinkedMonthPayment);
     await db.payments.update(unlinkedMonthPayment.id, {
       reportId: report.id,
@@ -256,20 +294,223 @@ async function syncReportPaymentRecord(report: ReportPaymentInput): Promise<stri
 }
 
 /**
- * Terbitkan / selaraskan tagihan dari laporan periode. Idempoten per laporan:
- * - Laporan tanpa nilai (0) → hapus tagihan laporan lama yang masih UNPAID otomatis.
- * - Sudah ada tagihan laporan ini → perbarui periode; nominal mengikuti laporan
- *   hanya selama belum lunas dan belum diedit manual.
- * - Ada tagihan bulanan lama (tutup bulan/manual) TANPA laporan DAN laporan
- *   mencakup bulan penuh → diadopsi sebagai tagihan laporan (nominal dipertahankan).
- *   Periode parsial TIDAK mengadopsi — tagihan lama itu punya cakupan berbeda,
- *   menerbitkan baris sendiri mencegah sesi ditagih dua kali.
- * - Lainnya → tagihan baru UNPAID otomatis.
+ * Selaraskan tagihan laporan yang SUDAH ada. Penerbitan tagihan baru dari
+ * laporan memakai `issueReportInvoice` karena butuh keputusan tutor saat ada
+ * tagihan manual/PAID yang belum terhubung.
+ *
+ * - Sudah ada tagihan laporan ini → hanya otomatis UNPAID yang diselaraskan.
+ * - Belum ada tagihan dan total > 0 → tagihan baru/adopsi otomatis UNPAID,
+ *   kecuali ada tagihan manual/PAID belum terhubung (lempar keputusan).
  */
 export async function syncReportPayment(
   report: ReportPaymentInput
 ): Promise<void> {
-  await db.transaction("rw", db.payments, () => syncReportPaymentRecord(report));
+  await db.transaction("rw", db.payments, async () => {
+    const linked = await listPaymentsByReport(report.id);
+    if (linked.length > 1) {
+      throw new Error(
+        `Ada ${linked.length} tagihan untuk laporan ini. Gunakan Koreksi duplikat di Keuangan untuk memilih baris yang dipertahankan.`,
+      );
+    }
+    if (linked.length === 0 && report.totalCost > 0) {
+      const unlinked = await db.payments
+        .where("[studentId+month]").equals([report.studentId, report.month])
+        .filter((payment) => !payment.reportId)
+        .toArray();
+      const blockers = unlinked.filter((payment) => payment.source === "manual" || payment.status === "PAID");
+      if (blockers.length > 0) throw new UnlinkedInvoiceDecisionRequired(blockers);
+    }
+    await syncReportPaymentRecord(report);
+  });
+}
+
+export type InvoiceIssueDecision = "covered" | "separate";
+
+export type IssueReportInvoiceResult =
+  | { status: "existing"; reportId: string; paymentId: string }
+  | { status: "created"; reportId: string; paymentId: string }
+  | { status: "covered"; reportId: string }
+  | { status: "no-value"; reportId: string }
+  | { status: "needs-decision"; reportId: string; unlinked: Payment[] };
+
+function reportPaymentInput(report: MonthlyReport): ReportPaymentInput {
+  return {
+    id: report.id,
+    studentId: report.studentId,
+    month: report.month,
+    periodStart: report.periodStart,
+    periodEnd: report.periodEnd,
+    totalCost: report.totalCost,
+    billingMode: report.billingMode ?? "monthly",
+  };
+}
+
+async function auditInvoiceIssued(
+  report: MonthlyReport,
+  paymentId: string,
+  mode: "new" | "adopted" | "separate" | "linked",
+): Promise<void> {
+  await db.auditLog.add({
+    id: crypto.randomUUID(),
+    action: "payment.issue",
+    entityType: "payment",
+    entityId: paymentId,
+    timestamp: timestamp(),
+    details: JSON.stringify({
+      reportId: report.id,
+      studentId: report.studentId,
+      month: report.month,
+      totalCost: report.totalCost,
+      mode,
+    }),
+  });
+}
+
+/**
+ * Terbitkan tagihan dari laporan. Satu pintu untuk layar Laporan:
+ * - Laporan statusless dimaterialkan menjadi final eksplisit (A).
+ * - Bila sudah ada >1 tagihan → tolak dan arahkan ke Koreksi duplikat.
+ * - Bila ada tagihan manual/PAID belum terhubung untuk murid+bulan yang sama →
+ *   JANGAN buat tagihan baru tanpa keputusan tutor.
+ */
+export async function issueReportInvoice(
+  reportId: string,
+  options: { decision?: InvoiceIssueDecision } = {},
+): Promise<IssueReportInvoiceResult> {
+  return db.transaction("rw", db.students, db.reports, db.payments, db.auditLog, async () => {
+    let report = await db.reports.get(reportId);
+    if (!report) throw new Error("Laporan tidak ditemukan");
+    if (report.billingMode === "session_count") {
+      throw new Error("Tagihan paket diterbitkan dari Keuangan, bukan dari layar Laporan.");
+    }
+
+    const linked = await listPaymentsByReport(reportId);
+    if (linked.length > 1) {
+      throw new Error(
+        `Ada ${linked.length} tagihan untuk laporan ini. Gunakan Koreksi duplikat di Keuangan untuk memilih baris yang dipertahankan.`,
+      );
+    }
+    if (linked.length === 1) {
+      return { status: "existing", reportId, paymentId: linked[0].id };
+    }
+    if (report.totalCost <= 0) return { status: "no-value", reportId };
+
+    const unlinked = await db.payments
+      .where("[studentId+month]").equals([report.studentId, report.month])
+      .filter((payment) => !payment.reportId)
+      .toArray();
+    const blockers = unlinked.filter((payment) => payment.source === "manual" || payment.status === "PAID");
+
+    if (blockers.length > 0 && !options.decision) {
+      return { status: "needs-decision", reportId, unlinked: blockers };
+    }
+    if (blockers.length > 0 && options.decision === "covered") {
+      return { status: "covered", reportId };
+    }
+
+    // Status hanya dimaterialkan ketika tagihan benar-benar diterbitkan/ditautkan.
+    if (report.status == null) {
+      await ensureReportExplicitlyConfirmed(reportId, "Penerbitan tagihan dari laporan lama");
+      report = (await db.reports.get(reportId))!;
+    }
+
+    const allowAdoption = options.decision !== "separate";
+    const paymentId = await syncReportPaymentRecord(reportPaymentInput(report), { allowAdoption });
+    if (!paymentId) return { status: "no-value", reportId };
+    await auditInvoiceIssued(report, paymentId, options.decision === "separate" ? "separate" : "new");
+    return { status: "created", reportId, paymentId };
+  });
+}
+
+/**
+ * Tautkan tagihan lama yang belum terhubung ke laporan. Hanya `reportId` yang
+ * ditulis: nominal, periode, status, sumber, dan tanggal bayar tidak berubah.
+ * Status laporan lama ikut dimaterialkan bila masih statusless.
+ */
+export async function linkUnlinkedInvoiceToReport(paymentId: string, reportId: string): Promise<void> {
+  return db.transaction("rw", db.students, db.reports, db.payments, db.auditLog, async () => {
+    const payment = await db.payments.get(paymentId);
+    if (!payment) throw new Error("Tagihan tidak ditemukan");
+    if (payment.reportId) throw new Error("Tagihan ini sudah terhubung ke laporan");
+    let report = await db.reports.get(reportId);
+    if (!report) throw new Error("Laporan tidak ditemukan");
+    if (payment.studentId !== report.studentId) {
+      throw new Error("Tagihan dan laporan menunjuk murid yang berbeda");
+    }
+    if ((await listPaymentsByReport(reportId)).length > 0) {
+      throw new Error("Laporan ini sudah punya tagihan. Muat ulang daftar sebelum menautkan.");
+    }
+    if (report.status == null) {
+      await ensureReportExplicitlyConfirmed(reportId, "Penautan tagihan lama ke laporan");
+      report = (await db.reports.get(reportId))!;
+    }
+    await db.payments.update(paymentId, { reportId });
+    await auditInvoiceIssued(report, paymentId, "linked");
+  });
+}
+
+/**
+ * Koreksi duplikat: hanya saat ada >1 tagihan untuk satu laporan. Menghapus
+ * baris yang dipilih dengan snapshot lengkap; tagihan lain tidak disentuh.
+ * Manual tidak pernah masuk pintu ini. Yatim PAID ditolak.
+ */
+export async function correctDuplicateReportInvoice(paymentId: string, reason: string): Promise<void> {
+  return db.transaction("rw", db.students, db.reports, db.payments, db.auditLog, db.sessions, async () => {
+    const payment = await db.payments.get(paymentId);
+    if (!payment) throw new Error("Tagihan tidak ditemukan");
+    if (!payment.reportId) throw new Error("Tagihan ini bukan tagihan laporan");
+    if (payment.source === "manual") {
+      throw new Error("Tagihan manual tidak dapat dikoreksi lewat pintu duplikat");
+    }
+    const linked = await listPaymentsByReport(payment.reportId);
+    if (linked.length < 2) {
+      throw new Error("Tidak ada duplikat: laporan ini hanya punya satu tagihan");
+    }
+    let report = await db.reports.get(payment.reportId);
+    if (!report && payment.status === "PAID") {
+      throw new Error("Tagihan yatim yang sudah lunas tidak dapat dibatalkan");
+    }
+    if (report && report.status == null) {
+      await ensureReportExplicitlyConfirmed(report.id, "Koreksi duplikat tagihan laporan lama");
+      report = (await db.reports.get(report.id))!;
+    }
+    const sessionIds = report?.sessionIds ?? [];
+    const sessions = await snapshotSessions(sessionIds);
+    await db.auditLog.add({
+      id: crypto.randomUUID(),
+      action: "payment.cancel",
+      entityType: "payment",
+      entityId: payment.id,
+      timestamp: timestamp(),
+      details: encodeInvoiceCancelSnapshot({
+        version: 1,
+        kind: "report",
+        payment,
+        report,
+        sessionIds,
+        sessions,
+        orphan: !report,
+        duplicateCorrection: true,
+        reason: reason.trim() || "Koreksi duplikat",
+      }),
+    });
+    await db.payments.delete(payment.id);
+  });
+}
+
+async function snapshotSessions(ids: readonly string[]): Promise<InvoiceCancelSessionSnapshot[]> {
+  if (ids.length === 0) return [];
+  const rows = await db.sessions.bulkGet([...ids]);
+  return rows
+    .filter((session): session is Session => Boolean(session))
+    .map((session) => ({
+      id: session.id,
+      date: session.date,
+      durationHours: session.durationHours,
+      cost: session.cost,
+      studentId: session.studentId,
+      status: session.status,
+    }));
 }
 
 export interface SessionCountBillingProgress {
@@ -608,7 +849,7 @@ export function decodeInvoiceCancelSnapshot(entry: AuditEntry): InvoiceCancelSna
  * pembatalan tanpa jejak pemulihan.
  */
 export async function cancelSessionCountInvoice(paymentId: string): Promise<void> {
-  await db.transaction("rw", db.students, db.reports, db.payments, db.auditLog, async () => {
+  await db.transaction("rw", db.students, db.reports, db.payments, db.auditLog, db.sessions, async () => {
     const payment = await db.payments.get(paymentId);
     if (!payment) throw new Error("Tagihan tidak ditemukan");
     if (!payment.reportId) throw new Error("Tagihan bukan tagihan paket");
@@ -654,6 +895,7 @@ export async function cancelSessionCountInvoice(paymentId: string): Promise<void
         payment,
         report,
         sessionIds: report.sessionIds,
+        sessions: await snapshotSessions(report.sessionIds),
         studentBeforeCancel: student ? billingSnapshotOf(student) : undefined,
         studentAfterCancel,
       }),
@@ -688,6 +930,12 @@ export interface InvoiceCancellation {
   reportId?: string;
   sessionCount: number;
   cancelledAt: string;
+  /** Snapshot menyimpan rincian sesi; snapshot lama tidak. */
+  hasSessionDetails: boolean;
+  /** Tagihan dibatalkan saat laporannya sudah tidak ada. */
+  orphan: boolean;
+  /** Pembatalan lewat pintu koreksi duplikat. */
+  duplicateCorrection: boolean;
 }
 
 /**
@@ -738,6 +986,12 @@ export async function listInvoiceCancellations(): Promise<InvoiceCancellation[]>
         reportId: snapshot.payment.reportId,
         sessionCount: snapshot.sessionIds.length,
         cancelledAt: entry.timestamp,
+        hasSessionDetails: snapshot.kind === "manual"
+          || snapshot.orphan === true
+          || Boolean(snapshot.sessions && snapshot.sessions.length > 0)
+          || Boolean(reportSessionDetails(snapshot.report)),
+        orphan: snapshot.orphan === true,
+        duplicateCorrection: snapshot.duplicateCorrection === true,
       }];
     })
     .sort((a, b) => b.cancelledAt.localeCompare(a.cancelledAt));
@@ -777,6 +1031,12 @@ export interface InvoiceSnapshotPoint {
   sessionCount: number;
   totalCost: number;
   month: string;
+  /** Snapshot menyimpan rincian sesi; snapshot lama tidak. */
+  hasSessionDetails: boolean;
+  /** Tagihan yatim (laporannya tidak ada) saat dibatalkan. */
+  orphan: boolean;
+  /** Pembatalan lewat pintu koreksi duplikat. */
+  duplicateCorrection: boolean;
   /** true bila salinan pemulihan sudah dipakai (dipulihkan) atau dibuang. */
   spent: boolean;
 }
@@ -830,6 +1090,12 @@ export async function listInvoiceSnapshotPoints(paymentId: string): Promise<Invo
       sessionCount: snapshot.sessionIds.length,
       totalCost: snapshot.payment.totalCost,
       month: snapshot.payment.month,
+      hasSessionDetails: snapshot.kind === "manual"
+        || snapshot.orphan === true
+        || Boolean(snapshot.sessions && snapshot.sessions.length > 0)
+        || Boolean(reportSessionDetails(snapshot.report)),
+      orphan: snapshot.orphan === true,
+      duplicateCorrection: snapshot.duplicateCorrection === true,
       spent: Boolean(restored || discarded),
     });
   }
@@ -849,6 +1115,9 @@ export async function listInvoiceSnapshotPoints(paymentId: string): Promise<Invo
       sessionCount: 0,
       totalCost: 0,
       month: "",
+      hasSessionDetails: false,
+      orphan: false,
+      duplicateCorrection: false,
       spent: true,
     });
   }
@@ -870,7 +1139,52 @@ export async function listInvoiceSnapshotPoints(paymentId: string): Promise<Invo
  * berjalan dalam satu transaksi: bila ada satu pemeriksaan gagal, tidak ada
  * record yang dipulihkan sebagian.
  */
-export async function restoreCancelledInvoice(snapshotId: string): Promise<InvoiceRestoreResult> {
+export type InvoiceRestoreConfirmationKind = "unverifiable" | "orphan";
+
+/** Restore butuh konfirmasi tambahan karena ada yang tidak bisa diperiksa. */
+export class InvoiceRestoreConfirmationRequired extends Error {
+  readonly kind: InvoiceRestoreConfirmationKind;
+  constructor(kind: InvoiceRestoreConfirmationKind, message: string) {
+    super(message);
+    this.name = "InvoiceRestoreConfirmationRequired";
+    this.kind = kind;
+  }
+}
+
+function reportSessionDetails(report?: MonthlyReport): InvoiceCancelSessionSnapshot[] | undefined {
+  const rows = (report as (MonthlyReport & { sessionSnapshots?: InvoiceCancelSessionSnapshot[] }) | undefined)?.sessionSnapshots;
+  return Array.isArray(rows) && rows.length > 0 ? rows : undefined;
+}
+
+function compareSessionSnapshots(
+  expected: readonly InvoiceCancelSessionSnapshot[],
+  rows: readonly (Session | undefined)[],
+): string[] {
+  const byId = new Map(rows.filter((row): row is Session => Boolean(row)).map((row) => [row.id, row]));
+  const differences: string[] = [];
+  for (const snapshot of expected) {
+    const current = byId.get(snapshot.id);
+    if (!current) {
+      differences.push(`${snapshot.date}: sesi sudah tidak ada`);
+      continue;
+    }
+    const parts: string[] = [];
+    if (current.date !== snapshot.date) parts.push(`tanggal ${snapshot.date} → ${current.date}`);
+    if (current.durationHours !== snapshot.durationHours) {
+      parts.push(`durasi ${snapshot.durationHours} → ${current.durationHours} jam`);
+    }
+    if (current.cost !== snapshot.cost) parts.push(`biaya ${snapshot.cost} → ${current.cost}`);
+    if (current.studentId !== snapshot.studentId) parts.push("murid berubah");
+    if (current.status !== snapshot.status) parts.push(`status ${snapshot.status} → ${current.status}`);
+    if (parts.length > 0) differences.push(`${snapshot.date}: ${parts.join(", ")}`);
+  }
+  return differences;
+}
+
+export async function restoreCancelledInvoice(
+  snapshotId: string,
+  options: { confirmUnverifiable?: boolean; confirmOrphan?: boolean } = {},
+): Promise<InvoiceRestoreResult> {
   return db.transaction("rw", db.students, db.reports, db.payments, db.auditLog, db.sessions, async () => {
     // G0 — baca langsung lewat id, bukan daftar 50 entri terakhir.
     const entry = await db.auditLog.get(snapshotId);
@@ -879,17 +1193,67 @@ export async function restoreCancelledInvoice(snapshotId: string): Promise<Invoi
     if (!snapshot) throw new Error("Snapshot pembatalan tidak dapat dibaca");
     const { payment, report, sessionIds, kind } = snapshot;
 
-    // G6 — sesi yang dicakup harus masih ada.
+    const existingPayment = await db.payments.get(payment.id);
+    const currentReport = report ? await db.reports.get(report.id) : undefined;
+    const reportMissing = Boolean(report) && !currentReport;
+    const orphan = snapshot.orphan === true || (kind === "report" && !report) || (kind === "report" && reportMissing);
+
+    // G6 — sesi yang dicakup harus masih ada, dan isinya harus sama.
+    const sessionRows = sessionIds.length > 0 ? await db.sessions.bulkGet(sessionIds) : [];
     if (sessionIds.length > 0) {
-      const rows = await db.sessions.bulkGet(sessionIds);
-      const missing = rows.filter((row) => !row).length;
+      const missing = sessionRows.filter((row) => !row).length;
       if (missing > 0) {
         throw new Error(`Tidak dapat dipulihkan: ${missing} sesi pada tagihan ini sudah tidak ada`);
       }
+      if (snapshot.sessions && snapshot.sessions.length > 0) {
+        const differences = compareSessionSnapshots(snapshot.sessions, sessionRows);
+        if (differences.length > 0) {
+          throw new Error(`Tidak dapat dipulihkan: sesi berubah — ${differences.join("; ")}`);
+        }
+      } else if (reportSessionDetails(report)) {
+        const differences = compareSessionSnapshots(reportSessionDetails(report)!, sessionRows);
+        if (differences.length > 0) {
+          throw new Error(`Tidak dapat dipulihkan: sesi berubah — ${differences.join("; ")}`);
+        }
+      } else if (report) {
+        // Snapshot lama tidak menyimpan rincian per sesi. Yang bisa diperiksa
+        // hanya total jam/biaya; kalau itu berbeda, tolak. Kalau sama, tetap
+        // wajib konfirmasi karena tanggal/murid/status tidak bisa dibuktikan.
+        const currentSessions = sessionRows.filter((row): row is Session => Boolean(row));
+        const hours = currentSessions.reduce((sum, row) => sum + row.durationHours, 0);
+        const cost = currentSessions.reduce((sum, row) => sum + row.cost, 0);
+        if (hours !== report.totalHours || cost !== report.totalCost) {
+          throw new Error(
+            `Tidak dapat dipulihkan: total sesi sekarang (${hours} jam, ${cost}) berbeda dari snapshot (${report.totalHours} jam, ${report.totalCost})`,
+          );
+        }
+        if (!options.confirmUnverifiable) {
+          throw new InvoiceRestoreConfirmationRequired(
+            "unverifiable",
+            "Snapshot ini dibuat sebelum rincian per sesi disimpan. Durasi, tanggal, murid, dan status tiap sesi tidak dapat diperiksa; hanya total jam dan biaya yang cocok. Konfirmasi diperlukan untuk tetap memulihkan.",
+          );
+        }
+      }
     }
 
-    const existingPayment = await db.payments.get(payment.id);
-    const currentReport = report ? await db.reports.get(report.id) : undefined;
+    if (orphan && !options.confirmOrphan) {
+      throw new InvoiceRestoreConfirmationRequired(
+        "orphan",
+        reportMissing
+          ? "Laporan untuk tagihan ini sudah tidak ada. Memulihkan akan mengembalikan tagihan tanpa laporan. Konfirmasi diperlukan."
+          : "Snapshot ini adalah tagihan yatim (laporannya tidak ada). Memulihkan akan mengembalikan tagihan tanpa laporan. Konfirmasi diperlukan.",
+      );
+    }
+
+    // G3 — jangan pernah memulihkan tagihan yang membuat dobel untuk reportId
+    // yang sama. Ini juga menjadi pagar pemulihan koreksi duplikat.
+    if (kind !== "manual" && payment.reportId) {
+      const others = await db.payments.where("reportId").equals(payment.reportId).toArray();
+      if (others.some((candidate) => candidate.id !== payment.id)) {
+        throw new Error("Tidak dapat dipulihkan: sudah ada tagihan lain untuk laporan ini (akan membuat dobel)");
+      }
+    }
+
     let currentStudent: Student | undefined;
 
     if (kind === "package") {
@@ -916,16 +1280,11 @@ export async function restoreCancelledInvoice(snapshotId: string): Promise<Invoi
       }
     }
 
-    if (kind === "report") {
+    if (kind === "report" && !orphan && currentReport) {
       // G4 — laporan snapshot harus ada dan cakupannya tidak berubah.
-      if (!currentReport) throw new Error("Tidak dapat dipulihkan: laporan tagihan ini sudah tidak ada");
       if (!sameInvoiceSessionIds(currentReport.sessionIds, sessionIds)) {
         throw new Error("Tidak dapat dipulihkan: cakupan sesi laporan sudah berubah");
       }
-      // G3 — sudah ada invoice lain untuk laporan yang sama.
-      const sibling = (await db.payments.where("reportId").equals(report!.id).toArray())
-        .find((candidate) => candidate.id !== payment.id);
-      if (sibling) throw new Error("Tidak dapat dipulihkan: laporan ini sudah punya tagihan lain");
     }
 
     if (kind === "manual") {
@@ -1059,34 +1418,49 @@ export async function discardInvoiceCancellation(snapshotId: string): Promise<vo
 /**
  * Batalkan invoice yang terbit dari laporan periode (L3).
  *
- * D3: hanya laporan dengan status final EKSPLISIT (`status === "confirmed"`)
- * yang boleh dilepas. Laporan legacy tanpa `status` ditolak — setelah invoice
- * hilang, `reportIdsWithInvoice` tidak lagi memuatnya sehingga cakupan paket
- * bisa lepas diam-diam.
+ * Aturan 2026-12-13 lanjutan:
+ * - Hanya tagihan otomatis UNPAID. PAID dan manual ditolak (koreksi duplikat
+ *   punya pintunya sendiri, dan yatim PAID tetap ditolak).
+ * - Laporan legacy tanpa `status` dimaterialkan menjadi final eksplisit DI
+ *   DALAM transaksi ini; bila penjaga tumpang-tindih menolak, seluruh operasi
+ *   batal dan pesan menyebut laporan yang bentrok. Laporan tetap final, bukan
+ *   kembali draft.
+ * - Yatim (laporan sudah tidak ada) boleh dibatalkan; snapshot menyimpan
+ *   payment lengkap dengan penanda `orphan` agar bisa dipulihkan dengan
+ *   konfirmasi khusus.
+ * - Snapshot menyimpan rincian sesi untuk pemeriksaan restore.
  *
- * Laporannya TIDAK dihapus: laporan tetap final, hanya tagihannya yang hilang
- * dan barisnya kembali ke "Siap ditagih".
+ * Laporannya TIDAK dihapus: hanya tagihannya yang hilang dan barisnya kembali
+ * ke "Siap ditagih".
  */
 export async function cancelReportInvoice(paymentId: string): Promise<void> {
-  await db.transaction("rw", db.payments, db.reports, db.auditLog, async () => {
+  await db.transaction("rw", db.students, db.payments, db.reports, db.auditLog, db.sessions, async () => {
     const payment = await db.payments.get(paymentId);
     if (!payment) throw new Error("Tagihan tidak ditemukan");
     if (!payment.reportId) throw new Error("Tagihan ini tidak terbit dari laporan");
-    const report = await db.reports.get(payment.reportId);
-    if (!report) throw new Error("Laporan tagihan ini tidak ditemukan");
-    if (report.billingMode === "session_count") {
-      throw new Error("Tagihan paket dibatalkan lewat antrean paket di Keuangan");
-    }
-    if (report.status !== "confirmed") {
-      throw new Error("Laporan belum berstatus final eksplisit; invoice laporan lama tidak dapat dibatalkan");
-    }
     if (payment.status !== "UNPAID" || payment.source !== "auto") {
       throw new Error("Tagihan yang lunas atau diedit manual tidak dapat dibatalkan");
     }
-    const linked = await db.payments.where("reportId").equals(report.id).toArray();
-    if (linked.length > 1) {
-      throw new Error("Ada lebih dari satu tagihan untuk laporan ini; rapikan dulu di Keuangan");
+
+    let report = await db.reports.get(payment.reportId);
+    if (report) {
+      if (report.billingMode === "session_count") {
+        throw new Error("Tagihan paket dibatalkan lewat antrean paket di Keuangan");
+      }
+      if (report.status == null) {
+        await ensureReportExplicitlyConfirmed(report.id, "Pembatalan tagihan laporan lama");
+        report = (await db.reports.get(report.id))!;
+      }
+      const linked = await listPaymentsByReport(report.id);
+      if (linked.length > 1) {
+        throw new Error(
+          `Ada ${linked.length} tagihan untuk laporan ini. Gunakan Koreksi duplikat di Keuangan untuk memilih baris yang dipertahankan.`,
+        );
+      }
     }
+
+    const sessionIds = report?.sessionIds ?? [];
+    const sessions = await snapshotSessions(sessionIds);
     await db.auditLog.add({
       id: crypto.randomUUID(),
       action: "payment.cancel",
@@ -1098,7 +1472,9 @@ export async function cancelReportInvoice(paymentId: string): Promise<void> {
         kind: "report",
         payment,
         report,
-        sessionIds: report.sessionIds,
+        sessionIds,
+        sessions,
+        orphan: !report,
       }),
     });
     await db.payments.delete(payment.id);

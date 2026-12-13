@@ -61,6 +61,9 @@ export default function CancelledInvoicesSection({
                   <p className="truncate text-sm font-semibold text-[var(--ink-strong)]">{studentName}</p>
                   <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
                     {invoiceKindLabel(cancellation.kind)} · {monthLabel(cancellation.month)} · {cancellation.sessionCount} sesi
+                    {cancellation.orphan ? " · tanpa laporan" : ""}
+                    {cancellation.duplicateCorrection ? " · koreksi duplikat" : ""}
+                    {!cancellation.hasSessionDetails ? " · snapshot lama" : ""}
                   </p>
                 </div>
                 <span className="shrink-0 text-sm font-bold text-[var(--ink-strong)]">{formatRupiah(cancellation.totalCost)}</span>

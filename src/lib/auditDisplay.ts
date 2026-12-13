@@ -32,6 +32,22 @@ export function auditDayLabel(ts: string, now: Date = new Date()): string {
   return d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 }
 
+/**
+ * Samarkan nominal di teks audit saat uang terkunci. Data tersimpan tidak
+ * diubah; hanya tampilan. Angka 4+ digit yang bukan bagian tanggal diganti
+ * `Rp ••••••`, sehingga "cost: 300000 → 175000" tidak membocorkan tarif.
+ */
+export function redactAuditMoney(text: string | undefined, visible: boolean): string | undefined {
+  if (!text || visible) return text;
+  return text.replace(/(?<![\d-])(?!(?:19|20)\d{2}(?![\d-]))\d{4,}(?![\d-])/g, "Rp ••••••");
+}
+
+/** Samarkan biaya AI (`±Rp 3`) saat uang terkunci. */
+export function maskAuditAiDetail(text: string | null, visible: boolean): string | null {
+  if (!text || visible) return text;
+  return text.replace(/Rp\s*[\d.]+/g, "Rp ••••••");
+}
+
 /** Label manusia untuk setiap jenis aksi audit (L-1). */
 export const AUDIT_LABEL: Record<AuditAction, string> = {
   "session.delete": "Hapus sesi",
@@ -42,12 +58,14 @@ export const AUDIT_LABEL: Record<AuditAction, string> = {
   "session.reschedule": "Jadwalkan ulang sesi",
   "session.reprice": "Ubah tarif sesi lama (retroaktif)",
   "report.unlock": "Buka kunci laporan final",
+  "report.confirm": "Finalkan laporan lama",
   "student.delete": "Hapus murid",
   "payment.paid": "Tagihan ditandai lunas",
   "payment.unpaid": "Batal lunas",
   "payment.amount": "Ubah nominal tagihan",
   "payment.due": "Ubah jatuh tempo tagihan",
   "payment.cancel": "Batalkan tagihan",
+  "payment.issue": "Terbitkan tagihan laporan",
   "payment.restore": "Pulihkan tagihan yang dibatalkan",
   "payment.discard": "Hapus salinan pemulihan tagihan",
   "expense.create": "Catat pengeluaran",

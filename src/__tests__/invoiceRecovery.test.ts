@@ -507,14 +507,18 @@ describe("invoice laporan (L3)", () => {
     expect(await listInvoiceCancellations()).toHaveLength(0);
   });
 
-  it("menolak batal untuk laporan legacy tanpa status final eksplisit (D3)", async () => {
+  it("materialkan status laporan legacy saat tagihannya dibatalkan", async () => {
     const { report } = await seedReportInvoice("legacy");
     const paymentId = await soleInvoiceForReport(report.id);
     await db.reports.update(report.id, { status: undefined });
 
-    await expect(cancelReportInvoice(paymentId)).rejects.toThrow("final eksplisit");
-    await expect(db.payments.get(paymentId)).resolves.toBeDefined();
-    expect(await listInvoiceCancellations()).toHaveLength(0);
+    await cancelReportInvoice(paymentId);
+
+    expect(await db.payments.get(paymentId)).toBeUndefined();
+    expect((await db.reports.get(report.id))!.status).toBe("confirmed");
+    const audit = await db.auditLog.toArray();
+    expect(audit.some((entry) => entry.action === "report.confirm" && entry.entityId === report.id)).toBe(true);
+    expect(await listInvoiceCancellations()).toHaveLength(1);
   });
 
   it("menolak batal untuk tagihan lunas, nominal manual, tagihan paket, dan bukan tagihan laporan", async () => {
@@ -549,7 +553,7 @@ describe("invoice laporan (L3)", () => {
     void reissued;
 
     await expect(restoreCancelledInvoice(cancellation.snapshotId))
-      .rejects.toThrow("laporan ini sudah punya tagihan lain");
+      .rejects.toThrow("sudah ada tagihan lain");
     await expect(db.payments.get(paymentId)).resolves.toBeUndefined();
     expect(await db.payments.count()).toBe(1);
   });

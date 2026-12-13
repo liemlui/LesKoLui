@@ -538,12 +538,16 @@ export type AuditAction =
   | "session.reschedule"
   | "session.reprice"
   | "report.unlock"
+  /** Status laporan lama dimaterialkan menjadi final eksplisit (bukan dibuka). */
+  | "report.confirm"
   | "student.delete"
   | "payment.paid"
   | "payment.unpaid"
   | "payment.amount"
   | "payment.due"
   | "payment.cancel"
+  /** Tagihan laporan diterbitkan (atau tagihan lama ditautkan ke laporan). */
+  | "payment.issue"
   | "payment.restore"
   /** Salinan pemulihan tagihan dibuang (tidak bisa dipulihkan lagi). */
   | "payment.discard"
@@ -611,10 +615,31 @@ export interface InvoiceCancelSnapshot {
   report?: MonthlyReport;
   /** Sesi yang dicakup invoice — dipakai guard G1/G6. */
   sessionIds: string[];
+  /**
+   * Rincian sesi saat pembatalan. Snapshot lama tidak punya field ini; restore
+   * untuk snapshot lama hanya bisa memeriksa total dan wajib konfirmasi khusus.
+   */
+  sessions?: InvoiceCancelSessionSnapshot[];
+  /** Tagihan dibatalkan saat laporannya sudah tidak ada (yatim). */
+  orphan?: boolean;
+  /** Pembatalan lewat pintu koreksi duplikat, bukan pembatalan biasa. */
+  duplicateCorrection?: boolean;
+  /** Alasan yang ditulis tutor saat koreksi duplikat. */
+  reason?: string;
   /** Siklus murid sesaat sebelum pembatalan (yang dipulihkan). */
   studentBeforeCancel?: StudentBillingSnapshot;
   /** Siklus murid sesudah pembatalan — guard G8 membandingkan keadaan ini. */
   studentAfterCancel?: StudentBillingSnapshot;
+}
+
+/** Rincian sesi yang ikut dibekukan saat tagihan dibatalkan. */
+export interface InvoiceCancelSessionSnapshot {
+  id: string;
+  date: string;
+  durationHours: number;
+  cost: number;
+  studentId: string;
+  status: SessionStatus;
 }
 
 export interface Settings {
