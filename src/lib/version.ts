@@ -11,6 +11,23 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.130.0",
+    date: "2026-12-15",
+    title: "Finalisasi laporan tercatat, aging piutang WIB, pemilih Keuangan, pemisahan topik Nasional, dan katalog Cambridge lengkap",
+    items: [
+      "**Finalisasi laporan kini meninggalkan jejak (F-I/K11):** laporan yang baru difinalkan mendapat `confirmedAt` opsional dan satu audit `report.finalize` dalam transaksi yang sama. Berlaku untuk draft yang difinalkan, laporan confirmed baru, dan paket pertemuan; laporan lama tidak di-backfill, dan membuka kunci laporan membersihkan `confirmedAt`. Validasi backup ikut memeriksa tanggalnya.",
+      "**Umur piutang di Keuangan memakai WIB (F-H/K10):** `TagihanTab`, `InvoiceRow`, dan `RingkasanTab`/`financialInsights` mengirim `todayWIB()` ke `invoiceAgeDays`, sehingga tidak lagi bergantung pada zona waktu perangkat. `src/lib/finance.ts` tidak disentuh; `invoicePresentation.ts` yang terlarang masih memakai default perangkat.",
+      "**Layar Uang punya pemilih sub-layar permanen (G3-02 butir 2/K13):** `/payments` utama menampilkan empat tombol pintasan — Analitik, Tagihan (dengan badge pekerjaan), Pengeluaran, dan Rekap — sementara sub-layar tetap memakai bilah tabnya sendiri. Diukur dengan `e2e/finance.spec.ts` di Chromium.",
+      "**Teks mati laporan dibersihkan (F-D/K9):** rujukan “Tutup Bulan” dan janji “laporan susulan” yang tidak punya produsen dihapus dari panduan dan komentar; fitur laporan susulan tidak dibangun. Penjelasan kini menunjuk snapshot laporan final dan jalur koreksi yang benar-benar ada.",
+      "**Topik Nasional dipisahkan dari level internasional/MYP (K16):** `Sosiologi` tidak lagi beralias `Sociology`; topik matematika MYP/DP berbahasa Indonesia menjadi bagian `Mathematics`, dan topik Bahasa Indonesia MYP menjadi bagian `Language & Literature`. Kode Cambridge 0538/3026 memakai kunci `Bahasa Indonesia Cambridge`.",
+      "**Katalog Cambridge dilengkapi (K17):** 35 pasangan dengan silabus resmi ditambahkan pada tingkat unit/topik utama (IGCSE 16, O Level 6, AS/A Level 13); kode IGCSE Commerce menjadi 0715, IGCSE Psychology 0266, dan O Level History 2147. Lima entri O Level tanpa silabus resmi dihapus dari pilihan mapel. Pengukur cakupan kini **163/163** pasangan; sumber resmi ada di dokumen `SUMBER-KATALOG-CAMBRIDGE-2026-12-15.md`.",
+      "**Penjaga uang statis diperluas (F-J):** `moneyGate.test.ts` membaca 12 berkas beruang dan 4 berkas tanpa uang, termasuk panel laporan dan Beranda Uang, serta menolak `formatRupiahDisplay()` tanpa status buka dari gerbang uang. F-G ditutup dengan keadaan sekarang: tanpa perubahan skema atau unique index.",
+      "**Opsi kondisi dan ukuran skor (K14–K15):** dokumen `USULAN-PEMETAAN-KONDISI-DAN-UKURAN-SKOR-2026-12-15.md` memuat tiga opsi pemetaan tanpa mengubah skor, catatan ketidaksesuaian label bobot lama dengan rumus D27, dan tabel mekanis skor. Tidak ada rumus atau data skor yang diubah; katalog IB tetap belum terverifikasi (K12).",
+      "**Pemeriksaan:** gate resmi dijalankan setelah perubahan ini (types, lint, suite, build, docs); Playwright fokus `e2e/finance.spec.ts` di Chromium lulus. Rincian angka ada di `.design-audit-suite.json`.",
+      "**Batas yang berlaku:** skema tetap v16 dan tidak ada migrasi/backfill; katalog Cambridge adalah ringkasan tingkat unit dari silabus resmi, bukan seluruh learning objective; tampilan dan perilaku di perangkat pemilik belum diverifikasi mata.",
+    ],
+  },
+  {
     version: "v1.129.0",
     date: "2026-12-15",
     title: "Cockpit siklus laporan di Laporan, kartu Minggu ini di Beranda, dan panel Ringkas murid",
