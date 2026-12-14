@@ -89,7 +89,8 @@ type ReportTotals = Pick<MonthlyReport, "sessionIds" | "totalHours" | "totalCost
  *
  * Jalur perbaikan yang sah untuk laporan final (tercatat, bukan diam-diam):
  * batalkan invoice yang belum lunas lewat Keuangan → perbaiki sesi →
- * terbitkan ulang; atau terbitkan laporan susulan untuk sesi yang menyusul.
+ * terbitkan ulang; atau buat laporan baru untuk periode yang belum mencakup
+ * sesi yang menyusul.
  */
 export function frozenReportTotals(
   existing: Pick<MonthlyReport, "status" | "sessionIds" | "totalHours" | "totalCost">,
@@ -262,6 +263,7 @@ export async function unlockReport(
     }
     await db.reports.update(report.id, {
       status: "draft" as ReportStatus,
+      confirmedAt: undefined,
       // Tanda "sudah dibagikan" dilepas: versi yang beredar tidak lagi sama
       // dengan draft yang sedang diperbaiki. Jejaknya tetap ada di audit.
       // G3-05: dua penanda dibersihkan — `sharedAt` (pernyataan tutor) dan
@@ -467,7 +469,7 @@ export async function upsertReport(report: ReportWrite): Promise<string> {
   const now = timestamp();
   const period = reportPeriodOf(report);
   const normalized = { ...report, ...period } as MonthlyReport;
-  return db.transaction("rw", db.students, db.reports, db.payments, async () => {
+  return db.transaction("rw", db.students, db.reports, db.payments, db.auditLog, async () => {
     if (normalized.id) {
       const existing = await db.reports.get(normalized.id);
       if (existing) {
@@ -491,14 +493,57 @@ export async function upsertReport(report: ReportWrite): Promise<string> {
             );
           }
         }
-        await db.reports.update(existing.id, { ...normalized, createdAt: existing.createdAt });
+        const finalizingDraft = existing.status === "draft" && normalized.status === "confirmed";
+        const saved = finalizingDraft
+          ? { ...normalized, confirmedAt: now }
+          : normalized;
+        await db.reports.update(existing.id, { ...saved, createdAt: existing.createdAt });
+        if (finalizingDraft) {
+          await db.auditLog.add({
+            id: crypto.randomUUID(),
+            action: "report.finalize",
+            entityType: "report",
+            entityId: existing.id,
+            timestamp: now,
+            details: JSON.stringify({
+              totalCost: saved.totalCost,
+              totalHours: saved.totalHours,
+              sessionCount: saved.sessionIds.length,
+              periodStart: saved.periodStart,
+              periodEnd: saved.periodEnd,
+              billingMode: saved.billingMode ?? "monthly",
+            }),
+          });
+        }
         return existing.id;
       }
     }
     const id = normalized.id ?? crypto.randomUUID();
-    const created = { ...normalized, id, createdAt: normalized.createdAt ?? now };
+    const created = {
+      ...normalized,
+      id,
+      createdAt: normalized.createdAt ?? now,
+      ...(normalized.status === "confirmed" ? { confirmedAt: normalized.confirmedAt ?? now } : {}),
+    };
     await assertConfirmedScopeAvailable(created);
     await db.reports.add(created);
+    if (created.status === "confirmed") {
+      await db.auditLog.add({
+        id: crypto.randomUUID(),
+        action: "report.finalize",
+        entityType: "report",
+        entityId: id,
+        timestamp: now,
+        details: JSON.stringify({
+          totalCost: created.totalCost,
+          totalHours: created.totalHours,
+          sessionCount: created.sessionIds.length,
+          periodStart: created.periodStart,
+          periodEnd: created.periodEnd,
+          billingMode: created.billingMode ?? "monthly",
+        }),
+      });
+    }
     return id;
   });
 }

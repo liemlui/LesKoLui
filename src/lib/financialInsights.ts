@@ -63,8 +63,9 @@ export function buildInsightContext(args: {
   reports: readonly { studentId: string; status?: string; pdfGeneratedAt?: string }[];
   students: readonly { id: string; name: string }[];
   month: string;
+  today?: string;
 }): InsightContext {
-  const { payments, reports, students, month } = args;
+  const { payments, reports, students, month, today } = args;
   const monthPayments = payments.filter((p) => p.month === month);
   const totalBilled = monthPayments.reduce((s, p) => s + p.totalCost, 0);
   const invoicePaid = monthPayments.filter((p) => p.status === "PAID").reduce((s, p) => s + p.totalCost, 0);
@@ -78,7 +79,7 @@ export function buildInsightContext(args: {
   const agedPiutang = payments
     .filter((p) => p.status === "UNPAID")
     .reduce((sum, p) => {
-      return invoiceAgeDays(p) > 60 ? sum + p.totalCost : sum;
+      return invoiceAgeDays(p, today) > 60 ? sum + p.totalCost : sum;
     }, 0);
 
   // Days-to-pay proxy: lama dari periodEnd (atau bulan tagihan) ke paidAt

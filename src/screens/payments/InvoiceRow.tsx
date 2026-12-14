@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { MonthlyReport, Payment, Session, Settings, Student } from "../../db/types";
 import { reportDisplayStatus } from "../../db/types";
-import { formatRupiah, monthLabel, periodLabel } from "../../lib/format";
+import { formatRupiah, monthLabel, periodLabel, todayWIB } from "../../lib/format";
 import { labelDueAt, hasNoDueDateLabel, formatInvoiceDueLabel } from "../../lib/invoiceDueLabel";
 import { AGE_BUCKET_LABEL, ageBucket, invoiceAgeDays, invoiceDueAt } from "../../lib/finance";
 import { formatNominalSaatKetik, pesanNominal, tampilkanNominal } from "../../lib/amountInput";
@@ -119,7 +119,7 @@ export default function InvoiceRow({
   const metaLine = standaloneManual
     ? "Nominal manual · tanpa sesi"
     : `${sessions.length} pertemuan · ${totalHours} jam · ${periodLbl || "tanpa periode"}`;
-  const ageLabel = paid ? null : AGE_BUCKET_LABEL[ageBucket(invoiceAgeDays(invoice))];
+  const ageLabel = paid ? null : AGE_BUCKET_LABEL[ageBucket(invoiceAgeDays(invoice, todayWIB()))];
 
   return (
     <li>

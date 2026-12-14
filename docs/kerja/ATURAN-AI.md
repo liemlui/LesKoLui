@@ -237,6 +237,23 @@ Pertanyaan baru ke pemilik hanya sah untuk tiga hal: mengubah uang, mengubah per
 
 Pengecek baca-saja untuk populasi data nyata (tagihan dobel, yatim, laporan statusless bertagihan, tagihan manual/PAID belum terhubung) ada di `.design-audit/audit/2026-12-13/read-only-integrity-check.js`; skrip itu tidak menulis ke IndexedDB.
 
+### 4.13 Keputusan pemilik 2026-12-15 (tindak lanjut temuan audit, atribusi topik, dan katalog)
+
+> Bagian **baru di akhir §4**, bukan sisipan — nomor §4.1–§4.12 dan §5–§9 tidak bergeser. Kode K8–K17 melanjutkan K1–K7; kode `D30`–`D33` di `docs/arsip/CHECKLIST.md` adalah label lama daftar fitur dan tidak dipakai untuk keputusan ini.
+
+| Nomor | Keputusan | Akibat yang mengikat |
+|---|---|---|
+| K8 | **F-G ditutup dengan keadaan sekarang.** | Transaksi pembuatan tagihan, uji dua tab, dan Koreksi duplikat ber-PIN dianggap cukup. Tidak ada perubahan skema, tidak ada unique index, dan duplikat lama tidak dibersihkan otomatis. |
+| K9 | **F-D: perbaiki teks mati; jangan membangun fitur laporan susulan sekarang.** | Rujukan “Tutup Bulan” dan janji “laporan susulan” yang tidak punya produsen harus dihapus dari UI/komentar dan diganti dengan penjelasan jalur yang benar-benar ada. `supplementalForReportId` tidak diberi produsen baru. |
+| K10 | **F-H: perbaiki aging piutang lewat pemanggil, bukan `finance.ts`.** | `TagihanTab` dan pemanggil UI lain mengirim `todayWIB()` ke `invoiceAgeDays`; `src/lib/finance.ts` tetap tidak disentuh. Tidak ada perubahan nominal. |
+| K11 | **F-I: tambah `confirmedAt` opsional dan audit finalisasi untuk laporan baru.** | Hanya laporan yang baru difinalkan setelah perubahan ini yang mendapat `confirmedAt` dan jejak audit finalisasi; tidak ada backfill atau pengisian ulang laporan lama. `payment.issue` yang sudah ada tetap berlaku. |
+| K12 | **D5: katalog IB tetap berstatus belum terverifikasi.** | Jangan menyebut katalog IB terverifikasi terhadap panduan resmi sampai benar-benar dicocokkan dengan sumber resmi yang tersedia. Tidak ada perubahan data katalog IB dari keputusan ini. |
+| K13 | **G3-02 butir 2: tambah pemilih sub-layar Keuangan permanen di layar utama.** | `/payments` utama mendapat pemilih sub-layar; navigasi, tata letak, dan ukuran sentuh harus diukur dengan tes tampilan tanpa melanggar keputusan tampilan final. |
+| K14 | **Pemetaan ulang langkah kondisi: susun opsi dulu tanpa mengubah skor.** | Agen menyiapkan beberapa opsi pemetaan dan konsekuensinya; belum ada perubahan urutan, label, atau perhitungan skor sampai pemilik memilih. |
+| K15 | **Keadilan skor: ukur dulu sebelum mengusulkan rumus baru.** | Tidak ada perubahan rumus D27 tanpa pengukuran yang dapat dipertanggungjawabkan; data asli hanya boleh dipakai bila tersedia sah dan tidak diubah. |
+| K16 | **Pisahkan atribusi topik Nasional dari level internasional/MYP.** | Topik berlabel internasional/MYP tidak boleh tercampur pada hasil mapel Nasional; pembersihan peta alias/indeks harus mempertahankan topik Nasional yang sah dan diuji. |
+| K17 | **Tambah seluruh pasangan katalog Cambridge yang resmi ada.** | Dari daftar awal 40, verifikasi menemukan **35 pasangan dengan silabus resmi** (IGCSE 16, O Level 6, AS/A Level 13); kelima entri O Level tanpa silabus resmi dihapus dari pilihan mapel, dan tiga kode dikoreksi (IGCSE Commerce 0715, IGCSE Psychology 0266, O Level History 2147). Semua topik harus punya sumber silabus resmi yang dapat ditelusuri; jangan mengarang topik atau kode. |
+
 ---
 
 ## 5. Fakta kode yang mengikat

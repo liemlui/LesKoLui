@@ -80,9 +80,9 @@ export const CAMBRIDGE_IGCSE_GROUPS: SubjectGroup[] = [
   {
     group: "Humanities & Social Sciences",
     subjects: [
-      "Economics (0455)", "Business Studies (0450)", "Commerce (0452)", "Accounting (0452)",
+      "Economics (0455)", "Business Studies (0450)", "Commerce (0715)", "Accounting (0452)",
       "History (0470)", "Geography (0460)",
-      "Global Perspectives (0457)", "Sociology (0495)", "Psychology (0478)",
+      "Global Perspectives (0457)", "Sociology (0495)", "Psychology (0266)",
     ],
   },
   {
@@ -112,26 +112,25 @@ export const CAMBRIDGE_OLEVEL_GROUPS: SubjectGroup[] = [
     group: "Sciences",
     subjects: [
       "Biology (5090)", "Chemistry (5070)", "Physics (5054)",
-      "Combined Science (5129)", "Physical Science (5150)",
+      "Combined Science (5129)",
     ],
   },
   {
     group: "Humanities",
     subjects: [
       "Economics (2281)", "Commerce (7100)", "Accounting (7707)",
-      "History (2059)", "Geography (2217)",
+      "History (2147)", "Geography (2217)",
     ],
   },
   {
     group: "Languages",
     subjects: [
-      "English Language (1123)", "Bahasa Indonesia (3026)",
-      "French (3015)", "Spanish (3080)",
+      "English Language (1123)",
     ],
   },
   {
     group: "Computing",
-    subjects: ["Computer Science (2210)", "Information & Communication Technology (2210)"],
+    subjects: ["Computer Science (2210)"],
   },
 ];
 

@@ -110,7 +110,9 @@ describe("pemulihan paket (L2)", () => {
     expect(await db.sessions.bulkGet(sessionIds)).toHaveLength(2);
     expect(await db.sessions.bulkGet(sessionIds)).not.toContain(undefined);
 
-    const snapshots = await db.auditLog.toArray();
+    const audits = await db.auditLog.toArray();
+    expect(audits.map((entry) => entry.action).sort()).toEqual(["payment.cancel", "report.finalize"]);
+    const snapshots = audits.filter((entry) => entry.action === "payment.cancel");
     expect(snapshots).toHaveLength(1);
     expect(snapshots[0]).toMatchObject({ action: "payment.cancel", entityType: "payment", entityId: issued.paymentId });
     const parsed = JSON.parse(snapshots[0].details ?? "{}");
@@ -156,7 +158,7 @@ describe("pemulihan paket (L2)", () => {
     // Snapshot tidak ditawarkan lagi setelah dipulihkan.
     expect(await listInvoiceCancellations()).toHaveLength(0);
     const actions = (await db.auditLog.toArray()).map((entry) => entry.action).sort();
-    expect(actions).toEqual(["payment.cancel", "payment.restore"]);
+    expect(actions).toEqual(["payment.cancel", "payment.restore", "report.finalize"]);
   });
 
   it("pemulihan kedua kali idempoten (no-op, tidak menimpa apa pun)", async () => {
@@ -170,7 +172,7 @@ describe("pemulihan paket (L2)", () => {
     const again = await restoreCancelledInvoice(cancellation.snapshotId);
     expect(again).toEqual({ status: "noop", kind: "package" });
     expect(await db.payments.get(issued.paymentId)).toEqual(restored);
-    expect(await db.auditLog.count()).toBe(2);
+    expect(await db.auditLog.count()).toBe(3);
   });
 
   it("kembali ke titik yang lebih tua menimpa keadaan sekarang (salah pulihkan → pilih titik lain)", async () => {

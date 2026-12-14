@@ -29,16 +29,11 @@
  * 3. **Tidak ada satu penulisan yang dipetakan ke dua kunci berbeda.** Tabrakan
  *    alias membuat pencarian meleset tanpa gejala.
  *
- * Yang **diterima sebagai kaidah, bukan cacat** — dan sengaja tidak ditegakkan:
- * `Sosiologi` masih alias `Sociology`, sehingga daftar topiknya memuat level
- * DP/IGCSE **dan** SMA. Itu membawa label kurikulum yang membingungkan ("DP"
- * pada layar murid Nasional), tetapi **memilih** alias internasional untuk
- * Sosiologi Nasional adalah keputusan atribusi kurikulum: katalog Sosiologi
- * Nasional belum ada. Selama katalognya belum ada, menautkannya ke Sociology
- * memberi tutor sesuatu alih-alih kosong — dan kosong adalah pilihan yang
- * dibenarkan `ibTopics.ts` untuk mapel tanpa katalog. **Keputusan mana yang
- * dipakai adalah keputusan pemilik, bukan agen**; yang bisa dilakukan agen
- * adalah membuat keadaannya terlihat, dan itulah yang dicetak tes ini.
+ * Keputusan pemilik 2026-12-15 (K16) menutup pengecualian lama: topik berlabel
+ * internasional/MYP tidak boleh tercampur dengan topik Nasional. Tiga
+ * penyesuaian yang dikunci: `Sosiologi` tidak lagi beralias `Sociology`,
+ * matematika MYP/DP berbahasa Indonesia menjadi bagian `Mathematics`, dan
+ * Bahasa Indonesia MYP menjadi bagian `Language & Literature`.
  *
  * **Batas kejujuran.** Tes ini membuktikan tiga aturan di atas dan **mencetak
  * daftar lengkapnya**, bukan menilai apakah setiap pemetaan "benar" secara
@@ -61,10 +56,8 @@ const LEVEL_INTERNASIONAL = /^(MYP|DP|IGCSE|O Level|A Level|AP)\b/i;
 /**
  * Nama mapel yang dipakai `NATIONAL_GROUPS` — sumber kebenaran untuk aturan 2.
  *
- * `Matematika` dan `Sosiologi` sengaja **tidak** masuk daftar "harus bersih":
- * keduanya memang punya entri internasional di indeksnya sendiri (Matematika
- * punya unit DP berbahasa Indonesia; Sosiologi bertaut ke Sociology). Keduanya
- * dicetak sebagai catatan, bukan kegagalan.
+ * Semua nama mapel Nasional harus bersih dari level internasional di indeks
+ * yang ditautkan oleh aliasnya (K16).
  */
 const MAPEL_NASIONAL = NATIONAL_GROUPS.flatMap((g) => [...g.subjects]);
 const MAPEL_AP = AP_GROUPS.flatMap((g) => [...g.subjects]);
@@ -163,11 +156,7 @@ describe("peta alias — daftar yang bisa direproduksi (C7)", () => {
     expect(tabrakan, `Tabrakan alias: ${tabrakan.join(" | ")}`).toEqual([]);
   });
 
-  /**
-   * Catatan yang **dicetak, bukan digagalkan** — keputusan atribusi kurikulum
-   * milik pemilik, dan tes tidak berhak memutuskannya. Lihat kepala berkas.
-   */
-  it("mencatat pemetaan lintas kurikulum yang masih terbuka untuk keputusan pemilik", () => {
+  it("tidak ada mapel Nasional yang topiknya mencampur level internasional/MYP (K16)", () => {
     const campuran: string[] = [];
     for (const nama of MAPEL_NASIONAL) {
       const level = new Set<string>();
@@ -180,13 +169,10 @@ describe("peta alias — daftar yang bisa direproduksi (C7)", () => {
         campuran.push(`${nama}: ${[...level].sort().join(", ")}`);
       }
     }
-    console.log(
-      ["", "── MAPEL NASIONAL YANG TOPIKNYA MENCAMPUR LEVEL (keputusan pemilik) ──",
-        ...(campuran.length > 0 ? campuran : ["(tidak ada)"]), ""].join("\n"),
-    );
-    // Invarian yang sah ditegakkan: pencampuran hanya boleh terjadi pada mapel
-    // yang memang punya katalog Nasional sendiri. Mapel lain harus bersih —
-    // itu sudah dijaga tes sebelumnya.
-    expect(Array.isArray(campuran)).toBe(true);
+    expect(campuran, `Mapel Nasional yang mencampur level: ${campuran.join(" | ")}`).toEqual([]);
+  });
+
+  it("Sosiologi Nasional tidak tertaut ke Sociology", () => {
+    expect(resolveSubjectAliases("Sosiologi").map(normalizeSubject)).toEqual(["sosiologi"]);
   });
 });

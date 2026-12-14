@@ -193,7 +193,7 @@ export default function TagihanTab({
     };
     for (const { payment } of billRows) {
       if (payment.status !== "UNPAID") continue;
-      const bucket = ageBucket(invoiceAgeDays(payment));
+      const bucket = ageBucket(invoiceAgeDays(payment, todayWIB()));
       buckets[bucket].amount += payment.totalCost;
       buckets[bucket].count += 1;
     }
@@ -215,11 +215,11 @@ export default function TagihanTab({
   const visibleBillRows = useMemo(() => {
     const rows = filteredBillRows.filter((row) => (
       agingFilter === "all"
-      || (row.payment.status === "UNPAID" && ageBucket(invoiceAgeDays(row.payment)) === agingFilter)
+      || (row.payment.status === "UNPAID" && ageBucket(invoiceAgeDays(row.payment, todayWIB())) === agingFilter)
     ));
     if (invoiceStatusFilter === "unpaid") {
       rows.sort((a, b) => {
-        const ageDifference = invoiceAgeDays(b.payment) - invoiceAgeDays(a.payment);
+        const ageDifference = invoiceAgeDays(b.payment, todayWIB()) - invoiceAgeDays(a.payment, todayWIB());
         return ageDifference || b.payment.totalCost - a.payment.totalCost;
       });
     }

@@ -696,7 +696,7 @@ export default function StudentDetail() {
             Cara murid ini ditagih. Ubah lewat <strong>Edit Profil → Siklus Tagihan</strong>; perubahan hanya memengaruhi sesi yang belum ditagih.
           </p>
           <ul className="space-y-2 text-xs leading-relaxed text-[var(--ink-strong)]">
-            <li><strong>Bulanan (Tutup Bulan)</strong> — sesi yang dapat ditagih digabung per bulan lewat Tutup Bulan di Keuangan.</li>
+            <li><strong>Bulanan</strong> — sesi yang dapat ditagih digabung dalam laporan bulanan; tagihannya diterbitkan dari Keuangan.</li>
             <li><strong>Paket per N pertemuan</strong> — tagihan dibuat setiap N pertemuan (sesi tertua lebih dulu); sisa yang belum genap ditagih lewat Tagihan Penutup.</li>
             <li><strong>Manual</strong> — buat tagihan nominal bebas tanpa mengambil sesi otomatis.</li>
           </ul>

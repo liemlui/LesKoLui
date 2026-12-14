@@ -1527,7 +1527,7 @@ export default function MonthlyReportPage() {
             <section>
               <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Siklus Tagihan Murid</h3>
               <ul className="mt-2 space-y-2 text-xs leading-relaxed">
-                <li><strong>Bulanan</strong> — gabung sesi yang dapat ditagih lewat Tutup Bulan.</li>
+                <li><strong>Bulanan</strong> — sesi yang dapat ditagih digabung dalam laporan bulanan; tagihan diterbitkan dari Keuangan.</li>
                 <li><strong>Paket per N pertemuan</strong> — tagihan setiap N pertemuan (8, 10, 12, dst). Sesi tertua ditagih lebih dulu; sisa yang belum genap ditagih lewat <em>Tagihan Penutup</em>.</li>
                 <li><strong>Manual</strong> — buat tagihan nominal bebas tanpa mengambil sesi otomatis.</li>
               </ul>
@@ -1538,7 +1538,7 @@ export default function MonthlyReportPage() {
               <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed">
                 <li><strong>Draft</strong> masih bisa diubah atau dihapus. <strong>Final</strong> mengunci periode laporan.</li>
                 <li>Finalisasi laporan <strong>tidak membuat invoice</strong>. Buka Keuangan → Penagihan untuk menerbitkan atau memeriksa tagihan.</li>
-                <li>Bulan yang sudah <strong>Tutup Buku</strong> tidak bisa masuk laporan baru.</li>
+                <li>Laporan final memakai snapshot sesi yang dikunci; sesi yang dicatat setelahnya tidak otomatis masuk.</li>
                 <li>Sesi yang sudah masuk laporan final tidak akan dipakai ulang oleh laporan lain.</li>
               </ul>
             </section>

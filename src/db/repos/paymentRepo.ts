@@ -611,7 +611,7 @@ async function createSessionCountInvoiceAtomic(
   studentId: string,
   options: CreateSessionCountInvoiceOptions,
 ): Promise<SessionCountInvoiceResult> {
-  return db.transaction("rw", db.students, db.sessions, db.reports, db.payments, async () => {
+  return db.transaction("rw", db.students, db.sessions, db.reports, db.payments, db.auditLog, async () => {
     const student = await db.students.get(studentId);
     if (!student) throw new Error("Murid tidak ditemukan");
     if (billingPolicyOf(student) !== "session_count") {
@@ -693,6 +693,7 @@ async function createSessionCountInvoiceAtomic(
       periodStart,
       periodEnd,
       status: "confirmed",
+      confirmedAt: createdAt,
       billingMode: "session_count",
       billingSessionCount: selected.length,
       finalBillingBatch: finalBatch || undefined,
@@ -712,6 +713,21 @@ async function createSessionCountInvoiceAtomic(
     };
     if (reusableDraft) await db.reports.put(report);
     else await db.reports.add(report);
+    await db.auditLog.add({
+      id: crypto.randomUUID(),
+      action: "report.finalize",
+      entityType: "report",
+      entityId: reportId,
+      timestamp: createdAt,
+      details: JSON.stringify({
+        totalCost,
+        totalHours,
+        sessionCount: selectedIds.length,
+        periodStart,
+        periodEnd,
+        billingMode: "session_count",
+      }),
+    });
     const paymentId = await syncReportPaymentRecord(report);
     if (!paymentId) throw new Error("Tagihan paket gagal diterbitkan");
     if (billingPolicyAfterBatch) {

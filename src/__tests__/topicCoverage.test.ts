@@ -51,77 +51,7 @@ const CURRICULA: ReadonlyArray<{
  * punya topik akan menggagalkan test pertama sampai entri di bawah diputuskan.
  * Hapus dari daftar ini begitu katalognya diisi (mis. oleh audit §6 P3).
  */
-const KNOWN_TOPIcless: ReadonlyArray<readonly [string, string]> = [
-  // ── IB MYP ──
-  // (6 mapel MYP — Language & Literature · Language Acquisition · Individuals &
-  //  Societies · Arts · PHE · Design — DIHAPUS dari daftar ini 2026-10-05 karena
-  //  katalognya sudah ada di `IB_TOPICS`; lihat riwayat §PEKERJAAN #3.)
-  // ── IB DP ──
-  // (10 mapel DP — Philosophy · Global Politics · Digital Society · Design
-  //  Technology · SEHS · Visual Arts · Music · Theatre · Film · Dance — DIHAPUS
-  //  dari daftar ini 2026-10-05 karena katalognya sudah ada di `IB_TOPICS`.)
-  // ── Cambridge IGCSE ──
-  ["Cambridge IGCSE", "Combined Science (0653)"],
-  ["Cambridge IGCSE", "Co-ordinated Sciences (0654)"],
-  ["Cambridge IGCSE", "Commerce (0452)"],
-  ["Cambridge IGCSE", "Accounting (0452)"],
-  ["Cambridge IGCSE", "Environmental Management (0680)"],
-  ["Cambridge IGCSE", "Marine Science (0697)"],
-  ["Cambridge IGCSE", "Sociology (0495)"],
-  ["Cambridge IGCSE", "Psychology (0478)"],
-  // Global Perspectives = rumpun berpikir kritis (TOK/EE di DP), katalognya hanya
-  // ada di level DP — bukan di IGCSE.
-  ["Cambridge IGCSE", "Global Perspectives (0457)"],
-  ["Cambridge IGCSE", "English Literature (0486)"],
-  ["Cambridge IGCSE", "Bahasa Indonesia (0538)"],
-  ["Cambridge IGCSE", "French (0520)"],
-  ["Cambridge IGCSE", "Spanish (0530)"],
-  ["Cambridge IGCSE", "German (0525)"],
-  ["Cambridge IGCSE", "ICT (0417)"],
-  ["Cambridge IGCSE", "Art & Design (0400)"],
-  ["Cambridge IGCSE", "Music (0410)"],
-  ["Cambridge IGCSE", "Physical Education (0413)"],
-  // ── Cambridge O Level ──
-  ["Cambridge O Level", "Combined Science (5129)"],
-  ["Cambridge O Level", "Physical Science (5150)"],
-  ["Cambridge O Level", "Commerce (7100)"],
-  ["Cambridge O Level", "Accounting (7707)"],
-  ["Cambridge O Level", "History (2059)"],
-  ["Cambridge O Level", "Geography (2217)"],
-  ["Cambridge O Level", "Bahasa Indonesia (3026)"],
-  ["Cambridge O Level", "French (3015)"],
-  ["Cambridge O Level", "Spanish (3080)"],
-  ["Cambridge O Level", "Computer Science (2210)"],
-  ["Cambridge O Level", "Information & Communication Technology (2210)"],
-  // ── Cambridge AS/A Level ──
-  ["Cambridge AS/A Level", "Business (9609)"],
-  ["Cambridge AS/A Level", "Global Perspectives & Research (9239)"],
-  ["Cambridge AS/A Level", "Thinking Skills (9694)"],
-  ["Cambridge AS/A Level", "History (9489)"],
-  ["Cambridge AS/A Level", "Geography (9696)"],
-  ["Cambridge AS/A Level", "Sociology (9699)"],
-  ["Cambridge AS/A Level", "Law (9084)"],
-  ["Cambridge AS/A Level", "Information Technology (9626)"],
-  ["Cambridge AS/A Level", "English Language (9093)"],
-  ["Cambridge AS/A Level", "English Literature (9695)"],
-  ["Cambridge AS/A Level", "Art & Design (9479)"],
-  ["Cambridge AS/A Level", "Music (9483)"],
-  ["Cambridge AS/A Level", "Drama (9482)"],
-  ["Cambridge AS/A Level", "Media Studies (9607)"],
-  // ── AP ──
-  // (Seluruh mapel AP — termasuk AP Environmental Science, empat bahasa AP, dua
-  //  seni AP, dua desain AP, dan Seminar/Research — DIHAPUS dari daftar ini
-  //  2026-10-17 bersama butir C3, karena katalognya sudah ada di `IB_TOPICS`.
-  //  Sebelumnya mereka "lolos" lewat dua jalan yang menyesatkan: alias ke mapel
-  //  AP lain (mis. AP Environmental Science ⇸ AP Biology), atau memang belum
-  //  punya katalog sama sekali.)
-  // ── National ──
-  // (Delapan mapel Nasional — Sastra Indonesia · Sastra Inggris · Informatika ·
-  //  Pendidikan Agama · PKn / PPKN · Seni Budaya · Penjaskes · BK — DIHAPUS dari
-  //  daftar ini 2026-10-17 karena katalognya sudah ada. Penjaganya sekarang di
-  //  `topicCatalogNationalAp.test.ts`, yang menguji keterjangkauan lewat filter
-  //  kurikulum — bukan sekadar keberadaan entri.)
-];
+const KNOWN_TOPIcless: ReadonlyArray<readonly [string, string]> = [];
 
 const knownSet = new Set(KNOWN_TOPIcless.map(([c, s]) => `${c} :: ${s}`));
 

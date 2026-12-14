@@ -362,6 +362,7 @@ export default function RingkasanTab({
           reports: reports ?? [],
           students: students ?? [],
           month: targetMonth,
+          today: todayStr,
         }),
       });
       if (aiInsightRequestRef.current !== requestId) return;

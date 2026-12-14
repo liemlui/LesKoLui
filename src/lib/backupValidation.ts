@@ -225,6 +225,7 @@ function validateReport(
   validateNumbers(errors, "reports", row, id, "totalHours");
   validateNumbers(errors, "reports", row, id, "totalCost");
   validateDateString(errors, "reports", row, id, "createdAt");
+  validateDateString(errors, "reports", row, id, "confirmedAt");
 }
 
 // ── Payment validator ──────────────────────────────────────────────

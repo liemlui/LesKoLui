@@ -396,14 +396,14 @@ export default function ReportScopeControls({
       )}
 
       {protectedNewSessionCount > 0 && (
-        <p className="rounded-lg border border-[var(--border-warn)] bg-[var(--bg-warn)] px-2.5 py-1.5 text-xs text-[var(--ink-warn)]">
-          🔒 {protectedNewSessionCount} sesi baru tidak dimasukkan ke invoice yang sudah manual/lunas. {packageStudent || report?.billingMode === "session_count"
-            ? "Sesi tersebut tetap masuk antrean Tagihan untuk paket berikutnya."
-            : student && billingPolicyOf(student) === "manual"
-              ? "Buat laporan susulan secara manual dari sesi tersebut."
-              : "Gunakan Tutup Bulan untuk membuat laporan susulan."}
-        </p>
-      )}
+          <p className="rounded-lg border border-[var(--border-warn)] bg-[var(--bg-warn)] px-2.5 py-1.5 text-xs text-[var(--ink-warn)]">
+            🔒 {protectedNewSessionCount} sesi baru tidak dimasukkan ke invoice yang sudah manual/lunas. {packageStudent || report?.billingMode === "session_count"
+              ? "Sesi tersebut tetap masuk antrean Tagihan untuk paket berikutnya."
+              : student && billingPolicyOf(student) === "manual"
+                ? "Laporan ini tidak memasukkan sesi tersebut. Tagih terpisah lewat tagihan manual, atau pilih periode yang belum mencakup sesi itu."
+                : "Laporan final memakai snapshot sesi yang terkunci. Sesi itu tidak otomatis masuk ke laporan ini; bila perlu, pilih periode yang belum tercakup untuk laporan terpisah atau buka kunci laporan setelah syaratnya terpenuhi."}
+          </p>
+        )}
 
       <ConfirmSheet
         open={Boolean(draftToDelete)}

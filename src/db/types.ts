@@ -382,6 +382,8 @@ export interface MonthlyReport {
   periodEnd: string;
   /** Status laporan: draft (bisa dibatalkan) atau confirmed (final, kompatibilitas nama lama). */
   status?: ReportStatus;
+  /** Waktu laporan baru difinalkan (ISO). Tidak diisi untuk laporan lama (tanpa backfill). */
+  confirmedAt?: string;
   /** Billing identity; missing on legacy reports means an ordinary period report. */
   billingMode?: ReportBillingMode;
   /** Immutable quota snapshot for a session-count invoice. */
@@ -540,6 +542,8 @@ export type AuditAction =
   | "report.unlock"
   /** Status laporan lama dimaterialkan menjadi final eksplisit (bukan dibuka). */
   | "report.confirm"
+  /** Laporan baru difinalkan (bukan materialisasi laporan lama tanpa status). */
+  | "report.finalize"
   | "student.delete"
   | "payment.paid"
   | "payment.unpaid"

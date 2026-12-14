@@ -23,6 +23,7 @@ import RingkasanTab from "./payments/RingkasanTab";
 import TagihanTab from "./payments/TagihanTab";
 import PengeluaranTab from "./payments/PengeluaranTab";
 import RekapTab from "./payments/RekapTab";
+import FinanceSubnav from "./payments/FinanceSubnav";
 
 type Tab = "ringkasan" | "tagihan" | "pengeluaran" | "rekap";
 
@@ -251,6 +252,7 @@ export default function PaymentsPage() {
             fullWidth
           />
         )}
+        {!activeTab && <FinanceSubnav onOpen={bukaSub} tagihanBadge={tagihanBadge} />}
       </div>
 
       <div className="space-y-4 p-4">

@@ -33,6 +33,16 @@ test("finance data stays connected across summary, expenses, and audit", async (
   await expect(page).toHaveURL(/month=2026-06/);
   await expect(page.getByText("Juni 2026", { exact: true }).first()).toBeVisible();
 
+  // Pemilih sub-layar permanen di layar utama (G3-02 butir 2).
+  const subnav = page.getByRole("navigation", { name: "Pilih sub-layar Keuangan" });
+  await expect(subnav).toBeVisible();
+  await subnav.getByRole("button", { name: "Rekap tahunan", exact: true }).click();
+  await expect(page).toHaveURL(/tab=rekap/);
+  await expect(page.getByRole("heading", { name: "Rekap tahunan", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Kembali ke Uang/ }).click();
+  await expect(page).toHaveURL(/\/payments\?month=2026-06/);
+  await expect(subnav).toBeVisible();
+
   // ── Layar Uang: tiga blok tetap (sejak 2026-10-07) ──
   // `/payments` polos TIDAK lagi memuat analitik maupun tab; keempat rincian
   // hidup sebagai sub-layar `?tab=`. Blok "Bulan ini" tetap memuat angka kas

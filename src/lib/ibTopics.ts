@@ -584,28 +584,28 @@ export const IB_TOPICS: TopicEntry[] = [
     "Scatter plot & korelasi",
   ], "matematika data statistik"),
 
-  ...mk("Matematika", "MYP 3-4", "MYP 3-4 / Grade 8-9", "Aljabar", [
+  ...mk("Mathematics", "MYP 3-4", "MYP 3-4 / Grade 8-9", "Aljabar", [
     "Persamaan linear & SPLDV — metode eliminasi substitusi",
     "Persamaan kuadrat — tiga metode",
     "Fungsi — notasi, domain, range, grafik",
     "Barisan & deret — aritmatika, geometri",
     "Eksponen & logaritma",
   ]),
-  ...mk("Matematika", "MYP 3-4", "MYP 3-4 / Grade 8-9", "Geometri & Trigonometri", [
+  ...mk("Mathematics", "MYP 3-4", "MYP 3-4 / Grade 8-9", "Geometri & Trigonometri", [
     "Teorema Pythagoras & aplikasi",
     "Lingkaran — teorema, busur, juring",
     "Transformasi — translasi, refleksi, rotasi, dilatasi",
     "Bangun ruang — volume & luas permukaan",
     "Trigonometri — sin cos tan, aturan sinus cosinus",
   ]),
-  ...mk("Matematika", "MYP 3-4", "MYP 3-4 / Grade 8-9", "Statistika & Peluang", [
+  ...mk("Mathematics", "MYP 3-4", "MYP 3-4 / Grade 8-9", "Statistika & Peluang", [
     "Mean, median, modus — data tunggal & kelompok",
     "Standar deviasi & variansi",
     "Peluang — dasar, majemuk, bersyarat",
     "Distribusi binomial & normal",
     "Scatter plot & regresi linear",
   ]),
-  ...mk("Matematika", "DP", "IB DP", "Kalkulus", [
+  ...mk("Mathematics", "DP", "IB DP", "Kalkulus", [
     "Limit fungsi",
     "Turunan — aturan dasar, rantai, product, quotient",
     "Aplikasi turunan — stasioner, optimasi, related rates",
@@ -614,7 +614,7 @@ export const IB_TOPICS: TopicEntry[] = [
     "Aplikasi integral — luas area & volume revolusi",
     "Persamaan diferensial",
   ]),
-  ...mk("Matematika", "DP", "IB DP", "Statistika Lanjut", [
+  ...mk("Mathematics", "DP", "IB DP", "Statistika Lanjut", [
     "Distribusi normal & binomial",
     "Confidence intervals",
     "Uji hipotesis — z-test, t-test, chi-squared",
@@ -1637,7 +1637,7 @@ export const IB_TOPICS: TopicEntry[] = [
   // ═══════════════════════════════════════════════════════════════════════════
   // LANGUAGE & LITERATURE
   // ═══════════════════════════════════════════════════════════════════════════
-  ...mk("Bahasa Indonesia", "MYP 3-4", "MYP 3-4 / Grade 8-9", "Membaca & Sastra", [
+  ...mk("Language & Literature", "MYP 3-4", "MYP 3-4 / Grade 8-9", "Membaca & Sastra", [
     "Analisis cerpen — unsur intrinsik & ekstrinsik",
     "Analisis novel — tema, karakter, alur, latar",
     "Analisis puisi — majas, citraan, diksi, rima",
@@ -1646,14 +1646,14 @@ export const IB_TOPICS: TopicEntry[] = [
     "Teks laporan & deskripsi",
     "Teks prosedur",
   ]),
-  ...mk("Bahasa Indonesia", "MYP 3-4", "MYP 3-4 / Grade 8-9", "Menulis", [
+  ...mk("Language & Literature", "MYP 3-4", "MYP 3-4 / Grade 8-9", "Menulis", [
     "Esai argumentatif — struktur & pengembangan argumen",
     "Karya ilmiah — rumusan masalah, metodologi, pembahasan",
     "Surat resmi & tidak resmi",
     "Cerita pendek — penulisan kreatif",
     "Pidato & teks presentasi",
   ]),
-  ...mk("Bahasa Indonesia", "MYP 3-4", "MYP 3-4 / Grade 8-9", "Tata Bahasa", [
+  ...mk("Language & Literature", "MYP 3-4", "MYP 3-4 / Grade 8-9", "Tata Bahasa", [
     "Kata baku & PUEBI",
     "Kalimat efektif — konjungsi & kohesi",
     "Paragraf — koherensi & pengembangan",
@@ -3850,6 +3850,303 @@ export const IB_TOPICS: TopicEntry[] = [
     "Refleksi kritis atas pilihan artistik",
     "Menghubungkan karya dengan isu nyata",
   ]),
+
+  // ── Cambridge IGCSE / O Level / AS & A Level tambahan (K17, 2026-12-15) ─────
+  // Daftar tingkat unit dari Content overview / Subject content silabus resmi.
+  // Sumber halaman dan PDF resmi ada di docs/kerja/SUMBER-KATALOG-CAMBRIDGE-2026-12-15.md.
+  ...mk("Combined Science", "IGCSE", "IGCSE", "Cambridge IGCSE Combined Science", [
+    "Biology: characteristics of living organisms and cells",
+    "Biology: enzymes and nutrition",
+    "Biology: respiration, transport and coordination",
+    "Chemistry: states of matter and atomic structure",
+    "Chemistry: bonding and chemical reactions",
+    "Physics: forces, motion and energy",
+    "Physics: waves, electricity and magnetism",
+    "Practical skills and experimental method",
+  ], "science combined"),
+  ...mk("Co-ordinated Sciences", "IGCSE", "IGCSE", "Cambridge IGCSE Co-ordinated Sciences", [
+    "Biology: cells, enzymes and nutrition",
+    "Biology: transport, respiration and coordination",
+    "Chemistry: matter, bonding and reactions",
+    "Physics: forces, motion and energy",
+    "Physics: waves, electricity and magnetism",
+    "Practical skills and experimental method",
+  ], "coordinated science double award"),
+  ...mk("Environmental Management", "IGCSE", "IGCSE", "Cambridge IGCSE Environmental Management", [
+    "Rocks and minerals and their exploitation",
+    "Energy and the environment",
+    "Agriculture and the environment",
+    "Water and its management",
+    "Oceans and fisheries",
+    "Managing natural hazards",
+    "The atmosphere and human activities",
+    "Human population",
+    "Natural ecosystems and human activities",
+  ], "environment management"),
+  ...mk("Marine Science", "IGCSE", "IGCSE", "Cambridge IGCSE Marine Science", [
+    "The Earth and its oceans",
+    "Sea water",
+    "Marine organisms",
+    "Nutrients and energy",
+    "Marine ecology",
+    "Human influences on the marine environment",
+  ]),
+  ...mk("Commerce", "IGCSE", "IGCSE", "Cambridge IGCSE Commerce", [
+    "Commerce and production",
+    "Commercial operations",
+    "Globalisation of trade",
+    "Logistics in commerce",
+    "Aids to trade: advertising, banking and insurance",
+    "Sustainability and ethics",
+  ]),
+  ...mk("Accounting", "IGCSE", "IGCSE", "Cambridge IGCSE Accounting", [
+    "The fundamentals of accounting",
+    "Sources and recording of data",
+    "Verification of accounting records",
+    "Accounting procedures",
+    "Preparation of financial statements",
+    "Analysis and interpretation",
+    "Accounting principles and policies",
+  ]),
+  ...mk("Global Perspectives", "IGCSE", "IGCSE", "Cambridge IGCSE Global Perspectives", [
+    "Research skills and gathering evidence",
+    "Analysis of global issues and perspectives",
+    "Evaluation of sources and arguments",
+    "Reflection on learning and collaboration",
+    "Team project and action",
+    "Communication for different audiences",
+  ], "global perspectives"),
+  ...mk("Sociology", "IGCSE", "IGCSE", "Cambridge IGCSE Sociology", [
+    "Research methods",
+    "Identity: self and society",
+    "Social stratification and inequality",
+    "Family",
+    "Education",
+    "Crime, deviance and social control",
+  ], "sociology"),
+  ...mk("Psychology", "IGCSE", "IGCSE", "Cambridge IGCSE Psychology", [
+    "Memory and forgetting",
+    "Sleep and dreams",
+    "Prosocial behaviour",
+    "Visual perception",
+    "Motivation and needs",
+    "Language development",
+    "Research methods",
+  ], "psychology"),
+  ...mk("Bahasa Indonesia Cambridge", "IGCSE", "IGCSE", "Cambridge IGCSE Bahasa Indonesia", [
+    "Health and fitness",
+    "Home life",
+    "Education and training",
+    "Free time",
+    "The world we live in",
+    "Reading, writing and speaking skills",
+  ], "bahasa indonesia"),
+  ...mk("French", "IGCSE", "IGCSE", "Cambridge IGCSE French", [
+    "Everyday activities",
+    "Personal and social life",
+    "The world around us",
+    "The world of work",
+    "The international world",
+    "Grammar, vocabulary and language skills",
+  ], "french"),
+  ...mk("Spanish", "IGCSE", "IGCSE", "Cambridge IGCSE Spanish", [
+    "Everyday activities",
+    "Personal and social life",
+    "The world around us",
+    "The world of work",
+    "The international world",
+    "Grammar, vocabulary and language skills",
+  ], "spanish"),
+  ...mk("German", "IGCSE", "IGCSE", "Cambridge IGCSE German", [
+    "Everyday activities",
+    "Personal and social life",
+    "The world around us",
+    "The world of work",
+    "The international world",
+    "Grammar, vocabulary and language skills",
+  ], "german"),
+  ...mk("Art & Design", "IGCSE", "IGCSE", "Cambridge IGCSE Art & Design", [
+    "Painting and related media",
+    "Graphic communication",
+    "Three-dimensional design",
+    "Textiles and fashion",
+    "Photography",
+    "Portfolio and externally set assignment",
+  ], "art and design"),
+  ...mk("Music", "IGCSE", "IGCSE", "Cambridge IGCSE Music", [
+    "Listening and appraising",
+    "Performing",
+    "Composing",
+    "Musical elements and contexts",
+    "Set works and world music",
+  ], "music"),
+  ...mk("Physical Education", "IGCSE", "IGCSE", "Cambridge IGCSE Physical Education", [
+    "Anatomy and physiology",
+    "Health, fitness and training",
+    "Skill acquisition and psychology",
+    "Social, cultural and ethical influences",
+    "Practical performance in physical activities",
+  ], "physical education pe"),
+
+  ...mk("Combined Science", "O Level", "O Level", "Cambridge O Level Combined Science", [
+    "Cells and enzymes",
+    "Plant and human nutrition",
+    "Gas exchange, respiration and transport in humans",
+    "Coordination, drugs and reproduction",
+    "Genetics, biotechnology and ecology",
+    "Chemistry: states of matter and atomic structure",
+    "Chemistry: bonding and chemical reactions",
+    "Physics: forces, motion and energy",
+    "Physics: waves, electricity and magnetism",
+  ], "science combined"),
+  ...mk("Commerce", "O Level", "O Level", "Cambridge O Level Commerce", [
+    "Trade and commerce",
+    "Production",
+    "Commercial operations",
+    "Aids to trade: banking, insurance and advertising",
+    "Logistics and communication",
+    "Consumer protection and sustainability",
+  ], "commerce"),
+  ...mk("Accounting", "O Level", "O Level", "Cambridge O Level Accounting", [
+    "The fundamentals of accounting",
+    "Sources and recording of data",
+    "Verification of accounting records",
+    "Accounting procedures",
+    "Preparation of financial statements",
+    "Analysis and interpretation",
+    "Accounting principles and policies",
+  ], "accounting"),
+  ...mk("History", "O Level", "O Level", "Cambridge O Level History", [
+    "The nineteenth century: modern nation states, 1848-1914",
+    "The twentieth century: international relations since 1919",
+    "Revolutions and unification: Italy, Germany and the United States",
+    "Empire, expansion and the causes of the First World War",
+    "Peace treaties and international relations after 1919",
+    "Source analysis and document questions",
+  ], "history"),
+  ...mk("Geography", "O Level", "O Level", "Cambridge O Level Geography", [
+    "Population and settlement",
+    "The natural environment",
+    "Economic development",
+    "Geographical skills and investigations",
+  ], "geography"),
+  ...mk("Computer Science", "O Level", "O Level", "Cambridge O Level Computer Science", [
+    "Data representation",
+    "Data transmission",
+    "Hardware",
+    "Software",
+    "The internet and its uses",
+    "Automated and emerging technologies",
+    "Algorithm design and problem-solving",
+    "Programming, databases and Boolean logic",
+  ], "computer science"),
+
+  ...mk("Business", "A Level", "A Level", "Cambridge International AS & A Level Business", [
+    "Business and its environment: enterprise, structure and size",
+    "Business objectives and stakeholders",
+    "External influences and business strategy",
+    "Human resource management, motivation and management",
+    "Marketing",
+    "Operations management",
+    "Finance and accounting",
+  ], "business"),
+  ...mk("History", "A Level", "A Level", "Cambridge International AS & A Level History", [
+    "Document question and source analysis",
+    "Outline study: modern history",
+    "Interpretations question",
+    "Depth study",
+    "Historical interpretations and evidence",
+    "Research and essay writing",
+  ], "history"),
+  ...mk("Geography", "A Level", "A Level", "Cambridge International AS & A Level Geography", [
+    "Hydrology and fluvial geomorphology",
+    "Atmosphere and weather",
+    "Rocks and weathering",
+    "Population and settlement dynamics",
+    "Global interdependence and economic transition",
+    "Advanced physical geography",
+    "Advanced human geography and fieldwork skills",
+  ], "geography"),
+  ...mk("Sociology", "A Level", "A Level", "Cambridge International AS & A Level Sociology", [
+    "Socialisation, identity and methods of research",
+    "The family",
+    "Education",
+    "Global development",
+    "Sociological theory and perspectives",
+    "Research methods and evidence",
+  ], "sociology"),
+  ...mk("Law", "A Level", "A Level", "Cambridge International AS & A Level Law", [
+    "English legal system: principles and sources of law",
+    "Machinery of justice and legal personnel",
+    "Criminal law: elements of a crime and offences",
+    "Sentencing in England and Wales",
+    "Law of contract: formation, contents, discharge and remedies",
+  ], "law"),
+  ...mk("English Language", "A Level", "A Level", "Cambridge International AS & A Level English Language", [
+    "Reading and language analysis",
+    "Writing for different purposes and audiences",
+    "Text types, form and style",
+    "Language and society",
+    "Language change and child language acquisition",
+    "Global English and discourse",
+  ], "english language"),
+  ...mk("English Literature", "A Level", "A Level", "Cambridge International AS & A Level Literature in English", [
+    "Shakespeare and drama",
+    "Prose and unseen texts",
+    "Poetry and prose",
+    "Drama and theatre",
+    "Critical appreciation and interpretation",
+    "Comparative essay and close reading",
+  ], "english literature literature in english"),
+  ...mk("Art & Design", "A Level", "A Level", "Cambridge International AS & A Level Art & Design", [
+    "Painting and related media",
+    "Graphic communication",
+    "Three-dimensional design",
+    "Textiles and fashion",
+    "Photography",
+    "Personal investigation and portfolio",
+  ], "art and design"),
+  ...mk("Music", "A Level", "A Level", "Cambridge International AS & A Level Music", [
+    "Listening: compositional techniques and performance practice",
+    "Understanding music",
+    "Connecting music",
+    "Performing",
+    "Composing and research report",
+  ], "music"),
+  ...mk("Drama", "A Level", "A Level", "Cambridge International AS & A Level Drama", [
+    "Drama texts and performance",
+    "Devising from a stimulus",
+    "Acting and scripted performance",
+    "Theatre practitioners, traditions and styles",
+    "Analysis and evaluation of live theatre",
+  ], "drama theatre"),
+  ...mk("Media Studies", "A Level", "A Level", "Cambridge International AS & A Level Media Studies", [
+    "Media forms and platforms",
+    "Media language",
+    "Representation",
+    "Media industries",
+    "Audience",
+    "Media texts and contexts",
+    "Advanced portfolio and critical reflection",
+  ], "media studies"),
+  ...mk("Global Perspectives & Research", "A Level", "A Level", "Cambridge International AS & A Level Global Perspectives & Research", [
+    "Research, analysis and evaluation",
+    "Reflection",
+    "Communication",
+    "Team project and collaboration",
+    "Critical path and research report",
+    "Global issues and perspectives",
+  ], "global perspectives research"),
+  ...mk("Thinking Skills", "A Level", "A Level", "Cambridge International AS & A Level Thinking Skills", [
+    "Problem solving: organise information",
+    "Problem solving: process information",
+    "Problem solving: analyse data",
+    "Problem solving: consider wider problems",
+    "Critical thinking: evaluate arguments",
+    "Critical thinking: reasoning and evidence",
+    "Critical thinking: assumptions and conclusions",
+    "Problem analysis and solution",
+  ], "thinking skills"),
 ];
 
 // ─── Kelompok mapel setara + alias ke nama indeks topik ─────────────────────
@@ -3895,7 +4192,7 @@ const TOPIC_SUBJECT_ALIASES: ReadonlyArray<{ key: string; aka: readonly string[]
   { key: "Business Management", aka: ["Business", "Business Studies", "Business and Management", "Business Management SL", "Business Management HL"] },
   { key: "History", aka: [] },
   { key: "Geography", aka: [] },
-  { key: "Sosiologi", aka: ["Sociology"] },
+  { key: "Sosiologi", aka: [] },
   { key: "Psychology", aka: ["Psikologi", "Psychology SL", "Psychology HL"] },
   { key: "Computer Science", aka: ["ICT", "Information Technology", "Information and Communication Technology", "Computer Science SL", "Computer Science HL"] },
   { key: "Environmental Systems & Societies", aka: ["ESS", "Environmental Management"] },
@@ -3907,6 +4204,7 @@ const TOPIC_SUBJECT_ALIASES: ReadonlyArray<{ key: string; aka: readonly string[]
   { key: "English", aka: ["English Language", "English Language and Literature", "English Literature", "English Literature and Language", "English B", "English B SL", "English B HL"] },
   { key: "English A", aka: ["English A Literature", "English A Lang and Lit", "English Literature and Performance"] },
   { key: "Bahasa Indonesia", aka: ["Indonesian"] },
+  { key: "Bahasa Indonesia Cambridge", aka: [] },
   { key: "Bahasa Indonesia B", aka: ["Bahasa Indonesia A", "Bahasa Indonesia ab initio"] },
   { key: "Bahasa Inggris", aka: [] },
   { key: "Mandarin B", aka: ["Mandarin", "Chinese B", "Mandarin ab initio"] },
@@ -4049,6 +4347,11 @@ const SUBJECT_ALIASES: Readonly<Record<string, readonly string[]>> = (() => {
  * mencocokkan mapel lain.
  */
 export function resolveSubjectAliases(subject: string): string[] {
+  // Kode Cambridge 0538/3026 adalah Bahasa Indonesia sebagai bahasa asing;
+  // pisahkan dari mapel Nasional "Bahasa Indonesia" yang bernama sama (K16).
+  if (/^bahasa indonesia \((0538|3026)\)$/i.test(subject.trim())) {
+    return ["Bahasa Indonesia Cambridge"];
+  }
   const key = normalizeSubject(subject);
   if (!key) return [];
   const direct = SUBJECT_ALIASES[key];

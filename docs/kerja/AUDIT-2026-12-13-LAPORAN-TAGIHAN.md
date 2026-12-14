@@ -50,10 +50,10 @@ Tingkat akhir memperhitungkan keputusan pemilik 2026-12-13 dan perbaikan yang su
 | F-L | S2 | P1: `discardReport` confirmed berhasil | **ditutup (A)** — hanya draft |
 | F-A2 | S1 | P1: `upsertReport` mengubah `sessionIds`/total confirmed | **ditutup (A)** — field finansial final ditolak; teks/tema masih boleh selama belum dibagikan |
 | F-M | S3 | Total 0 bisa menampilkan “tagihan berhasil dibuat” tanpa baris | **belum diperbaiki** — kandidat S3; dicatat di `PEKERJAAN.md` §4 |
-| F-G | S1 laten | P3 lulus satu koneksi; dua tab/data lama belum | **belum diperbaiki** — tanpa unique index; uji dua tab tetap terbuka |
-| F-D | S2 | `supplementalForReportId` tanpa produsen | **belum diputuskan** — pesan “laporan susulan” belum punya jalan |
-| F-H | S3 | Aging memakai zona perangkat; `finance.ts` terlarang | **belum diperbaiki** — butuh keputusan pemilik |
-| F-I | S3 | Tanpa `confirmedAt`/audit finalisasi/penerbitan | **belum diperbaiki** — rekonstruksi historis lemah |
+| F-G | S1 laten | P3 lulus satu koneksi; dua tab/data lama belum | **ditutup 2026-12-15 (K8)** — andalkan transaksi + uji dua tab + Koreksi duplikat ber-PIN; tanpa perubahan skema/unique index; duplikat lama tidak dibersihkan otomatis |
+| F-D | S2 | `supplementalForReportId` tanpa produsen | **dikerjakan 2026-12-15 (K9)** — pesan mati “Tutup Bulan”/“laporan susulan” diganti; fitur laporan susulan tidak dibangun |
+| F-H | S3 | Aging memakai zona perangkat; `finance.ts` terlarang | **dikerjakan 2026-12-15 (K10)** — pemanggil UI `TagihanTab`, `InvoiceRow`, `RingkasanTab`/`financialInsights` mengirim `todayWIB()`; `finance.ts` tidak disentuh; `invoicePresentation.ts` yang terlarang tetap memakai default |
+| F-I | S3 | Tanpa `confirmedAt`/audit finalisasi/penerbitan | **dikerjakan 2026-12-15 (K11)** — `confirmedAt` opsional + audit `report.finalize` untuk laporan baru; laporan lama tidak di-backfill |
 | F-J | S3 | `moneyGate` semula hanya 6 berkas | **ditutup untuk cakupan statis 2026-12-15** — `moneyGate.test.ts` kini membaca 12 berkas beruang + 4 berkas tanpa uang, menolak `formatRupiahDisplay()` tanpa `money.visible`/`moneyVisible`, dan lulus uji mutasi; runtime P8 tetap belum dijalankan |
 | F-E | — | R14 tidak punya fitur gabungan | tidak dinilai; bukan cacat |
 
@@ -150,12 +150,13 @@ salinan cadangan sebelum membuka versi baru.
 - Data asli tidak diperiksa; tidak ada klaim tentang 69 laporan/63 tagihan pemilik pada putaran ini.
 - Pengiriman WhatsApp, PWA, kamera, unduhan, dan cetak tidak bisa dibuktikan mesin.
 - PIN Keuangan adalah gerbang tampilan, bukan enkripsi basis data.
-- Temuan F-M/F-G/F-D/F-H/F-I tetap terbuka; jangan membacanya sebagai selesai. F-J ditutup untuk cakupan statis 2026-12-15; bukti runtime P8 tetap belum dijalankan.
+- F-M masih terbuka di dokumen; jangan membacanya sebagai selesai. F-G/F-D/F-H/F-I ditutup/dikerjakan menurut K8–K11, dan F-J ditutup untuk cakupan statis 2026-12-15; bukti runtime P8 tetap belum dijalankan.
 - “Lulus (kode)” berarti aturan terbaca dan tes unit/fixture lulus, bukan pemeriksaan mata di HP.
 
 ## 9. Riwayat
 
 | Tanggal | Perubahan |
 |---|---|
+| 2026-12-15 | **K8–K11 dari keputusan pemilik dijalankan.** F-G ditutup tanpa perubahan skema; F-D teks mati diperbaiki tanpa fitur baru; F-H aging memakai `todayWIB()` di pemanggil UI yang diizinkan; F-I menambah `confirmedAt` opsional + audit `report.finalize` untuk laporan baru tanpa backfill. |
 | 2026-12-15 | **F-J ditutup untuk cakupan statis.** `src/__tests__/moneyGate.test.ts` membaca empat berkas tambahan (12 berkas beruang + 4 berkas tanpa uang), menolak `formatRupiahDisplay()` tanpa `money.visible`/`moneyVisible`, dan lulus uji mandiri. Mutasi `formatRupiahDisplay(report.totalCost, true)` di `ReportStatusPanel.tsx` menggagalkan tes karena assertion lalu dipulihkan byte-identik. Tidak ada perubahan uang/perilaku/skema; runtime P8 belum dijalankan. |
 | 2026-12-13 | Audit dijalankan: baseline, inventaris 40 penulis, P1–P9, 8 temuan S1/S2, perbaikan A + keputusan 1A–8B, gate, verifikasi browser lokal 5/5 (snapshot, JPG/PDF, CSV, kunci uang, dua tab), laporan. Data asli tidak diperiksa (kata sandi tidak tersedia). |

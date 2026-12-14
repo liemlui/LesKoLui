@@ -127,7 +127,8 @@ export default function ReportStatusPanel({
                 Total laporan final ini dibekukan di {formatRupiahDisplay(report.totalCost, moneyVisible)}. Perubahan sesi
                 setelah final tidak mengubah nominal yang sudah dikirim. Bila yang salah justru
                 laporannya, batalkan tagihannya di Keuangan (yang belum lunas) lalu pakai
-                “Buka kunci laporan” di bawah; bila sesinya menyusul, terbitkan laporan susulan.
+                “Buka kunci laporan” di bawah. Bila ada sesi yang menyusul, pilih periode yang belum tercakup
+                untuk laporan terpisah; sesi itu tidak otomatis masuk ke laporan final ini.
               </p>
             )}
             {displayStatus !== "shared" && (
