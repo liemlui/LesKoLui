@@ -11,6 +11,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.129.0",
+    date: "2026-12-15",
+    title: "Cockpit siklus laporan di Laporan, kartu Minggu ini di Beranda, dan panel Ringkas murid",
+    items: [
+      "**Laporan kini punya panel Siklus laporan:** empat antrean (laporan draf, final tanpa PDF, belum ditagih, tagihan yatim), satu daftar murid - bulan - umur hari dengan tautan ke layar yang menangani, dan nominal hanya lewat `MaskedMoney`. Angka yang beririsan dengan layar Uang diambil dari `buildFinanceOverview`, yang kini memakai `reportStatus()` dan menghitung `sharedAt` sebagai sudah dibagikan.",
+      "**Beranda punya kartu Minggu ini:** bar komposisi status sesi (terjadwal, selesai, batal, tidak hadir), dua angka pekerjaan (sesi selesai tanpa catatan dan tindak lanjut menggantung), serta satu kalimat putusan. Ringkasan minggu lama diganti kartu ini; tidak ada nominal di Beranda, dan tombol Catat sesi tetap terlihat tanpa menggulir pada lebar 390 px.",
+      "**Tab Ringkas murid punya panel Ringkas murid:** skor keterlibatan terakhir beserta penyebutnya, garis tren enam sesi terakhir, label pemahaman apa adanya, tren nilai, dan status IA/EE. Panel memakai helper `lib/engagement` yang sama dengan laporan dan memilih model skor per penanda sesi, sehingga skor model lama dan baru tidak pernah dijumlahkan; data lama tidak dihitung ulang atau di-backfill.",
+      "**Pemeriksaan (potret 2026-12-15):** `npx tsc -b` lulus - `npx eslint .` lulus - suite **1.801 tes / 134 berkas** lulus - `npm run build` lulus - `npm run check:docs` 0 pelanggaran. Pengukuran Playwright Chromium pada 390x844 membuktikan tombol Catat sesi terlihat penuh dan kartu Minggu ini tanpa nominal; Playwright penuh tidak dijalankan khusus untuk item cockpit ini, dan tampilannya belum dilihat pemilik di perangkat.",
+      "**Batas yang berlaku:** skema tetap v16; tidak ada migrasi atau hitung ulang data lama. Nominal di Beranda tetap tidak ditampilkan, dan PIN Keuangan tetap gerbang tampilan, bukan enkripsi database.",
+    ],
+  },
+  {
     version: "v1.128.0",
     date: "2026-12-14",
     title: "Cockpit pemakaian AI di Pengaturan (komposisi biaya per fitur) dan cockpit penyimpanan (komposisi kuota, umur backup); batas bulan AI kini memakai WIB",
