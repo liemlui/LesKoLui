@@ -5,11 +5,22 @@
  * Yang diuji di sini adalah **bentuk**, bukan perilaku baru:
  * - laporan tanpa `status`, `billingMode`, `periodStart`, `periodEnd`;
  * - pembayaran tanpa `source`, `dueAt`, `reportId`;
- * - snapshot pembatalan **tanpa** `sessions` (dibuat sebelum rincian disimpan).
+ * - snapshot pembatalan **tanpa** `sessions` (dibuat sebelum rincian disimpan);
+ * - **dua panel baru v1.128.0** (pemakaian AI dan penyimpanan) membaca seluruh
+ *   tabel lama tanpa menulis satu baris pun — termasuk `settings` lama yang
+ *   belum punya `lastBackupAt`/`monthlyBudgetIdr` dan draf yang belum punya foto.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../db/db";
-import { reportStatus, type MonthlyReport } from "../db/types";
+import {
+  reportStatus,
+  type AuditEntry,
+  type CaptureDraft,
+  type MonthlyReport,
+  type Settings,
+} from "../db/types";
+import { ringkasAiSpendBulanIni } from "../lib/aiSpend";
+import { ringkasPenyimpanan, ukurPenyimpanan } from "../lib/storageBreakdown";
 import {
   InvoiceRestoreConfirmationRequired,
   encodeInvoiceCancelSnapshot,
@@ -214,5 +225,120 @@ describe("pemulihan snapshot lama tanpa rincian sesi", () => {
     await expect(restoreCancelledInvoice(snapshotId, { confirmUnverifiable: true }))
       .rejects.toThrow(/berbeda dari snapshot/);
     expect(await db.payments.get("legacy-report-payment")).toBeUndefined();
+  });
+});
+
+describe("panel v1.128.0 membaca data lama tanpa menulis", () => {
+  /**
+   * Sidik jari SELURUH tabel, bukan hanya enam yang dipakai tes di atas: panel
+   * penyimpanan membaca dua belas tabel, jadi snapshot yang lebih sempit tidak
+   * akan menangkap tulisan di tabel yang tidak ia sebut.
+   *
+   * Blob diringkas menjadi ukurannya — `JSON.stringify(Blob)` menghasilkan `{}`,
+   * sehingga perubahan isi foto tanpa perubahan ukuran memang tidak terlihat.
+   * Untuk yang dijaga di sini (tidak ada baris ditulis, diubah, atau dihapus),
+   * sidik jari ini cukup, dan tes kedua membuktikan ia memang bisa berubah.
+   */
+  function sidikJari(nilai: unknown): unknown {
+    return JSON.parse(
+      JSON.stringify(nilai, (_kunci, v) =>
+        typeof Blob !== "undefined" && v instanceof Blob ? { __blob: v.size } : v,
+      ),
+    );
+  }
+
+  async function snapshotSemua(): Promise<string> {
+    return JSON.stringify(sidikJari({
+      students: await db.students.toArray(),
+      sessions: await db.sessions.toArray(),
+      reports: await db.reports.toArray(),
+      payments: await db.payments.toArray(),
+      settings: await db.settings.toArray(),
+      raporGrades: await db.raporGrades.toArray(),
+      followUps: await db.followUps.toArray(),
+      expenses: await db.expenses.toArray(),
+      iaeeProjects: await db.iaeeProjects.toArray(),
+      auditLog: await db.auditLog.toArray(),
+      studyNotes: await db.studyNotes.toArray(),
+      captureDrafts: await db.captureDrafts.toArray(),
+    }));
+  }
+
+  /** `settings` bentuk lama: tanpa `lastBackupAt`, `lastPhotoShrinkAt`, `monthlyBudgetIdr`. */
+  const SETTINGS_LAMA = {
+    id: "app",
+    tutorProfile: { name: "Tutor Lama", phone: "0800000000" },
+    defaultRate: 200_000,
+    paymentInfo: "",
+    subjects: ["Math"],
+    ai: { enabled: false, model: "deepseek-chat" },
+    templatePref: {},
+  } as unknown as Settings;
+
+  /** Draf bentuk lama: belum punya foto maupun tanda tangan. */
+  const DRAF_LAMA = {
+    draftId: "draf-lama",
+    formatVersion: 1,
+    revision: 1,
+    updatedAt: "2026-11-30T10:00:00.000Z",
+    scopeKey: "legacy-student",
+    phase: "editing",
+    form: {
+      step: 3, date: "2026-11-30", durationHours: 1.5, subjects: ["Math"],
+      topic: "", topicSearch: "", shortNote: "draf lama", needsWork: "", predictedGrade: "",
+      engagementFlags: {}, behaviorTags: [], situasiNote: "",
+    },
+  } as unknown as CaptureDraft;
+
+  beforeEach(async () => {
+    await Promise.all([
+      db.settings.clear(), db.captureDrafts.clear(), db.studyNotes.clear(),
+      db.raporGrades.clear(), db.followUps.clear(), db.iaeeProjects.clear(),
+    ]);
+  });
+
+  it("membaca semua tabel lama tanpa menulis satu baris pun", async () => {
+    await seedLegacy();
+    await db.settings.put(SETTINGS_LAMA);
+    await db.captureDrafts.add(DRAF_LAMA);
+    await db.auditLog.add({
+      id: "ai-lama",
+      action: "ai.call",
+      entityType: "ai",
+      // 1 Desember 00.30 WIB — panggilan yang dulu terhitung ke November.
+      timestamp: "2026-11-30T17:30:00.000Z",
+      costIdr: 700,
+      // sengaja tanpa aiFeature dan estimatedIdr
+    } as AuditEntry);
+
+    const sebelum = await snapshotSemua();
+
+    const isi = await ukurPenyimpanan();
+    const ringkas = ringkasPenyimpanan({
+      tabel: isi.tabel,
+      terpakaiByte: 50_000_000,
+      kuotaByte: 2_000_000_000,
+      lastBackupAt: isi.lastBackupAt,
+      driveBackupAt: isi.driveBackupAt,
+    });
+    const belanja = await ringkasAiSpendBulanIni();
+
+    // Bukti panel benar-benar membaca, bukan gagal diam-diam lalu lolos.
+    expect(isi.lastBackupAt).toBeUndefined();
+    expect(ringkas.kategori.find((k) => k.jenis === "baris-data")?.jumlah).toBeGreaterThan(0);
+    expect(ringkas.backup.hari).toBeNull();
+    expect(ringkas.putusan.nada).toBe("danger");
+    expect(belanja.bulan).toMatch(/^\d{4}-\d{2}$/);
+    // Skema tidak ikut naik: rilis ini tidak menambah tabel atau indeks.
+    expect(db.verno).toBe(16);
+
+    expect(await snapshotSemua()).toBe(sebelum);
+  });
+
+  it("sidik jari memang bisa berubah — pagar ini bukan pagar kosong", async () => {
+    await seedLegacy();
+    const sebelum = await snapshotSemua();
+    await db.sessions.update(SESSION.id, { shortNote: "berubah" });
+    expect(await snapshotSemua()).not.toBe(sebelum);
   });
 });
