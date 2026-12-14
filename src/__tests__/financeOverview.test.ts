@@ -127,6 +127,17 @@ describe("buildFinanceOverview — angka", () => {
     expect(hasil.jumlahBelumDitagih).toBe(2);
     expect(hasil.laporanBelumDibagikan).toBe(1);
   });
+
+  it("menghitung laporan statusless sebagai final dan sharedAt sebagai sudah dibagikan", () => {
+    const hasil = build({
+      reports: [
+        { id: "r-statusless", studentId: "s1" },
+        { id: "r-shared-only", studentId: "s1", status: "confirmed", sharedAt: "2026-10-01T00:00:00.000Z" },
+        { id: "r-confirmed", studentId: "s1", status: "confirmed" },
+      ],
+    });
+    expect(hasil.laporanBelumDibagikan).toBe(2);
+  });
 });
 
 describe("buildFinanceOverview — sorotan", () => {

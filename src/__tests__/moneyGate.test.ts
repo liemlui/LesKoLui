@@ -11,6 +11,7 @@ import monthlyReportSrc from "../screens/MonthlyReport.tsx?raw";
 import waBillingSrc from "../lib/waBilling.ts?raw";
 import invoicePresentationSrc from "../lib/invoicePresentation.ts?raw";
 import auditLogSrc from "../screens/settings/AuditLogViewer.tsx?raw";
+import reportPipelinePanelSrc from "../screens/monthlyReport/ReportPipelinePanel.tsx?raw";
 
 /**
  * Penjaga regresi "satu pintu uang" — TASK-08 Langkah 6 (G2-04).
@@ -33,6 +34,7 @@ const GATED = {
   "Riwayat pembayaran murid": riwayatBayarSrc,
   "Modal catatan & biaya sesi": noteEditSrc,
   "Laporan bulanan": monthlyReportSrc,
+  "Panel siklus laporan": reportPipelinePanelSrc,
   "Riwayat Aktivitas": auditLogSrc,
 };
 

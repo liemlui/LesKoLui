@@ -45,6 +45,7 @@ import { useReportExport } from "./monthlyReport/useReportExport";
 import { useReportGeneration, LABEL_BAGIAN } from "./monthlyReport/useReportGeneration";
 import { useNarrativeAutosave } from "./monthlyReport/useNarrativeAutosave";
 import { useReportData } from "./monthlyReport/useReportData";
+import ReportPipelinePanel from "./monthlyReport/ReportPipelinePanel";
 import Breadcrumb from "../components/Breadcrumb";
 import { clampPage, paginateItems } from "../lib/pagination";
 import {
@@ -1412,6 +1413,8 @@ export default function MonthlyReportPage() {
             />
           </section>
         )}
+
+        <ReportPipelinePanel month={month} />
 
         {report && reportData && (
           <div className="space-y-3">

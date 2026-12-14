@@ -8,6 +8,7 @@
  */
 import type { BarisTagihan } from "./financeRows";
 import type { MonthCashSummary } from "../db/repos/paymentRepo";
+import { reportStatus, type ReportStatus } from "../db/types";
 import { formatRupiah, monthLabel } from "./format";
 
 /** Ambang piutang yang disebut "lewat" pada sorotan. Diekspor agar UI menyebut angka yang sama. */
@@ -56,8 +57,19 @@ export interface FinanceOverview {
 export interface FinanceOverviewReport {
   id: string;
   studentId: string;
-  status?: string;
+  status?: ReportStatus;
   pdfGeneratedAt?: string;
+  sharedAt?: string;
+}
+
+/**
+ * Laporan final yang belum ditandai dibagikan/ber-PDF. Statusless dianggap
+ * final (reportStatus), dan sharedAt dihitung sebagai sudah dibagikan.
+ */
+export function isFinalReportUnshared(
+  report: Pick<FinanceOverviewReport, "status" | "pdfGeneratedAt" | "sharedAt">,
+): boolean {
+  return reportStatus(report) === "confirmed" && !report.pdfGeneratedAt && !report.sharedAt;
 }
 
 export interface BuildFinanceOverviewInput {
@@ -112,9 +124,7 @@ export function buildFinanceOverview({
 
   const siapDitagih = rows.filter((row) => row.keadaan === "siap-ditagih");
   const jumlahBelumDitagih = siapDitagih.length;
-  const laporanBelumDibagikan = reports.filter(
-    (report) => report.status === "confirmed" && !report.pdfGeneratedAt,
-  ).length;
+  const laporanBelumDibagikan = reports.filter(isFinalReportUnshared).length;
 
   // ── Sorotan ──
   const sorotan: Sorotan[] = [];
