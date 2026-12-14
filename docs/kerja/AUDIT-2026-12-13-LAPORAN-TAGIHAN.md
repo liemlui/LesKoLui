@@ -54,7 +54,7 @@ Tingkat akhir memperhitungkan keputusan pemilik 2026-12-13 dan perbaikan yang su
 | F-D | S2 | `supplementalForReportId` tanpa produsen | **belum diputuskan** — pesan “laporan susulan” belum punya jalan |
 | F-H | S3 | Aging memakai zona perangkat; `finance.ts` terlarang | **belum diperbaiki** — butuh keputusan pemilik |
 | F-I | S3 | Tanpa `confirmedAt`/audit finalisasi/penerbitan | **belum diperbaiki** — rekonstruksi historis lemah |
-| F-J | S3 | `moneyGate` hanya 6 berkas | **belum diperbaiki** — runtime P8 belum dijalankan |
+| F-J | S3 | `moneyGate` semula hanya 6 berkas | **ditutup untuk cakupan statis 2026-12-15** — `moneyGate.test.ts` kini membaca 12 berkas beruang + 4 berkas tanpa uang, menolak `formatRupiahDisplay()` tanpa `money.visible`/`moneyVisible`, dan lulus uji mutasi; runtime P8 tetap belum dijalankan |
 | F-E | — | R14 tidak punya fitur gabungan | tidak dinilai; bukan cacat |
 
 ## 4. Matriks R1–R19
@@ -150,11 +150,12 @@ salinan cadangan sebelum membuka versi baru.
 - Data asli tidak diperiksa; tidak ada klaim tentang 69 laporan/63 tagihan pemilik pada putaran ini.
 - Pengiriman WhatsApp, PWA, kamera, unduhan, dan cetak tidak bisa dibuktikan mesin.
 - PIN Keuangan adalah gerbang tampilan, bukan enkripsi basis data.
-- Temuan F-M/F-G/F-D/F-H/F-I/F-J tetap terbuka; jangan membacanya sebagai selesai.
+- Temuan F-M/F-G/F-D/F-H/F-I tetap terbuka; jangan membacanya sebagai selesai. F-J ditutup untuk cakupan statis 2026-12-15; bukti runtime P8 tetap belum dijalankan.
 - “Lulus (kode)” berarti aturan terbaca dan tes unit/fixture lulus, bukan pemeriksaan mata di HP.
 
 ## 9. Riwayat
 
 | Tanggal | Perubahan |
 |---|---|
+| 2026-12-15 | **F-J ditutup untuk cakupan statis.** `src/__tests__/moneyGate.test.ts` membaca empat berkas tambahan (12 berkas beruang + 4 berkas tanpa uang), menolak `formatRupiahDisplay()` tanpa `money.visible`/`moneyVisible`, dan lulus uji mandiri. Mutasi `formatRupiahDisplay(report.totalCost, true)` di `ReportStatusPanel.tsx` menggagalkan tes karena assertion lalu dipulihkan byte-identik. Tidak ada perubahan uang/perilaku/skema; runtime P8 belum dijalankan. |
 | 2026-12-13 | Audit dijalankan: baseline, inventaris 40 penulis, P1–P9, 8 temuan S1/S2, perbaikan A + keputusan 1A–8B, gate, verifikasi browser lokal 5/5 (snapshot, JPG/PDF, CSV, kunci uang, dua tab), laporan. Data asli tidak diperiksa (kata sandi tidak tersedia). |
