@@ -42,6 +42,8 @@ import RiwayatSesi from "./studentDetail/RiwayatSesi";
 import RiwayatPembayaran from "./studentDetail/RiwayatPembayaran";
 import IaEeTracker from "./studentDetail/IaEeTracker";
 import NilaiRapor from "./studentDetail/NilaiRapor";
+import StudentCockpitPanel from "./studentDetail/StudentCockpitPanel";
+import { buildStudentCockpit } from "../lib/studentCockpit";
 import {
   currentEngagementScoreModelVersion, engagementAverage, sessionEngagementScore,
   sessionsForEngagementScoreModel,
@@ -91,6 +93,14 @@ export default function StudentDetail() {
   // Edit scheduled session modal — state-nya pindah ke
   // `studentDetail/ScheduleEditModal.tsx` (G3-06 fase A). Induknya hanya
   // menyimpan JADWAL MANA yang sedang disunting.
+  const cockpit = useMemo(
+    () => buildStudentCockpit({
+      sessions: allSessions ?? [],
+      projects: iaeeProjects ?? [],
+    }),
+    [allSessions, iaeeProjects],
+  );
+
   const [editTarget, setEditTarget] = useState<Session | null>(null);
 
   /** Membuka modal edit jadwal untuk satu sesi terjadwal. */
@@ -471,6 +481,11 @@ export default function StudentDetail() {
         onJump={(anchor) => {
           if (anchor === "#jadwal-mendatang" || anchor === "#riwayat-sesi") setDetailTab("sesi");
         }}
+      />
+
+      <StudentCockpitPanel
+        cockpit={cockpit}
+        loading={allSessions === undefined || iaeeProjects === undefined}
       />
 
       {/* Info card */}

@@ -13,6 +13,7 @@ import type { Session } from "../../db/types";
 import { dayLabel, todayWIB, monthOf } from "../../lib/format";
 import { invoiceAgeDays } from "../../lib/finance";
 import { weekDates, byDay, type CalView } from "../../lib/calendar";
+import { buildWeekOverview } from "../../lib/weekOverview";
 import { colorForStudent, type StudentMap } from "../../lib/studentColor";
 import TodayHero from "./TodayHero";
 import AttentionInbox from "./AttentionInbox";
@@ -24,6 +25,7 @@ import BulkCancelModal from "./BulkCancelModal";
 import ManageSessionSheet from "./ManageSessionSheet";
 import type { SesiKontek } from "./manageSession";
 import OperationalSnapshot from "./OperationalSnapshot";
+import WeekCockpitCard from "./WeekCockpitCard";
 import type { SessionActions } from "./SessionPill";
 import { feedbackTypeForResult, todayHeroLoadState } from "../captureSession/helpers";
 import { SettingsIcon } from "../../components/icons";
@@ -57,31 +59,17 @@ export default function Home() {
     () => listAllSessionsForWeek(currentWeek[0], currentWeek[6]),
     [currentWeek[0], currentWeek[6]],
   );
-  // Tren "Minggu Ini": jumlah sesi selesai per minggu untuk 4 minggu terakhir
-  // (termasuk minggu berjalan). Menghidupkan konteks historis di card mingguan
-  // tanpa menambah perpustakaan chart baru (sparkline pakai LineChart existing).
-  const weeklyTrend = useLiveQuery(async () => {
-    const out: number[] = [];
-    const iso = (d: Date) =>
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    for (let back = 3; back >= 0; back--) {
-      const anchorDate = new Date();
-      anchorDate.setDate(anchorDate.getDate() - back * 7);
-      const dow = (anchorDate.getDay() + 6) % 7; // 0 = Senin
-      const monday = new Date(anchorDate);
-      monday.setDate(anchorDate.getDate() - dow);
-      const sunday = new Date(monday);
-      sunday.setDate(monday.getDate() + 6);
-      const sessions = await listAllSessionsForWeek(iso(monday), iso(sunday));
-      out.push(sessions.filter((s) => s.status === "DONE").length);
-    }
-    return out;
-  }, []);
   const daySessions   = useLiveQuery(() => listAllSessionsForWeek(anchor, anchor), [anchor]);
   const todaySessions = useLiveQuery(() => listAllSessionsForWeek(today, today), [today]);
 
   const allFollowUps    = useLiveQuery(() => listPendingFollowUps(), []);
   const missedSchedules = useLiveQuery(() => listPastScheduledSessions(today), [today]);
+  const weekOverview = useMemo(
+    () => (currentWeekSessions && allFollowUps
+      ? buildWeekOverview(currentWeekSessions, allFollowUps)
+      : undefined),
+    [currentWeekSessions, allFollowUps],
+  );
 
   const studentMap: StudentMap = useMemo(
     () => new Map((allStudents ?? []).map((s) => [s.id, { name: s.name, color: colorForStudent(s.id) }])),
@@ -186,13 +174,16 @@ export default function Home() {
         // berjalan — itu "belum siap", bukan "tidak ada sesi hari ini".
         loading={todayHeroLoadState(todaySessions, students) === "loading"}
         snapshot={(
-          <OperationalSnapshot
-            activeStudents={(students ?? []).length}
-            weekDone={(currentWeekSessions ?? []).filter((s) => s.status === "DONE").length}
-            weekPlanned={(currentWeekSessions ?? []).filter((s) => s.status === "DONE" || s.status === "SCHEDULED").length}
-            weeklyTrend={weeklyTrend ?? []}
-            onActiveStudentsClick={() => navigate("/students")}
-          />
+          <>
+            <WeekCockpitCard
+              overview={weekOverview}
+              loading={currentWeekSessions === undefined || allFollowUps === undefined}
+            />
+            <OperationalSnapshot
+              activeStudents={(students ?? []).length}
+              onActiveStudentsClick={() => navigate("/students")}
+            />
+          </>
         )}
         {...actions} />
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import homeSrc from "../screens/home/Home.tsx?raw";
 import snapshotSrc from "../screens/home/OperationalSnapshot.tsx?raw";
+import weekCockpitCardSrc from "../screens/home/WeekCockpitCard.tsx?raw";
 import studentsSrc from "../screens/Students.tsx?raw";
 import studentDetailSrc from "../screens/StudentDetail.tsx?raw";
 import sessionModalSrc from "../screens/studentDetail/SessionDetailModal.tsx?raw";
@@ -41,6 +42,7 @@ const GATED = {
 const NO_MONEY_AT_ALL = {
   "Beranda": homeSrc,
   "Ringkasan operasional Beranda": snapshotSrc,
+  "Cockpit mingguan Beranda": weekCockpitCardSrc,
   "Daftar murid": studentsSrc,
 };
 
