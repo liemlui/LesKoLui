@@ -143,12 +143,22 @@ export function recoveryTargetSummary(target: RecoveryTarget): RecoverySummaryRo
   return rows;
 }
 
-/** Ukuran berkas dalam satuan yang dibaca tutor (KB mulai 1024 B, MB mulai 1024 KB). */
+/**
+ * Ukuran berkas dalam satuan yang dibaca tutor (KB mulai 1024 B, MB mulai 1024
+ * KB, GB mulai 1024 MB).
+ *
+ * Satuan GB ditambahkan 2026-12-14 untuk panel penyimpanan (item B
+ * `docs/kerja/RENCANA-COCKPIT.md`): kuota peramban hampir selalu beberapa
+ * gigabyte, dan "4096.0 MB" bukan angka yang bisa dibaca sekali lihat. Berkas
+ * backup sendiri tetap jarang melewati 1 GB, jadi tidak ada teks lama yang
+ * berubah arti — hanya yang memang besar yang kini terbaca dalam GB.
+ */
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "tidak diketahui";
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`;
 }
 
 /**

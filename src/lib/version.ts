@@ -11,6 +11,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.128.0",
+    date: "2026-12-14",
+    title: "Cockpit pemakaian AI di Pengaturan (komposisi biaya per fitur) dan cockpit penyimpanan (komposisi kuota, umur backup); batas bulan AI kini memakai WIB",
+    items: [
+      "**Pengaturan → AI kini punya cockpit pemakaian:** total bulan berjalan beserta batas B4, komposisi biaya per fitur (donat + daftar dengan jumlah panggilan dan selisih perkiraan), laju harian dan perkiraan akhir bulan, serta status \"terlampaui\" beserta alasannya. Totalnya diambil dari angka yang sama dengan gerbang tombol AI, bukan dihitung ulang.",
+      "**Batas bulan pemakaian AI memakai WIB.** Sebelumnya bulan dipotong dari tujuh karakter pertama `timestamp` (UTC), sehingga panggilan 00.00–07.00 WIB tanggal 1 terhitung ke bulan sebelumnya. Panel dan gerbang batas kini memilih entri bulan yang sama.",
+      "**Pengaturan → Aplikasi kini punya cockpit penyimpanan:** komposisi pemakaian per jenis — foto sesi · foto murid · tanda tangan & logo · baris data — dalam bar tersegmen, total terhadap kuota peramban, umur backup dengan ambang 7 dan 14 hari yang sama dengan banner, dan satu kalimat putusan. Selisih terhadap perkiraan peramban disebut apa adanya sebagai cache aplikasi, overhead, dan pembulatan.",
+      "**Panel penyimpanan hanya membaca.** Ia tidak menghapus, memadatkan, atau memindahkan foto dan data apa pun; kalimat itu tertulis di layar, dan penjaga sumber menolak tulisan ke basis data di modul panel.",
+      "**Ukuran besar terbaca wajar:** kuota beberapa gigabyte kini tampil dalam GB, bukan \"4096.0 MB\".",
+      "**Pemeriksaan (potret 2026-12-14):** `npx tsc -b` lulus · `npx eslint .` lulus · suite **1.777 tes / 131 berkas** lulus · `npm run build` lulus · `npm run check:docs` 0 pelanggaran. Playwright tidak dijalankan untuk kedua panel ini, dan tampilannya belum dilihat pemilik di perangkat.",
+      "**Batas yang berlaku:** token per panggilan AI tidak disimpan (hanya rupiah dan perkiraan saat modal dibuka); riwayat AI lokal hilang saat data direset dan tidak ikut berkas backup; rincian penyimpanan adalah perkiraan dari isi aplikasi karena peramban tidak memberi rincian per tabel. Skema tetap v16; tidak ada data lama yang dimigrasi atau dihitung ulang.",
+    ],
+  },
+  {
     version: "v1.127.0",
     date: "2026-12-14",
     title: "Integritas tagihan (duplikat/yatim/statusless), keputusan tagihan manual/PAID, no-show, kunci uang audit, dan foto laporan final",

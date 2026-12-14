@@ -112,7 +112,9 @@ export default function AppSection({ onKeluar, onBersihkanCache }: AppSectionPro
   return (
     <Section id="aplikasi" title="Aplikasi" icon={<PhoneIcon size={18} />}>
       <div className="pt-3 space-y-3">
-        <StorageUsage />
+        {/* Item B RENCANA-COCKPIT: rincian komposisi, umur backup, dan putusan
+            hanya diminta di sini — bagian Backup tetap memakai bilah total. */}
+        <StorageUsage rinci />
 
         {/* Pembaruan manual (G3-09 butir 10): satu hook dengan banner. */}
         <PwaUpdateUi

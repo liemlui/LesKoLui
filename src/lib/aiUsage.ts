@@ -48,6 +48,31 @@ export function bulanDari(tanggal: string): string {
   return tanggal.slice(0, 7);
 }
 
+/**
+ * Bulan **WIB** dari `timestamp` entri audit.
+ *
+ * Entri menyimpan `timestamp` sebagai ISO **UTC** (`new Date().toISOString()`),
+ * sedangkan pemakaian dan batas bulanan dihitung per bulan **WIB** (UTC+7).
+ * Memotong tujuh karakter pertama saja membuat panggilan pada 00.00–07.00 WIB
+ * tanggal 1 terhitung ke bulan sebelumnya — `2026-11-30T17:30:00.000Z` adalah
+ * 1 Desember 00.30 WIB. Akibatnya batas belanja B4 bisa mengizinkan sedikit
+ * lebih banyak belanja daripada yang seharusnya.
+ *
+ * Diperbaiki 2026-12-14 atas keputusan pemilik saat mengerjakan item A
+ * `docs/kerja/RENCANA-COCKPIT.md`: panel pemakaian memakai angka yang sama, jadi
+ * keduanya harus memilih entri yang sama.
+ *
+ * Geseran dihitung di atas `Date.parse` lalu dibaca dengan `getUTC*`, sehingga
+ * hasilnya tidak bergantung pada zona waktu mesin. Bentuk yang tidak bisa
+ * diurai (mis. `"2026-10-07"`) kembali ke perilaku lama `bulanDari`.
+ */
+export function bulanWIBdari(timestamp: string): string {
+  const ms = Date.parse(timestamp);
+  if (!Number.isFinite(ms)) return bulanDari(timestamp);
+  const wib = new Date(ms + 7 * 60 * 60 * 1000);
+  return `${wib.getUTCFullYear()}-${String(wib.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
 /** Bulan berjalan menurut WIB. */
 export function bulanBerjalan(): string {
   return bulanDari(todayWIB());
@@ -69,7 +94,7 @@ export function hitungPemakaian(
   batasIdr: number | undefined,
   bulan = bulanBerjalan(),
 ): PemakaianAiBulan {
-  const bulanIni = entries.filter((entry) => entry.action === "ai.call" && bulanDari(entry.timestamp) === bulan);
+  const bulanIni = entries.filter((entry) => entry.action === "ai.call" && bulanWIBdari(entry.timestamp) === bulan);
   const terpakaiIdr = bulanIni.reduce((jumlah, entry) => jumlah + biayaEntri(entry), 0);
 
   // Batas kosong, nol, atau negatif berarti tanpa batas. Keputusan pemilik B4:

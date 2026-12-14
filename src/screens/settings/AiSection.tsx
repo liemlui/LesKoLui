@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Section } from "./Section";
 import Toggle from "../../components/Toggle";
 import AiPricingModal from "../../components/AiPricingModal";
+import AiSpendPanel from "./AiSpendPanel";
 import { RobotIcon } from "../../components/icons";
 import {
   DEEPSEEK_COST_NOTE, DEEPSEEK_DOCS_URL, DEEPSEEK_MODEL, DEEPSEEK_MODEL_LABEL, DEEPSEEK_PRICING_URL,
@@ -129,27 +130,11 @@ export default function AiSection({ form, updateAi, pemakaian, aiConfigured }: A
                   dengan alasannya tertulis di layar.
                 </p>
               </div>
-              {/* Pemakaian bulan berjalan dibaca dari catatan audit `ai.call`. */}
-              <div className="rounded-lg bg-[var(--surface)] px-3 py-2 text-xs" role="status" aria-live="polite">
-                {pemakaian ? (
-                  <>
-                    <p className="text-[var(--ink-strong)]">
-                      Bulan ini: <strong>Rp {pemakaian.terpakaiIdr.toFixed(2)}</strong>
-                      {pemakaian.batasIdr !== undefined && <> dari batas Rp {pemakaian.batasIdr.toLocaleString("id-ID")}</>}
-                      {" · "}{pemakaian.jumlahPanggilan} panggilan
-                    </p>
-                    <p className={pemakaian.terlampaui ? "mt-0.5 font-semibold text-[var(--ink-danger)]" : "mt-0.5 text-[var(--ink-muted)]"}>
-                      {pemakaian.terlampaui
-                        ? "Batas sudah terlampaui — tombol AI nonaktif sampai batas dinaikkan atau bulan berganti."
-                        : pemakaian.sisaIdr !== undefined
-                          ? `Sisa jatah Rp ${pemakaian.sisaIdr.toFixed(2)}.`
-                          : "Tanpa batas."}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-[var(--ink-muted)]">Menghitung pemakaian…</p>
-                )}
-              </div>
+              {/* Pemakaian bulan berjalan dibaca dari catatan audit `ai.call`.
+                  Rincian per fitur ada di panel cockpit (item A RENCANA-COCKPIT):
+                  baris total dan alasan "terlampaui" tetap milik panel itu, supaya
+                  tidak ada dua tempat yang bisa berbeda angka. */}
+              <AiSpendPanel batasIdr={form.ai.monthlyBudgetIdr} pemakaian={pemakaian} />
             </div>
           </>
         )}

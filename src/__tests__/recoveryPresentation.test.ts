@@ -117,6 +117,10 @@ describe("formatBytes", () => {
     expect(formatBytes(1536)).toBe("1.5 KB");
     expect(formatBytes(1024 * 1024)).toBe("1.0 MB");
     expect(formatBytes(22.3 * 1024 * 1024)).toBe("22.3 MB");
+    // Kuota peramban di panel penyimpanan hampir selalu beberapa GB; tanpa
+    // satuan ini angkanya terbaca "4096.0 MB".
+    expect(formatBytes(1024 * 1024 * 1024)).toBe("1.0 GB");
+    expect(formatBytes(2.5 * 1024 * 1024 * 1024)).toBe("2.5 GB");
   });
 
   it("nilai tidak masuk akal tidak menghasilkan 'NaN' di layar", () => {

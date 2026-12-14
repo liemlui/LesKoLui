@@ -4,6 +4,7 @@ import {
   bulanBerjalan,
   bulanDari,
   hitungPemakaian,
+  bulanWIBdari,
 } from "../lib/aiUsage";
 import type { AuditEntry } from "../db/types";
 
@@ -26,6 +27,47 @@ describe("bulanDari", () => {
   it("mengambil bagian bulan dari timestamp", () => {
     expect(bulanDari("2026-10-07T03:00:00.000Z")).toBe("2026-10");
     expect(bulanDari("2026-10-07")).toBe("2026-10");
+  });
+});
+
+describe("bulanWIBdari", () => {
+  it("memindahkan panggilan dini hari tanggal 1 ke bulan WIB yang benar", () => {
+    // 2026-11-30T17:30Z = 2026-12-01 00.30 WIB. Inilah bentuk yang benar-benar
+    // disimpan `catatPanggilanAi` (ISO UTC), bukan bentuk ber-offset.
+    expect(bulanWIBdari("2026-11-30T17:30:00.000Z")).toBe("2026-12");
+    // 2026-11-30T16:59Z = 2026-11-30 23.59 WIB — masih bulan sebelumnya.
+    expect(bulanWIBdari("2026-11-30T16:59:00.000Z")).toBe("2026-11");
+  });
+
+  it("tidak menggeser panggilan yang jauh dari batas bulan", () => {
+    expect(bulanWIBdari("2026-10-07T03:00:00.000Z")).toBe("2026-10");
+    expect(bulanWIBdari("2026-12-31T16:59:00.000Z")).toBe("2026-12");
+    expect(bulanWIBdari("2026-12-31T17:00:00.000Z")).toBe("2027-01");
+  });
+
+  it("mempertahankan arti lama untuk bentuk yang tidak bisa diurai", () => {
+    expect(bulanWIBdari("2026-10-07")).toBe("2026-10");
+    expect(bulanWIBdari("bukan-tanggal")).toBe("bukan-t");
+  });
+});
+
+describe("hitungPemakaian — batas bulan WIB", () => {
+  it("menghitung panggilan 00.30 WIB tanggal 1 ke bulan berjalan, bukan bulan lalu", () => {
+    const hasil = hitungPemakaian(
+      [makeEntry({ costIdr: 500, timestamp: "2026-11-30T17:30:00.000Z" })],
+      undefined,
+      "2026-12",
+    );
+    expect(hasil.terpakaiIdr).toBe(500);
+    expect(hasil.jumlahPanggilan).toBe(1);
+
+    // Sebaliknya, panggilan 23.59 WIB tanggal 30 tetap di bulan itu.
+    const bulanLalu = hitungPemakaian(
+      [makeEntry({ costIdr: 500, timestamp: "2026-11-30T16:59:00.000Z" })],
+      undefined,
+      "2026-12",
+    );
+    expect(bulanLalu.terpakaiIdr).toBe(0);
   });
 });
 
