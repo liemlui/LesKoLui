@@ -28,6 +28,7 @@ export type BarisTagihanKeadaan =
   | "siap-ditagih"  // belum ada invoice, boleh diterbitkan sekarang
   | "terkirim"      // invoice terbit, belum jatuh tempo
   | "lewat"         // invoice terbit, sudah lewat dueAt
+  | "draf"          // laporan masih draf — belum boleh ditagih, perlu difinalkan dulu
   | "lunas";
 
 /**
@@ -44,6 +45,7 @@ export type BarisTagihanTindakan =
 
 export type BarisTagihanAksi =
   | "terbitkan"
+  | "finalkan"
   | "kirim-wa"
   | "tandai-lunas"
   | "ubah-jumlah"
@@ -108,12 +110,19 @@ const AKSI_LUNAS: BarisTagihanAksi[] = ["rincian"];
 /**
  * Urutan prioritas blok. Angka makin kecil makin mendesak; dipakai sebagai
  * satu-satunya sumber urutan supaya chip tahap dan daftar tidak pernah beda.
+ *
+ * `draf` berada setelah semua invoice `terkirim` dan sebelum `lunas`. Dulu draf
+ * berkeadaan `terkirim` dan cabang sort lama selalu menaruhnya di ujung
+ * kelompok itu (karena tidak punya `dueAt`); memisahkannya menjadi keadaan
+ * sendiri mempertahankan urutan relatif tersebut — lebih rendah dari invoice
+ * yang benar-benar sudah terbit, tetapi masih di atas riwayat yang sudah lunas.
  */
 export const URUTAN_KEADAAN: Record<BarisTagihanKeadaan, number> = {
   lewat: 0,
   "siap-ditagih": 1,
   terkirim: 2,
-  lunas: 3,
+  draf: 3,
+  lunas: 4,
 };
 
 /** Jumlah hari kalender dari `dari` ke `sampai` (YYYY-MM-DD). Boleh negatif. */
@@ -233,14 +242,15 @@ export function buildTagihanRows({
       studentName: namaMurid(studentsById, report.studentId),
       amount: report.totalCost,
       asal: "laporan",
-      // Draf belum boleh diterbitkan, tetapi ia tetap "menunggu tindakan" dan
-      // bukan "terkirim" — status terkirim hanya untuk invoice yang benar ada.
-      keadaan: final ? "siap-ditagih" : "terkirim",
+      // Draf belum boleh diterbitkan. Ia keadaan tersendiri `draf` — bukan
+      // "terkirim" (status itu hanya untuk invoice yang benar ada) — tetapi
+      // tetap "menunggu tindakan" dengan aksi `finalkan`.
+      keadaan: final ? "siap-ditagih" : "draf",
       tindakan: final ? "terbitkan" : "finalkan",
       mode: final ? `Laporan ${monthLabel(report.month)}` : `Draf laporan ${monthLabel(report.month)}`,
       cakupan: labelCakupan(report.periodStart, report.periodEnd, report.month),
       refs: { reportId: report.id },
-      aksi: final ? [...AKSI_LAPORAN] : ["rincian"],
+      aksi: final ? [...AKSI_LAPORAN] : ["finalkan"],
     });
   }
 
@@ -284,11 +294,12 @@ export function buildTagihanRows({
  * 1. `lewat` menurun berdasarkan `umurHari` (paling lama menunggak di atas)
  * 2. `siap-ditagih` (nominal terbesar lebih dulu — itu yang paling menahan kas)
  * 3. `terkirim` menaik berdasarkan `dueAt` (yang paling dekat jatuh tempo dulu)
- * 4. `lunas` selalu di bawah
+ * 4. `draf` — belum ada tenggat; urut menurut nama murid lalu kunci (deterministik)
+ * 5. `lunas` selalu di bawah
  *
- * Draf laporan berkeadaan `terkirim` tidak punya `dueAt`, jadi ia jatuh di ujung
- * kelompok itu. Sengaja dibiarkan: yang paling mendesak pada kelompok `terkirim`
- * adalah invoice yang hampir jatuh tempo, bukan draf yang tidak punya tenggat.
+ * Draf dipisahkan dari `terkirim` sebagai keadaan sendiri supaya chip dan
+ * kelompoknya benar. Urutannya setelah semua invoice terkirim dan sebelum lunas
+ * mempertahankan perilaku lama, ketika draf jatuh di ujung kelompok terkirim.
  */
 export function sortTagihanRows(rows: readonly BarisTagihan[]): BarisTagihan[] {
   return [...rows].sort((a, b) => {
@@ -304,8 +315,6 @@ export function sortTagihanRows(rows: readonly BarisTagihan[]): BarisTagihan[] {
       if (nominal !== 0) return nominal;
     }
     if (a.keadaan === "terkirim") {
-      // Draf laporan (tanpa dueAt) selalu setelah invoice yang benar-benar terbit.
-      if (a.tindakan !== b.tindakan) return a.tindakan === "finalkan" ? 1 : -1;
       const tempo = (a.dueAt ?? "").localeCompare(b.dueAt ?? "");
       if (tempo !== 0) return tempo;
     }

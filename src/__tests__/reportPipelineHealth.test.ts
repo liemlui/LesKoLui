@@ -113,6 +113,16 @@ describe("buildReportPipelineHealth - cockpit siklus laporan", () => {
       .toEqual(["Andi"]);
   });
 
+  it("baris draf bukan ready-to-bill; laporan draf hanya muncul dari daftar laporan", () => {
+    const drafRow = rows.find((row) => row.refs.reportId === "r-draft");
+    expect(drafRow?.keadaan).toBe("draf");
+    const ready = health.items.filter((item) => item.kind === "ready-to-bill");
+    expect(ready.some((item) => item.href === "/report?reportId=r-draft")).toBe(false);
+    const drafts = health.items.filter((item) => item.kind === "draft-report");
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0].href).toBe("/report?reportId=r-draft");
+  });
+
   it("daftar memuat umur, nominal sumber, dan tautan ke layar yang menangani", () => {
     const oldest = health.items[0];
     expect(oldest).toMatchObject({

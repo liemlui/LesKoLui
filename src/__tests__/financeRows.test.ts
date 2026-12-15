@@ -6,6 +6,7 @@ import {
   barisRiwayat,
   ringkasTindakan,
   hitungBarisButuhAksi,
+  URUTAN_KEADAAN,
   type BarisTagihan,
 } from "../lib/financeRows";
 import type { Payment, Session, Student } from "../db/types";
@@ -95,6 +96,7 @@ describe("buildTagihanRows", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].asal).toBe("laporan");
     expect(rows[0].keadaan).toBe("siap-ditagih");
+    expect(rows[0].aksi).toEqual(["terbitkan", "kirim-wa", "rincian"]);
     expect(rows[0].amount).toBe(1_200_000);
     expect(rows[0].mode).toContain("Laporan");
     expect(rows[0].mode).toContain("September 2026");
@@ -118,8 +120,11 @@ describe("buildTagihanRows", () => {
     });
 
     expect(rows).toHaveLength(1);
+    expect(rows[0].keadaan).toBe("draf");
+    expect(rows[0].keadaan).not.toBe("terkirim");
     expect(rows[0].tindakan).toBe("finalkan");
     expect(rows[0].tindakan).not.toBe("terbitkan");
+    expect(rows[0].aksi).toEqual(["finalkan"]);
     expect(hitungBarisButuhAksi(rows)).toBe(0);
   });
 
@@ -355,7 +360,7 @@ describe("buildTagihanRows", () => {
   });
 
   // T9
-  it("mengurutkan lewat → siap-ditagih → terkirim → lunas", () => {
+  it("mengurutkan lewat → siap-ditagih → terkirim → draf → lunas", () => {
     const rows = buildTagihanRows({
       payments: [
         makePayment("p-lunas", { status: "PAID", paidAt: "2026-09-10", dueAt: "2026-09-01" }),
@@ -368,6 +373,7 @@ describe("buildTagihanRows", () => {
       reports: [
         { ...LAPORAN_FINAL, id: "r-kecil", totalCost: 100_000 },
         { ...LAPORAN_FINAL, id: "r-besar", totalCost: 5_000_000 },
+        { ...LAPORAN_FINAL, id: "r-draf", status: "draft", totalCost: 1_500_000 },
       ],
       packages: [],
       hariIni: HARI_INI,
@@ -380,8 +386,62 @@ describe("buildTagihanRows", () => {
       "r-kecil",
       "p-terkirim-dekat",  // terkirim, jatuh tempo terdekat dulu
       "p-terkirim-jauh",
+      "r-draf",            // draf setelah semua invoice terkirim, sebelum lunas
       "p-lunas",
     ]);
+  });
+
+  it("URUTAN_KEADAAN menempatkan draf setelah terkirim sebelum lunas", () => {
+    expect(URUTAN_KEADAAN).toEqual({
+      lewat: 0,
+      "siap-ditagih": 1,
+      terkirim: 2,
+      draf: 3,
+      lunas: 4,
+    });
+  });
+
+  it("mengurutkan beberapa baris draf secara deterministik lewat nama murid lalu kunci", () => {
+    const rows = buildTagihanRows({
+      payments: [],
+      students: [makeStudent("s1", { name: "Budi" }), makeStudent("s2", { name: "Ani" })],
+      reports: [
+        { ...LAPORAN_FINAL, id: "r-besar", studentId: "s2", status: "draft", totalCost: 9_000_000 },
+        { ...LAPORAN_FINAL, id: "r-kecil", studentId: "s1", status: "draft", totalCost: 100_000 },
+        { ...LAPORAN_FINAL, id: "r-anon", studentId: "s1", status: "draft", totalCost: 50_000 },
+      ],
+      packages: [],
+      hariIni: HARI_INI,
+    });
+
+    expect(rows.map((r) => r.key)).toEqual(["report:r-besar", "report:r-anon", "report:r-kecil"]);
+  });
+
+  it("keadaan, tindakan, dan aksi invoice terbit/lewat/lunas tidak berubah", () => {
+    const rows = buildTagihanRows({
+      payments: [
+        makePayment("p-terkirim", { dueAt: "2026-10-20", month: "2026-10" }),
+        makePayment("p-lewat", { dueAt: "2026-09-01", month: "2026-08" }),
+        makePayment("p-lunas", { status: "PAID", paidAt: "2026-09-10", dueAt: "2026-09-01" }),
+      ],
+      students: [makeStudent("s1")],
+      reports: [],
+      packages: [],
+      hariIni: HARI_INI,
+    });
+    const byId = new Map(rows.map((r) => [r.refs.paymentId, r]));
+
+    expect(byId.get("p-terkirim")?.keadaan).toBe("terkirim");
+    expect(byId.get("p-terkirim")?.tindakan).toBe("tagih");
+    expect(byId.get("p-terkirim")?.aksi).toEqual([
+      "kirim-wa", "tandai-lunas", "ubah-jumlah", "batalkan", "rincian",
+    ]);
+    expect(byId.get("p-lewat")?.keadaan).toBe("lewat");
+    expect(byId.get("p-lewat")?.tindakan).toBe("tagih");
+    expect(byId.get("p-lewat")?.umurHari).toBeGreaterThan(0);
+    expect(byId.get("p-lunas")?.keadaan).toBe("lunas");
+    expect(byId.get("p-lunas")?.tindakan).toBe("riwayat");
+    expect(byId.get("p-lunas")?.aksi).toEqual(["rincian"]);
   });
 
   it("sortTagihanRows tidak mengubah daftar aslinya", () => {
@@ -436,7 +496,9 @@ describe("barisMenungguTindakan / barisRiwayat", () => {
     });
 
     expect(rows).toHaveLength(1);
+    expect(rows[0].keadaan).toBe("draf");
     expect(rows[0].tindakan).toBe("finalkan");
+    expect(rows[0].aksi).toEqual(["finalkan"]);
     expect(rows[0].mode).toContain("Draf");
     // Draf belum boleh diterbitkan, jadi ia TIDAK menambah angka "siap ditagih".
     expect(hitungBarisButuhAksi(rows)).toBe(0);

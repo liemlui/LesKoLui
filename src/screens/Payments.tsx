@@ -279,6 +279,7 @@ export default function PaymentsPage() {
             rows={tagihanRows}
             overview={overview}
             onBukaSub={bukaSub}
+            onBukaLaporan={(reportId) => navigate(`/report?reportId=${encodeURIComponent(reportId)}`)}
           />
         )}
 

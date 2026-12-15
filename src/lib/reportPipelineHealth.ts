@@ -157,6 +157,9 @@ export function buildReportPipelineHealth({
     });
   }
 
+  // Hanya baris `siap-ditagih` (laporan final/paket) yang masuk ready-to-bill.
+  // Baris berkeadaan `draf` tidak masuk sini — laporan draf ditangani dari
+  // daftar `reports` di atas (kind "draft-report").
   for (const row of rows) {
     if (row.keadaan !== "siap-ditagih") continue;
     const report = row.refs.reportId ? reportById.get(row.refs.reportId) : undefined;

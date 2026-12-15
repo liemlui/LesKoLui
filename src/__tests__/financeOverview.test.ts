@@ -96,6 +96,22 @@ describe("buildFinanceOverview — angka", () => {
     expect(hasil.piutang).toBe(1_700_000);
   });
 
+  it("baris draf tetap dihitung piutang tetapi tidak menambah jumlahBelumDitagih", () => {
+    const hasil = build({
+      rows: [
+        makeRow({ key: "draf", amount: 450_000, keadaan: "draf", asal: "laporan", tindakan: "finalkan" }),
+        makeRow({ key: "siap", amount: 100_000, keadaan: "siap-ditagih", asal: "laporan", tindakan: "terbitkan" }),
+        makeRow({ key: "lunas", amount: 700_000, keadaan: "lunas", asal: "terbit" }),
+      ],
+    });
+
+    // Piutang tetap memuat draf seperti perilaku lama (dulu draf berkeadaan
+    // "terkirim" dan ikut terbuka); hanya hitungan belum-ditagih yang eksklusif.
+    expect(hasil.piutang).toBe(550_000);
+    expect(hasil.jumlahBelumDitagih).toBe(1);
+    expect(hasil.sorotan.find((s) => s.kode === "siap-ditagih")?.jumlah).toBe(1);
+  });
+
   it("hanya menghitung piutang lewat lebih dari 60 hari", () => {
     const hasil = build({
       rows: [
@@ -157,6 +173,18 @@ describe("buildFinanceOverview — sorotan", () => {
     const hasil = build({ rows: [makeRow({ keadaan: "terkirim" })] });
 
     expect(hasil.sorotan.some((s) => s.kode === "piutang-lewat-60")).toBe(false);
+  });
+
+  it("baris draf saja tidak masuk sorotan siap-ditagih dan tidak menambah jumlahBelumDitagih", () => {
+    const hasil = build({
+      rows: [
+        makeRow({ key: "draf", amount: 450_000, keadaan: "draf", asal: "laporan", tindakan: "finalkan" }),
+      ],
+    });
+
+    expect(hasil.jumlahBelumDitagih).toBe(0);
+    expect(hasil.piutang).toBe(450_000);
+    expect(hasil.sorotan.some((s) => s.kode === "siap-ditagih")).toBe(false);
   });
 
   it("memunculkan sorotan tagihan siap ditagih", () => {

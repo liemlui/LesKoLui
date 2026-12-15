@@ -115,6 +115,10 @@ export function buildFinanceOverview({
   const potensi = bulanIni?.pendapatan ?? 0;
   const laba = bulanIni?.laba ?? 0;
 
+  // Baris berkeadaan `draf` (laporan belum difinalkan) TETAP dihitung piutang:
+  // sebelumnya draf berkeadaan "terkirim" dan ikut `terbuka`. Memisahkannya
+  // menjadi keadaan sendiri tidak mengubah total piutang. Hitungan "belum
+  // ditagih" di bawah tetap hanya `siap-ditagih` — draf tidak ikut.
   const terbuka = rows.filter((row) => row.keadaan !== "lunas");
   const piutang = terbuka.reduce((sum, row) => sum + row.amount, 0);
   const lewat = terbuka.filter((row) => row.keadaan === "lewat");

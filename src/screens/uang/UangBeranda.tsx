@@ -21,12 +21,15 @@ import { barisMenungguTindakan, ringkasTindakan, type BarisTagihan } from "../..
 import type { FinanceOverview } from "../../lib/financeOverview";
 import { monthLabel } from "../../lib/format";
 import MaskedMoney from "../../components/ui/MaskedMoney";
+import { bukaBaris, labelAksiUtama, type TabTujuan } from "./uangBerandaAksi";
 
 interface UangBerandaProps {
   month: string;
   rows: readonly BarisTagihan[];
   overview: FinanceOverview;
   onBukaSub: (tab: "ringkasan" | "tagihan" | "pengeluaran" | "rekap") => void;
+  /** Baris laporan draf membuka layar Laporan miliknya, bukan tab Tagihan. */
+  onBukaLaporan: (reportId: string) => void;
 }
 
 /** Label manusia untuk keadaan baris — status DB mentah tidak pernah tampil. */
@@ -34,12 +37,14 @@ const KEADAAN_LABEL: Record<BarisTagihan["keadaan"], string> = {
   lewat: "Terlambat",
   "siap-ditagih": "Siap ditagih",
   terkirim: "Terkirim",
+  draf: "Draf",
   lunas: "Lunas",
 };
 
 function KelasKeadaan(keadaan: BarisTagihan["keadaan"]): string {
   if (keadaan === "lewat") return "bg-[var(--bg-danger)] text-[var(--ink-danger)]";
   if (keadaan === "siap-ditagih") return "bg-[var(--brand-tint)] text-[var(--ink-brand)]";
+  if (keadaan === "draf") return "bg-[var(--accent-tint)] text-[var(--ink-accent)]";
   if (keadaan === "lunas") return "bg-[var(--bg-success)] text-[var(--ink-success)]";
   return "bg-[var(--bg-warn)] text-[var(--ink-warn)]";
 }
@@ -49,23 +54,21 @@ function KelasKeadaan(keadaan: BarisTagihan["keadaan"]): string {
  * dan SATU aksi utama. Aksi diambil dari `baris.aksi` — tidak ada logika
  * keputusan di komponen ini.
  */
-function BarisTagihanRingkas({
-  baris, onBuka,
+export function BarisTagihanRingkas({
+  baris, onBukaSub, onBukaLaporan,
 }: {
   baris: BarisTagihan;
-  onBuka: (tab: "ringkasan" | "tagihan" | "pengeluaran" | "rekap") => void;
+  onBukaSub: (tab: TabTujuan) => void;
+  onBukaLaporan: (reportId: string) => void;
 }) {
-  const aksiUtama = baris.aksi.includes("terbitkan")
-    ? "Terbitkan"
-    : baris.aksi.includes("kirim-wa")
-      ? "Tagih"
-      : "Lihat";
+  const aksiUtama = labelAksiUtama(baris);
+  const buka = () => bukaBaris(baris, { onBukaSub, onBukaLaporan });
 
   return (
     <li className="flex items-center gap-3 py-2">
       <button
         type="button"
-        onClick={() => onBuka("tagihan")}
+        onClick={buka}
         className="min-w-0 flex-1 text-left transition-colors hover:opacity-80"
       >
         <span className="flex items-baseline justify-between gap-2">
@@ -86,7 +89,7 @@ function BarisTagihanRingkas({
       </button>
       <button
         type="button"
-        onClick={() => onBuka("tagihan")}
+        onClick={buka}
         className="inline-flex min-h-[44px] shrink-0 items-center rounded-[var(--radius-card)] bg-[var(--brand-solid)] px-3 text-caption font-semibold text-[var(--on-strong)] transition-colors hover:bg-[var(--brand-solid)]"
       >
         {aksiUtama}
@@ -95,7 +98,7 @@ function BarisTagihanRingkas({
   );
 }
 
-export default function UangBeranda({ month, rows, overview, onBukaSub }: UangBerandaProps) {
+export default function UangBeranda({ month, rows, overview, onBukaSub, onBukaLaporan }: UangBerandaProps) {
   // Layar ini HANYA memuat pekerjaan yang menunggu tindakan. Keputusan pemilik
   // 2026-10-07: invoice yang sudah lunas bukan tagihan melainkan riwayat
   // transaksi, jadi ia tidak boleh ikut dihitung maupun ikut tampil di sini —
@@ -190,7 +193,12 @@ export default function UangBeranda({ month, rows, overview, onBukaSub }: UangBe
         ) : (
           <ul className="mt-2 divide-y divide-[var(--border)]">
             {prioritas.map((baris) => (
-              <BarisTagihanRingkas key={baris.key} baris={baris} onBuka={onBukaSub} />
+              <BarisTagihanRingkas
+                key={baris.key}
+                baris={baris}
+                onBukaSub={onBukaSub}
+                onBukaLaporan={onBukaLaporan}
+              />
             ))}
           </ul>
         )}
