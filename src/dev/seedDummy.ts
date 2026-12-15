@@ -12,6 +12,7 @@ import {
 import { hashPin } from "../lib/crypto";
 import { db } from "../db/db";
 import type { ExpenseCategory, EngagementLog } from "../db/types";
+import { buatAntreanSerial } from "./seedQueue";
 
 // ── Pembuat gambar dummy (canvas → Blob) untuk foto sesi, tanda tangan, logo ──
 function makePhoto(label: string, hue: number): Promise<Blob> {
@@ -126,16 +127,16 @@ async function addLegacyMonthlyInvoice(studentId: string, month: string): Promis
   });
 }
 
-let _seeding = false;
+/**
+ * Seed dijalankan berurutan lewat antrean, bukan dengan penjaga `_seeding`
+ * yang langsung `return`. Penjaga lama membuat `await seedDummy(true)` selesai
+ * lebih awal saat auto-seed masih menulis, sehingga tes bisa menekan aksi
+ * pembayaran sebelum baris tagihannya ada ("Payment not found" — keputusan D8).
+ */
+const antreSeed = buatAntreanSerial();
 
 export async function seedDummyData(force = false): Promise<void> {
-  if (_seeding) return; // cegah pemanggilan ganda berbarengan (double seed)
-  _seeding = true;
-  try {
-    await seedInner(force);
-  } finally {
-    _seeding = false;
-  }
+  return antreSeed(() => seedInner(force));
 }
 
 async function seedInner(force: boolean): Promise<void> {

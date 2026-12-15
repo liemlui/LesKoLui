@@ -151,10 +151,11 @@ export async function tungguSeedSelesai(
  * bergantung pada waktu dan pada keadaan run sebelumnya.
  *
  * `opsi.paksa` memanggil `seedDummy(true)` **di dalam halaman** sesudah dimuat,
- * yang membuat seednya membersihkan sisa data lebih dulu. Perlu diketahui:
- * `seedDummyData` punya penjaga anti-pemanggilan-ganda, jadi bila seed otomatis
- * masih berjalan, panggilan paksa itu **tidak melakukan apa-apa** — dan itu tidak
- * merugikan, sebab yang ditunggu tetap sinyal yang sama.
+ * yang membuat seednya membersihkan sisa data lebih dulu. Sejak perbaikan D8,
+ * pemanggilan seed berjalan berurutan lewat antrean: bila auto-seed masih
+ * berjalan, panggilan paksa menunggu auto-seed selesai lalu menjalankan seed
+ * paksa itu sendiri, sehingga `await` di dalam halaman benar-benar berarti
+ * seluruh data sudah ditulis dan tidak ada lagi perlombaan dengan tes.
  */
 export async function bukaDenganDataBersih(
   page: Page,

@@ -27,6 +27,6 @@ if (import.meta.env.DEV) {
   import("./dev/seedDummy").then(({ seedDummyData, clearDummy }) => {
     (window as unknown as Record<string, unknown>).seedDummy = seedDummyData;
     (window as unknown as Record<string, unknown>).clearDummy = clearDummy;
-    seedDummyData();
+    seedDummyData().catch((e) => console.error("[seedDummy] gagal:", e));
   });
 }
