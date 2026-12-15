@@ -19,7 +19,7 @@ import type { MonthlyReport, Payment } from "../db/types";
 
 const RATE = 100_000;
 
-async function seedReport(options: { status?: "draft" | "confirmed" } = {}) {
+async function seedReport(options: { status?: "draft" | "confirmed"; totalCost?: number } = {}) {
   const studentId = await createStudent({
     name: "Murid Integritas",
     level: "MYP",
@@ -51,7 +51,7 @@ async function seedReport(options: { status?: "draft" | "confirmed" } = {}) {
     templateKey: { themeId: "blue", layoutId: "cards" },
     summaryText: "",
     totalHours: 2,
-    totalCost: 2 * RATE,
+    totalCost: options.totalCost ?? 2 * RATE,
     createdAt: "2026-06-30T00:00:00.000Z",
   };
   await db.reports.add(report);
@@ -89,6 +89,18 @@ beforeEach(async () => {
 });
 
 describe("penerbitan tagihan: keputusan tagihan manual/PAID belum terhubung", () => {
+  it("laporan total 0 ditolak tanpa tagihan, perubahan status, atau audit", async () => {
+    const { report } = await seedReport({ totalCost: 0 });
+
+    const result = await issueReportInvoice(report.id);
+
+    expect(result).toEqual({ status: "no-value", reportId: report.id });
+    expect(await listPaymentsByReport(report.id)).toHaveLength(0);
+    expect(await db.payments.where("studentId").equals(report.studentId).toArray()).toHaveLength(0);
+    expect((await db.reports.get(report.id))!.status).toBeUndefined();
+    expect(await db.auditLog.toArray()).toHaveLength(0);
+  });
+
   it("tidak membuat tagihan kedua tanpa keputusan; (a) tidak membuat, (b) membuat terpisah", async () => {
     const { studentId, report } = await seedReport({ status: "confirmed" });
     await db.payments.add({
