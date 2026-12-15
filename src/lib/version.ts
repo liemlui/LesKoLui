@@ -11,6 +11,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.131.0",
+    date: "2026-12-15",
+    title: "Alur Laporan ↔ Tagihan ↔ Uang: satu pintu penerbitan tagihan, antrean paket di papan pipeline, keadaan draf, dan filter murid dari URL",
+    items: [
+      "**Satu pintu penerbitan tagihan dari laporan (T1):** layar Laporan dan Keuangan → Tagihan sama-sama memakai `issueReportInvoice`; `TagihanTab` tidak lagi memanggil `syncReportPayment` untuk menerbitkan. Dialog keputusan (sudah tercakup · tautkan · buat terpisah) dan konfirmasi tautan kini satu komponen bersama (`ReportInvoiceDecision`) dengan state dan pesan di `useReportInvoiceIssue`. Tautkan hanya tersedia bila tepat satu tagihan manual/PAID belum tertaut, hanya mengisi `reportId` lewat `linkUnlinkedInvoiceToReport`; nominal, status, sumber, periode, dan tanggal bayar tagihan lama tidak berubah. Gerbang uang tetap menyamarkan nominal di dialog saat terkunci.",
+      "**Murid paket di papan pipeline diarahkan ke antrean paket (T2):** baris `session_count` dengan `nextAction` `create-report` kini bertahap dan beraksi lokal \"Buka antrean paket\" ke `/payments?tab=tagihan&studentId=…` — bukan \"Buat laporan\"/\"Perlu laporan\". Pemetaan ada di helper lokal `pipelineAction.ts`; `src/lib/financePipeline.ts` tidak berubah dan murid bulanan/manual tetap ke layar Laporan.",
+      "**Keadaan `draf` di Beranda Uang (T3):** laporan draft tidak lagi berchip \"Terkirim\"; chip-nya \"Draf\", tindakannya `finalkan`, dan tombol \"Finalkan\" (serta klik baris) membuka `/report?reportId=…` lewat prop `onBukaLaporan` — bukan tab Tagihan. Urutan keadaan menjadi lewat → siap-ditagih → terkirim → draf → lunas; `ringkasTindakan` dan `hitungBarisButuhAksi` tetap konsisten, dan piutang/angka uang tidak berubah maknanya.",
+      "**Filter murid + sorot laporan dari URL di tab Tagihan (T4):** untuk murid dengan kebijakan non-paket/manual, `studentId` dari URL menyaring baris daftar tagihan, laporan siap-ditagih, antrean paket, no-show lama, dan tagihan dibatalkan, disertai chip \"Filter murid: Nama ×\" yang melepas `studentId`+`reportId`. `reportId` menampilkan target dan otomatis membuka (auto-expand) invoice laporan itu, atau menyorot baris siap-ditagih bila invoice belum ada. Murid paket dan manual tetap memakai perilaku lamanya (expand antrean paket / formulir tagihan manual).",
+      "**Pemeriksaan (potret 2026-12-15):** `npx tsc -b` ✓ · `npx eslint .` ✓ · `npm run test:sandbox` 140 berkas / 1.877 tes lulus (exit 0) · `npm run build` ✓ · `npm run check:docs` ✓. Playwright fokus `finance`, `invoice-integrity`, `billing-session-count.runtime`, `report-unlock` 12 lulus (chromium + mobile); verifikasi browser sementara T3/T4 10 lulus (chromium + mobile) lalu spec dihapus. `npm run e2e` penuh tidak dijalankan.",
+      "**Batas yang berlaku:** skema tetap v16; tidak ada migrasi, backfill, dependensi baru, atau perubahan aturan uang (`costOverride`, snapshot laporan final, guard invoice). Berkas §3 (termasuk `financePipeline.ts`, `finance.ts`, `db.ts`) dan versi dependensi tidak disentuh.",
+    ],
+  },
+  {
     version: "v1.130.0",
     date: "2026-12-15",
     title: "Finalisasi laporan tercatat, aging piutang WIB, pemilih Keuangan, pemisahan topik Nasional, dan katalog Cambridge lengkap",
