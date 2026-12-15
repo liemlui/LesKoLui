@@ -27,6 +27,9 @@ import type { ReportDisplayStatus } from "../../db/types";
 import { formatRupiah, monthLabel } from "../../lib/format";
 import MaskedMoney from "../../components/ui/MaskedMoney";
 import type { PipelineNextAction, StudentPipelineRow } from "../../lib/financePipeline";
+import {
+  TAHAP_META, URUTAN_TAHAP, aksiPapan, tahapPapan, type TahapPapan,
+} from "./pipelineAction";
 
 interface Props {
   rows: StudentPipelineRow[];
@@ -40,64 +43,6 @@ const POLICY_LABEL: Record<string, string> = {
   monthly: "Bulanan",
   session_count: "Paket",
   manual: "Manual",
-};
-
-/** Tahap papan. Urutannya adalah urutan pekerjaan, bukan urutan abjad. */
-type Tahap = "siap-ditagih" | "diterbitkan" | "belum-lunas" | "laporan" | "selesai";
-
-const TAHAP_META: Record<Tahap, { label: string; singkat: string }> = {
-  "siap-ditagih": { label: "Siap ditagih", singkat: "Siap ditagih" },
-  diterbitkan: { label: "Sudah diterbitkan", singkat: "Diterbitkan" },
-  "belum-lunas": { label: "Belum dibayar", singkat: "Belum dibayar" },
-  laporan: { label: "Perlu laporan", singkat: "Laporan" },
-  selesai: { label: "Sudah selesai", singkat: "Selesai" },
-};
-
-/** Urutan tampil jalur: yang paling menuntut tindakan lebih dulu. */
-const URUTAN_TAHAP: Tahap[] = ["belum-lunas", "siap-ditagih", "laporan", "diterbitkan", "selesai"];
-
-/**
- * Pemetaan kemampuan papan lama → tahap baru. Enam aksi pipeline lama tetap ada,
- * tidak satu pun hilang: `create-report` dan `confirm-report` jatuh ke tahap
- * "Perlu laporan", `create-invoice` ke "Siap ditagih", `send-wa` dan `mark-paid`
- * ke "Belum dibayar", `share-report` ke "Sudah selesai".
- *
- * Urutan pemeriksaan penting: **draf laporan diperiksa sebelum "beres"**. Kalau
- * tidak, murid yang laporannya masih draf akan tampil sebagai "Sudah diterbitkan"
- * dan papan diam soal pekerjaan yang sebenarnya menunggu.
- */
-function tahapDari(row: StudentPipelineRow): Tahap {
-  switch (row.nextAction) {
-    case "create-invoice":
-      return "siap-ditagih";
-    case "send-wa":
-    case "mark-paid":
-      return "belum-lunas";
-    case "create-report":
-    case "confirm-report":
-    case "share-report":
-      return "laporan";
-    default:
-      break;
-  }
-  if (row.unpaidAmount > 0 || row.unpaidCount > 0) return "belum-lunas";
-  if (row.draftReportCount > 0) return "laporan";
-  if (row.paidAmount > 0 || row.hasConfirmedReport) return "selesai";
-  return "diterbitkan";
-}
-
-/**
- * Satu tombol utama per baris, dengan kata kerja yang menyebut pekerjaannya.
- * `create-report` dan `confirm-report` tetap ke halaman Laporan karena di sana
- * laporan benar-benar disunting; sisanya ke sub-layar Tagihan.
- */
-const ACTION: Record<Exclude<PipelineNextAction, null>, { label: string; route: string }> = {
-  "create-report": { label: "Buat laporan", route: "/report?studentId=" },
-  "confirm-report": { label: "Periksa & finalkan laporan", route: "/report?studentId=" },
-  "create-invoice": { label: "Terbitkan invoice", route: "/payments?tab=tagihan&studentId=" },
-  "send-wa": { label: "Kirim pengingat WA", route: "/payments?tab=tagihan&studentId=" },
-  "mark-paid": { label: "Tandai lunas", route: "/payments?tab=tagihan&studentId=" },
-  "share-report": { label: "Bagikan laporan", route: "/report?studentId=" },
 };
 
 const REPORT_LABEL: Record<ReportDisplayStatus, string> = {
@@ -131,9 +76,10 @@ function stateSentence(row: StudentPipelineRow): string {
   return parts.join(" · ");
 }
 
-const KELAS_TAHAP: Record<Tahap, string> = {
+const KELAS_TAHAP: Record<TahapPapan, string> = {
   "belum-lunas": "bg-[var(--bg-warn)] text-[var(--ink-warn)]",
   "siap-ditagih": "bg-[var(--brand-tint)] text-[var(--ink-brand)]",
+  "antrean-paket": "bg-[var(--brand-tint)] text-[var(--ink-brand)]",
   laporan: "bg-[var(--accent-tint)] text-[var(--ink-accent)]",
   diterbitkan: "bg-[var(--surface-soft)] text-[var(--text-muted)]",
   selesai: "bg-[var(--bg-success)] text-[var(--ink-success)]",
@@ -148,10 +94,10 @@ function KartuMurid({
   navigate: (to: string) => void;
   aktif: boolean;
 }) {
-  const tahap = tahapDari(row);
+  const tahap = tahapPapan(row);
   const umur = umurPiutang(row, month);
   const nominal = row.unpaidAmount > 0 ? row.unpaidAmount : row.potential;
-  const aksi = row.nextAction ? ACTION[row.nextAction] : null;
+  const aksi = aksiPapan(row);
 
   return (
     <article
@@ -192,7 +138,7 @@ function KartuMurid({
             tombol membuat papan tampak buntu padahal ada yang bisa dibuka. */}
         <button
           type="button"
-          onClick={() => navigate(aksi ? aksi.route + row.student.id : `/students/${row.student.id}`)}
+          onClick={() => navigate(aksi ? aksi.href : `/students/${encodeURIComponent(row.student.id)}`)}
           className={`inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[var(--radius-card)] px-3 text-caption font-semibold transition-colors ${
             aksi
               ? "bg-[var(--brand-solid)] text-[var(--on-strong)]"
@@ -224,9 +170,9 @@ function BarisTahap({
   month: string;
   navigate: (to: string) => void;
 }) {
-  const tahap = tahapDari(row);
+  const tahap = tahapPapan(row);
   const umur = umurPiutang(row, month);
-  const aksi = row.nextAction ? ACTION[row.nextAction] : null;
+  const aksi = aksiPapan(row);
 
   return (
     <li className="flex items-center gap-3 py-2">
@@ -244,7 +190,7 @@ function BarisTahap({
       {aksi && (
         <button
           type="button"
-          onClick={() => navigate(aksi.route + row.student.id)}
+          onClick={() => navigate(aksi.href)}
           className="inline-flex min-h-[44px] shrink-0 items-center rounded-[var(--radius-card)] border border-[var(--border-accent)] px-3 text-caption font-semibold text-[var(--ink-accent)] transition-colors hover:bg-[var(--accent-tint)]"
         >
           {aksi.label}
@@ -260,14 +206,14 @@ export default function FinancePipelineBoard({
   navigate,
   summary,
 }: Props) {
-  const [tahapFokus, setTahapFokus] = useState<Tahap | null>(null);
+  const [tahapFokus, setTahapFokus] = useState<TahapPapan | null>(null);
   const [ringkas, setRingkas] = useState(false);
   const [hanyaPerluTindakan, setHanyaPerluTindakan] = useState(true);
 
   const perTahap = useMemo(() => {
-    const peta = new Map<Tahap, StudentPipelineRow[]>();
+    const peta = new Map<TahapPapan, StudentPipelineRow[]>();
     for (const tahap of URUTAN_TAHAP) peta.set(tahap, []);
-    for (const row of rows) peta.get(tahapDari(row))!.push(row);
+    for (const row of rows) peta.get(tahapPapan(row))!.push(row);
     return peta;
   }, [rows]);
 
@@ -275,7 +221,7 @@ export default function FinancePipelineBoard({
   const perluTindakan = rows.filter((row) => row.nextAction !== null);
 
   // Tahap yang sedang difokuskan: pilihan tutor, atau tahap pertama yang berisi.
-  const fokusEfektif: Tahap | null = tahapFokus && (perTahap.get(tahapFokus) ?? []).length > 0
+  const fokusEfektif: TahapPapan | null = tahapFokus && (perTahap.get(tahapFokus) ?? []).length > 0
     ? tahapFokus
     : (tahapBerisi[0] ?? null);
   const barisFokus = fokusEfektif ? (perTahap.get(fokusEfektif) ?? []) : [];
