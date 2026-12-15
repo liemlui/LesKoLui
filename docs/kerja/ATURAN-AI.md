@@ -270,6 +270,17 @@ Pengecek baca-saja untuk populasi data nyata (tagihan dobel, yatim, laporan stat
 | K23 | **Katalog tangkapan layar: rapikan; hapus PNG yang tidak lagi dihasilkan spec; katalog tetap dilacak git.** | Katalog promosi (`e2e/screenshot-katalog.spec.ts`) dan pratinjau layout tetap dijaga. Project `mobile-dark` tidak dihidupkan kembali. |
 | K24 | **Pengujian oleh pemilik dianggap sudah berhasil; kekurangan akan diajukan sebagai revisi.** | Butir manual **45** ditutup atas pernyataan/penerimaan pemilik 2026-12-15, bukan klaim pengujian perangkat oleh agen. Penerimaan ini tidak menghapus catatan kegagalan 2026-12-11 dan tidak membuka kembali pekerjaan tanpa laporan gejala baru. |
 
+### 4.15 Keputusan pemilik 2026-12-15 (lanjutan — PK-113, D8, backlog audit, K15, D5, Lower Secondary Stage 7)
+
+> Bagian **baru di akhir §4**, bukan sisipan — nomor §4.1–§4.14 dan §5–§9 tidak bergeser.
+
+| Nomor | Keputusan | Akibat yang mengikat |
+|---|---|---|
+| K25 | **D5: katalog IB diperiksa terhadap kerangka resmi yang tersedia publik dan unit yang kurang ditambahkan.** | Verifikasi berhenti di tingkat daftar mapel, kelompok, dan unit/tema resmi (halaman kurikulum IB + Subject Brief publik): Biologi DP 2025 (4 tema + Experimental programme), Kimia DP 2025 (6 komponen), Fisika DP 2025 (tema A–E), lima Bahasa B (5 tema resmi), dan TOK (core theme, 5 optional themes, 5 areas of knowledge). Unit lama tetap dipertahankan. Panduan lengkap berbayar (Programme Resource Centre/IB Store) tidak diakses; MYP tidak menetapkan daftar topik; tidak ada klaim setiap sub-topik lengkap. Sumber: `docs/kerja/SUMBER-KATALOG-IB-2026-12-15.md`; penjaga `src/__tests__/ibCatalogD5.test.ts`. |
+| K26 | **K15: pengukuran sebaran alami dijalankan pada ekspor sah yang tersedia; rumus D27 tidak diubah.** | Pengukuran atas `leskolui-data-2026-08-23.csv` (agregat saja; berkas tidak di-commit): 1.237 sesi, 84 DONE, 77 berskor (3–10, rata-rata 8,468). Ekspor itu tidak memuat indikator P/N, sehingga frekuensi (P, N) tidak dapat diukur dan keadilan D27 belum dapat disimpulkan; tidak ada backfill/migrasi. Alat ukur: `scripts/measure-k15.mjs` (self-test OK); laporan: `docs/kerja/PENGUKURAN-SEBARAN-ALAMI-K15-2026-12-15.md`. |
+| K27 | **Kelengkapan learning objective Cambridge Lower Secondary Science Stage 7 dipasang dari Curriculum Framework 0893 (September 2020).** | Seluruh 72 learning objective Stage 7 (19 TWS · 11 Biology · 18 Chemistry · 11 Physics · 8 Earth and Space · 5 Science in Context) ada di katalog dengan kode resmi. Stage 8/9 belum dipasang. Sumber: `docs/kerja/SUMBER-KATALOG-LOWER-SECONDARY-SCIENCE-2026-12-15.md`; penjaga `src/__tests__/topicCoverage.test.ts`. |
+| K28 | **PK-113, D8, backlog audit 2026-10-01, dan e2e penuh dituntaskan atas instruksi pemilik 2026-12-15.** | PK-113 mendapat tes regresi repo total 0 (`invoiceIntegrity.test.ts`). D8 ditutup dengan antrean serial `src/dev/seedQueue.ts`: pemanggilan seed berikutnya menunggu yang sebelumnya selesai, sehingga `await` berarti data selesai ditulis. Backlog audit ditriase ulang dan tidak ada temuan audit yang tersisa terbuka (`TRIASE-BACKLOG-AUDIT-2026-10-01.md`). E2E penuh dijalankan dan hasilnya dicatat di riwayat; tangkapan layar yang berubah dipulihkan sebelum commit. |
+
 ---
 
 ## 5. Fakta kode yang mengikat

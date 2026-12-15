@@ -6,7 +6,7 @@
 >
 > **Untuk:** agen AI yang meneruskan pekerjaan. **Sifat:** inventaris sisa pekerjaan, pilih satu tugas
 > agen yang aman, lalu kerjakan sampai tuntas. **Tanggal acuan:** 2026-12-15.
-> **Versi berjalan:** 1.132.0. **Skema Dexie:** v16. **Rilis terakhir:** `224c152` (`release: v1.132.0 - Kondisi tiga blok, simulasi 45 lulus, katalog PNG dirapikan`).
+> **Versi berjalan:** 1.133.0. **Skema Dexie:** v16. **Rilis terakhir:** v1.133.0 (katalog IB + Lower Secondary Stage 7 lengkap, PK-113, D8, K15, backlog audit, e2e penuh; detail di `docs/RIWAYAT-RILIS.md`).
 
 ---
 
@@ -48,6 +48,7 @@
 - **PK-016–PK-019 alur Laporan ↔ Tagihan ↔ Uang** (rilis v1.131.0, commit fitur `37de0dc`, `7e35589`, `128f464`, `9069be6`):
   PK-016 satu pintu `issueReportInvoice` + dialog keputusan/tautan bersama; PK-017 papan pipeline murid paket membuka antrean paket tanpa mengubah `src/lib/financePipeline.ts`; PK-018 keadaan `draf` di `financeRows`/Uang/Beranda; PK-019 filter murid + sorot laporan dari `studentId`/`reportId` URL di tab Tagihan.
 - **Keputusan K18–K24 (2026-12-15, rilis v1.132.0):** K14 Opsi B terpasang (`KondisiStep`: Pengamatan skor · Konteks sesi · Pemahaman & tindak lanjut; D27 tetap, `ResponseStep` hanya kartu skor); K15 diukur dulu — sebaran alami belum dapat disimpulkan, rumus D27 tidak diubah; simulasi sintetis 45-A lulus (pindah murid seri "Sesi ini" lalu dicatat memakai tarif baru) dan pemilik menyatakan pengujian dianggap berhasil (revisi bila berulang); D5 tetap belum terverifikasi; Lower Secondary Science tetap katalog awal; 57 PNG usang dihapus, 98 PNG yang masih dihasilkan spec tetap dilacak; butir manual 45 ditutup atas pernyataan pemilik.
+- **Putaran 2026-12-15 (rilis v1.133.0):** PK-113 mendapat tes regresi repo total 0; D8 ditutup dengan antrean serial `src/dev/seedQueue.ts`; backlog audit tampilan 2026-10-01 ditutup setelah triase; K15 diukur atas ekspor 2026-08-23 (indikator P/N tidak tersedia, rumus D27 tetap); D5 diverifikasi terhadap kerangka resmi publik dan unit katalog IB ditambah (Biologi/Kimia/Fisika DP 2025, lima Bahasa B, TOK); seluruh 72 learning objective Lower Secondary Science Stage 7 dipasang; `e2e` penuh dijalankan. **Jangan diulang.**
 - **Rencana cockpit PK-011–PK-015** (`docs/arsip/RENCANA-COCKPIT.md`): semua item selesai dan dirilis v1.129.0.
 - **Keputusan K8–K17** selesai dan dirilis v1.130.0: PK-107/PK-104/PK-108/PK-109/PK-110 ditutup sesuai keputusan; pemilih sub-layar Keuangan permanen (K13); opsi pemetaan kondisi dan ukuran skor ditulis tanpa mengubah skor (K14–K15); atribusi topik Nasional dipisahkan (K16); katalog Cambridge 163/163 dengan sumber silabus resmi (K17).
 - **Gelombang 3 / K1–K7** (integritas tagihan, statusless, no-show, kunci uang audit, foto laporan final) selesai sebagai v1.127.0; **jangan mengubah keputusan K1–K7**.
@@ -62,22 +63,21 @@ Baris-baris ini adalah kandidat dari dokumen; **verifikasi dulu ke `PEKERJAAN.md
 
 **Kandidat (A) - bisa dikerjakan agen bila tidak menyentuh berkas terlarang:**
 
-- **PK-113 — tes regresi repo total 0.** Jalur produksinya sudah tertutup: `issueReportInvoice` mengembalikan `no-value` bila `report.totalCost <= 0` (MonthlyReport sejak `ee41d4a`; TagihanTab lewat hook bersama sejak `37de0dc`) dan hook memetakan `no-value` ke pesan yang benar. Yang belum ada: tes repo yang membuktikan `issueReportInvoice` mengembalikan `no-value` tanpa membuat baris/audit untuk laporan total 0. Tambahkan di `src/__tests__/invoiceIntegrity.test.ts` atau berkas fokus baru.
-- **D8 — flake tes beban tinggi.** Perbaiki penyebab kegagalan yang hanya muncul saat beban tinggi dengan membuat pemuatan data contoh berurutan; lihat `PEKERJAAN.md` §4 baris D8.
-- **Backlog audit tampilan 2026-10-01** — masih berstatus "Sebagian"; triase ulang dulu sebelum menjadikannya tugas yang jelas.
+**Tidak ada kandidat (A) yang tersisa dari daftar ini.** PK-113 (tes regresi laporan total 0), D8 (antrean serial pemuat data contoh), dan backlog audit tampilan 2026-10-01 sudah ditutup 2026-12-15. Kandidat (A) baru belum diinventarisasi; baca `PEKERJAAN.md` §4.
 
 **Butuh keputusan pemilik / tidak boleh dikerjakan tanpa izin baru:**
 
 - **PK-108 dan berkas terlarang lain di `ATURAN-AI.md` §3** — jangan disentuh tanpa keputusan baru.
 - Perubahan skema (tetap v16), penambahan pustaka, perubahan `playwright.config.ts`/`vite.config.ts`, mode gelap, CI, dan penjaga baru di luar alasan uang/data/regresi nyata.
-- **D5 — verifikasi katalog IB** (K12/K21): tetap "belum terverifikasi"; jangan mengklaim terverifikasi tanpa panduan resmi.
-- **Kelengkapan katalog Cambridge Lower Secondary Science Stage 7** (K22): tetap katalog awal enam strand; jangan klaim lengkap learning objectives per Stage.
+- **Panduan IB lengkap (berbayar)** — verifikasi D5 2026-12-15 berhenti di tingkat kerangka resmi publik (halaman kurikulum + Subject Brief); panduan lengkap Programme Resource Centre/IB Store tidak diakses. Jangan mengklaim setiap sub-topik/LO lengkap tanpa dokumen itu.
+- **Cambridge Lower Secondary Science Stage 8/9** — Stage 7 sudah lengkap 72 learning objective; Stage 8/9 belum dipasang. Menambahkannya membutuhkan pemilihan cakupan oleh pemilik.
 
 **Hanya pemilik / belum bisa dibuktikan mesin:**
 
 - Pemeriksaan mata di perangkat pemilik atas tampilan v1.132.0; pemilik menyatakan pengujian dianggap berhasil pada 2026-12-15 (K24) dan akan mengajukan revisi bila ada kekurangan. Keadaan daftar periksa diukur dengan `npm run check:docs`, bukan dihitung dari prosa.
 - Rekonsiliasi data asli (kata sandi arsip tidak tersedia); bukti runtime P8 (`moneyGate`) belum dijalankan.
-- `npm run e2e` **penuh** belum dijalankan untuk v1.131.0/v1.132.0; yang ada baru spec fokus 12 + spec sementara PK-018/PK-019 10 lulus (Chromium+mobile) untuk PK-016–PK-019.
+- `npm run e2e` penuh sudah dijalankan 2026-12-15 (hasil di §4.24 `SERAH-TERIMA.md`); `e2e:uiux` juga dijalankan. Perilaku perangkat pemilik tetap tidak dibuktikan mesin.
+- **K15 (P/N):** frekuensi pasangan (P, N) belum dapat diukur karena ekspor 2026-08-23 tidak memuat indikator kondisi; diperlukan ekspor/backup berindikator. Rumus D27 tetap dan tidak ada backfill.
 - WhatsApp nyata, PWA di perangkat, kamera, unduhan, cetak, kuota penyimpanan perangkat.
 
 ---
@@ -122,7 +122,9 @@ Baris-baris ini adalah kandidat dari dokumen; **verifikasi dulu ke `PEKERJAAN.md
 
 - Tampilan terbaru dan perubahan PK-016–PK-019/K8–K17 belum tentu sudah dilihat pemilik di perangkat.
 - Playwright membuktikan tampilan di peramban, bukan di perangkat pemilik.
-- `npm run e2e` penuh belum dijalankan untuk v1.131.0; hanya spec fokus dan spec sementara.
+- `npm run e2e` penuh dan `e2e:uiux` sudah dijalankan 2026-12-15; hasilnya di §4.24 `SERAH-TERIMA.md`.
+- D5 diverifikasi hanya pada tingkat kerangka resmi publik; panduan IB lengkap berbayar tidak diakses.
+- K15: ekspor 2026-08-23 tidak memuat indikator P/N; keadilan D27 belum dapat disimpulkan dan rumus tidak diubah.
 - Rekonsiliasi data asli tidak dijalankan; kata sandi arsip tidak tersedia.
 - Snapshot lama tanpa rincian sesi hanya bisa diperiksa totalnya.
 - `check:docs` membaca catatan rilis/artefak suite, bukan jumlah tes terkini; angka tes diambil dari keluaran `npm run test:sandbox`.

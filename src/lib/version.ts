@@ -11,6 +11,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.133.0",
+    date: "2026-12-15",
+    title: "Katalog IB dan Lower Secondary Stage 7 dilengkapi, pemuat data contoh berurutan (D8), tes laporan total 0 (PK-113), K15 diukur tanpa mengubah rumus, backlog audit ditutup, e2e penuh",
+    items: [
+      "**Katalog IB dilengkapi dan diverifikasi terhadap kerangka resmi publik (D5):** Biologi DP 2025 menambah empat tema (Unity and diversity, Form and function, Interaction and interdependence, Continuity and change) dan Experimental programme (43 topik); Kimia DP 2025 menambah enam komponen Structure 1–3 dan Reactivity 1–3 (22 subtopik); Fisika DP 2025 menambah tema A–E (24 topik); lima Bahasa B menambah lima tema resmi (29 topik per mapel); TOK menambah core theme, lima optional themes, dan lima areas of knowledge. Unit lama tetap dipertahankan. Sumber: halaman kurikulum IB dan Subject Brief resmi yang tersedia publik; panduan lengkap berbayar tidak diakses.",
+      "**Cambridge Lower Secondary Science (0893) Stage 7 kini lengkap 72 learning objective:** Biologi 11, Kimia 18, Fisika 11, Earth and Space 8, Thinking and Working Scientifically 19, Science in Context 5. Setiap topik memakai kode resmi (7Bs.01 … 7SIC.05) dan teks Curriculum Framework 0893 (September 2020). Stage 8/9 belum dipasang.",
+      "**Tes regresi laporan total 0 (PK-113):** `issueReportInvoice` untuk laporan dengan `totalCost` 0 kini dibuktikan mengembalikan `no-value` tanpa membuat tagihan, mengubah status laporan, atau menulis audit.",
+      "**Pemuat data contoh berurutan (D8):** semua pemanggilan `seedDummyData` melewati antrean serial baru `src/dev/seedQueue.ts`; pemanggilan kedua menunggu yang pertama selesai dan `await` berarti data benar-benar selesai ditulis, sehingga test tidak lagi berlomba dengan seed dan tidak lagi menerima \"Payment not found\".",
+      "**K15 diukur pada ekspor 2026-08-23 tanpa mengubah rumus D27:** 1.237 sesi, 84 DONE, 77 berskor (3–10, rata-rata 8,468). Ekspor tidak memuat indikator P/N sehingga sebaran pasangan (P, N) belum dapat diukur; tidak ada backfill, migrasi, atau perubahan rumus.",
+      "**Backlog audit tampilan 2026-10-01 ditutup setelah triase ulang:** seluruh 91 temuan sudah tertutup gelombang G1–G3; tidak ada temuan audit yang masih terbuka. Sepuluh butir §7.2 adalah backlog terpisah di luar temuan audit.",
+      "**E2E penuh dan e2e:uiux dijalankan pada sesi ini** setelah seluruh perubahan; tangkapan layar yang ikut berubah karena e2e dipulihkan agar tidak ikut terkirim. Batas: perilaku perangkat pemilik (PWA, kamera, ekspor PDF/JPG, WhatsApp) tetap di luar jangkauan mesin.",
+    ],
+  },
+  {
     version: "v1.132.0",
     date: "2026-12-15",
     title: "Langkah Kondisi tiga blok yang jujur terhadap D27, simulasi pindah murid 45 lulus, dan katalog tangkapan layar dirapikan",
