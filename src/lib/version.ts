@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.132.0",
+    date: "2026-12-15",
+    title: "Langkah Kondisi tiga blok yang jujur terhadap D27, simulasi pindah murid 45 lulus, dan katalog tangkapan layar dirapikan",
+    items: [
+      "**Langkah Kondisi menjadi tiga blok (Opsi B, K18):** blok **Pengamatan skor** memuat tujuh sinyal yang dihitung D27 (Sudah siap, Sangat fokus, Aktif bertanya; Main HP, Mengantuk, Gelisah, Sibuk sendiri) tanpa angka bobot palsu; blok **Konteks sesi** memuat Kondisi les hari ini, Suasana hati, Situasi Hari Ini beserta catatan bebas yang tidak mengubah skor; blok **Pemahaman & tindak lanjut** memuat Pemahaman Materi, Fokus Perbaikan Berikutnya, label perilaku, dan empat pengamatan tambahan (Cepat paham, Perlu diulang, PR tidak dibuat, Sering ke toilet) yang tetap tersimpan tetapi tidak dihitung ke skor. Langkah Detail kini hanya menampilkan kartu Skor sesi. Rumus D27, bobot, data lama, dan skema v16 tidak berubah; jumlah langkah wizard tetap enam.",
+      "**Simulasi insiden pindah murid 45-A lulus (K20):** data sintetis dua murid (tarif Rp200.000 → Rp300.000 per jam), sesi seri terjadwal 2 jam, cakupan \"Sesi ini\", tanpa nominal manual, dipindah lewat `patchUbahJadwal` → `updateSeriesSessions(..., \"this\")` lalu dicatat `markSessionDone`. Hasil: `rateSnapshot` Rp300.000 dan `cost` Rp600.000 sesudah pindah maupun sesudah dicatat; sesi saudara tetap milik murid lama dengan Rp400.000. Bentuk B hapus-lalu-buat tidak diimplementasikan karena gejala tidak terproduksi; bila terulang, buka kembali dengan bukti sesi.",
+      "**Katalog tangkapan layar dirapikan (K23):** 57 PNG usang dihapus — 11 nama lama di `audit/chromium/`, 11 di `audit/mobile/`, 29 di `audit/mobile-dark/` (project sudah dihapus 2026-10-01), dan 6 lampiran audit manual `audit-catat-sesi/`. Katalog promosi, audit chromium/mobile, dan pratinjau layout tetap dilacak git; playbook audit diperbarui agar tidak menunjuk folder yang sudah tiada.",
+      "**Dokumen & penerimaan pemilik:** keputusan K18–K24 dicatat di `ATURAN-AI.md` §4.14; `PEKERJAAN.md` §4/§5/§6 diselaraskan; butir manual 45 ditutup atas pernyataan pemilik 2026-12-15 (bukan klaim pengujian perangkat oleh agen). Commit dokumentasi `c059dbd` sudah di-push ke `origin/main`.",
+    ],
+  },
+  {
     version: "v1.131.0",
     date: "2026-12-15",
     title: "Alur Laporan ↔ Tagihan ↔ Uang: satu pintu penerbitan tagihan, antrean paket di papan pipeline, keadaan draf, dan filter murid dari URL",

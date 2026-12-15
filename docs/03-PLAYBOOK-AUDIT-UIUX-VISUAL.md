@@ -106,7 +106,7 @@ Verifikasi: `import { defineConfig, devices }` sudah ada di baris 1. Tidak ubah 
 
 ### 3.2 File baru `e2e/screenshot-audit.spec.ts`
 
-Salin kode di bawah persis (helper + matriks dalam satu file). Projekt `chromium` + `mobile` + `mobile-dark` jalan SAMA file — setiap project melayangkan semua shot.
+Salin kode di bawah persis (helper + matriks dalam satu file). Projekt `chromium` + `mobile` jalan SAMA file — setiap project melayangkan semua shot. Project `mobile-dark` sudah dihapus 2026-10-01 (Q4).
 
 ```ts
 /**
@@ -330,11 +330,11 @@ Remove-Item test-results\audit-*.png
 
 ### 3.5 Verifikasi Fase 0
 
-- `e2e/screenshots/audit/` berisi subfolder `chromium/`, `mobile/`, `mobile-dark/` + PNG.
-- Count: `Get-ChildItem e2e\screenshots\audit -Recurse -Filter *.png | Measure-Object` → seharusnya ≥ 60.
-- Buka 2-3 file sebagai gambar (mis. `audit/mobile/01-home-dashboard.png`, `audit/mobile-dark/07-settings-top.png`):
+- `e2e/screenshots/audit/` berisi subfolder `chromium/` dan `mobile/` + PNG. Subfolder `mobile-dark/` dan 57 PNG usang lain sudah dihapus pemilik 2026-12-15; jangan dibuat ulang.
+- Count: `git ls-files "e2e/screenshots/audit"` — isinya hanya berkas yang masih dihasilkan `e2e/screenshot-audit.spec.ts`.
+- Buka 2-3 file sebagai gambar (mis. `audit/mobile/01-home-dashboard.png`, `audit/chromium/04-capture-step3.png`):
   - Home: 5 item nav, ikon dompet, tanpa strip versi.
-  - Dark: bila card masih putih → bukti isu P1-a (jangan fix di Fase 0; catat di dokumen audit).
+  - Katalog hanya berisi mode terang; mode gelap sudah dihapus permanen (Q4).
 - Registrasi hasil → `arsip/UI-UX-AUDIT-VISUAL-2026-09-11.md` (template §4.2).
 ## 4. FASE 1 — Audit Visual (pakai kemampuan gambar)
 

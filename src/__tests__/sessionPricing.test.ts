@@ -4,6 +4,7 @@ import { createStudent, updateStudent } from "../db/repos/studentRepo";
 import { createSession, scheduleSession, markSessionDone, updateSession, scheduleBatch, updateSeriesSessions } from "../db/repos/sessionRepo";
 import { createSessionCountInvoice } from "../db/repos/paymentRepo";
 import { manualSessionCost, type Student } from "../db/types";
+import { patchUbahJadwal } from "../screens/home/manageSessionForm";
 
 const RATE = 200_000;
 
@@ -619,5 +620,62 @@ describe("pindah murid — null/0 berarti otomatis, bukan nominal manual", () =>
       expect(s.costOverride).toBe(175_000);
     }
   });
-});
 
+  /**
+   * Simulasi 45-A (laporan pemilik 2026-12-11, ditindaklanjuti 2026-12-15).
+   *
+   * Kejadian: jadwal Marcia (Rp200.000/jam) dipindah lewat dropdown murid ke
+   * Sofia (Rp300.000/jam) pada sesi terjadwal 2 jam, bagian seri berulang,
+   * memilih cakupan "Sesi ini", tanpa nominal manual. Sesi lalu berjalan dan
+   * dicatat biasa. Simulasi memakai jalur UI yang sama (`patchUbahJadwal` →
+   * `updateSeriesSessions` → `markSessionDone`) dan memeriksa nominal sesi
+   * yang sudah selesai, bukan hanya baris jadwal.
+   */
+  it("simulasi insiden 45-A: pindah sesi seri 'Sesi ini' lalu dicatat memakai tarif murid baru", async () => {
+    const lama = await createStudent({ ...makeStudent("monthly"), name: "Marcia" });
+    const baru = await createStudent({ ...makeStudent("monthly"), name: "Sofia", hourlyRate: RATE_B });
+    const seriesId = "simulasi-45a-seri";
+    await scheduleBatch([
+      { studentId: lama, date: "2026-06-10", time: "16:00", durationHours: 2 },
+      { studentId: lama, date: "2026-06-17", time: "16:00", durationHours: 2 },
+    ], seriesId);
+    const semua = (await db.sessions.toArray()).filter((s) => s.seriesId === seriesId).sort((a, b) => a.date.localeCompare(b.date));
+    const target = semua[0];
+    const saudara = semua[1];
+    expect(target.studentId).toBe(lama);
+    expect(target.rateSnapshot).toBe(RATE);
+    expect(target.cost).toBe(400_000);
+    expect(target.costOverride).toBeUndefined();
+
+    const patch = patchUbahJadwal(target, {
+      muridId: baru,
+      tanggal: target.date,
+      jam: target.time ?? "16:00",
+      durasi: 2,
+      cakupan: "this",
+      kebijakanNominal: "tarif-baru",
+    }, target.date);
+    expect(patch).toMatchObject({ studentId: baru, costOverride: null });
+    await updateSeriesSessions({ id: target.id, seriesId, date: target.date }, patch, "this");
+
+    const setelahPindah = (await db.sessions.get(target.id))!;
+    expect(setelahPindah.studentId).toBe(baru);
+    expect(setelahPindah.rateSnapshot).toBe(RATE_B);
+    expect(setelahPindah.cost).toBe(600_000);
+    expect(setelahPindah.costOverride).toBeUndefined();
+
+    await markSessionDone(target.id, { shortNote: "Les berjalan seperti biasa", durationHours: 2 });
+    const selesai = (await db.sessions.get(target.id))!;
+    expect(selesai.status).toBe("DONE");
+    expect(selesai.studentId).toBe(baru);
+    expect(selesai.rateSnapshot).toBe(RATE_B);
+    expect(selesai.cost).toBe(600_000);
+    expect(selesai.costOverride).toBeUndefined();
+
+    const saudaraSetelah = (await db.sessions.get(saudara.id))!;
+    expect(saudaraSetelah.studentId).toBe(lama);
+    expect(saudaraSetelah.status).toBe("SCHEDULED");
+    expect(saudaraSetelah.rateSnapshot).toBe(RATE);
+    expect(saudaraSetelah.cost).toBe(400_000);
+  });
+});

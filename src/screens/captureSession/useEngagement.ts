@@ -28,17 +28,25 @@ const INITIAL: EngagementState = {
   bathroomBreaks: false, restless: false, offTask: false,
 };
 
-/** Enam indikator depan dikelompokkan sebagai empat sinyal positif lalu dua
- *  perhatian umum; keterlambatan kini dicatat sebagai situasi, bukan skor. */
-type EngagementFlag = Exclude<keyof EngagementState, "late">;
+/** Indikator yang boleh ditampilkan; keterlambatan kini dicatat sebagai situasi. */
+export type EngagementFlag = Exclude<keyof EngagementState, "late">;
 
-export const PRIMARY_ENGAGEMENT_FLAGS: ReadonlyArray<EngagementFlag> = [
-  "prepared", "focused", "activeAsking", "quickLearner",
-  "playingPhone", "drowsy",
+/**
+ * Tujuh sinyal yang benar-benar dihitung rumus D27 — tiga positif (P) dan
+ * empat perhatian (N). Dipisah menurut arahnya agar UI dapat menjelaskan
+ * keduanya tanpa memberi angka bobot yang tidak dipakai rumus.
+ */
+export const SCORED_POSITIVE_FLAGS: ReadonlyArray<EngagementFlag> = [
+  "prepared", "focused", "activeAsking",
 ];
 
-export const SECONDARY_ENGAGEMENT_FLAGS: ReadonlyArray<EngagementFlag> = [
-  "needsRepetition", "hwMissed", "bathroomBreaks", "restless", "offTask",
+export const SCORED_ATTENTION_FLAGS: ReadonlyArray<EngagementFlag> = [
+  "playingPhone", "drowsy", "restless", "offTask",
+];
+
+/** Tetap disimpan sebagai pengamatan, tetapi tidak ikut rumus skor V2. */
+export const UNSCORED_ENGAGEMENT_FLAGS: ReadonlyArray<EngagementFlag> = [
+  "quickLearner", "needsRepetition", "hwMissed", "bathroomBreaks",
 ];
 
 export default function useEngagement() {

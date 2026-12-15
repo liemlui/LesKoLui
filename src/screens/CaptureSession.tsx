@@ -1,5 +1,5 @@
 import Skeleton from "../components/Skeleton";
-import { TargetIcon, BookIcon, SmileIcon, ClipboardIcon, PencilIcon, CameraIcon, ChartIcon, ImageIcon, RefreshIcon, ChecklistIcon, BoltIcon } from "../components/icons";
+import { TargetIcon, BookIcon, SmileIcon, ClipboardIcon, PencilIcon, CameraIcon, ChartIcon, ImageIcon, RefreshIcon, BoltIcon } from "../components/icons";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -15,9 +15,7 @@ import { compressPhoto, stampPhoto } from "../lib/foto";
 import SignaturePad from "../components/SignaturePad";
 import { todayWIB, dayLabel } from "../lib/format";
 import { toggleArrayItem } from "../lib/arrays";
-import { ENGAGEMENT_LEVELS } from "../lib/engagement";
 import { generateNote, generateEngagementNarrative } from "../lib/sessionTemplates";
-import { engagementLevelClass } from "../lib/toneStyles";
 import { BEHAVIOR_TAGS, RESPONSE_TAGS } from "../lib/responseTaxonomy";
 import type { SessionType } from "../lib/sessionTemplates";
 import { MIN_DURATION } from "../db/types";
@@ -29,7 +27,7 @@ import Breadcrumb from "../components/Breadcrumb";
 import { clampPage, paginateItems } from "../lib/pagination";
 import { scheduleCaptureMismatch } from "../lib/scheduleCapture";
 import type { ScheduleCaptureLock } from "../lib/scheduleCapture";
-import useEngagement, { PRIMARY_ENGAGEMENT_FLAGS, SECONDARY_ENGAGEMENT_FLAGS } from "./captureSession/useEngagement";
+import useEngagement from "./captureSession/useEngagement";
 import useStudentBrief from "./captureSession/useStudentBrief";
 import useCaptureDraft from "./captureSession/useCaptureDraft";
 import AiTagTooltip from "./captureSession/AiTagTooltip";
@@ -38,19 +36,19 @@ import CloseOutSheet from "./captureSession/CloseOutSheet";
 import ConfirmSheet from "../components/ConfirmSheet";
 import ScheduleStep from "./captureSession/ScheduleStep";
 import ResponseStep from "./captureSession/ResponseStep";
+import KondisiStep from "./captureSession/KondisiStep";
 import SubjectPickerSheet from "./captureSession/SubjectPickerSheet";
 import useTopicSelection from "./captureSession/useTopicSelection";
 import { withFollowUpRestored } from "./captureSession/undoDeletion";
 import { useToastCtx } from "../components/ToastProvider";
 import type { CaptureDraft, CaptureDraftForm } from "../db/types";
-import { MOODS } from "../lib/moods";
 import {
-  SITUASI_CHIPS, ENGAGEMENT_FLAG_META, STEP_META, TASK_BAR_H, isValidStep, canSaveFromStep,
+  STEP_META, TASK_BAR_H, isValidStep, canSaveFromStep,
 } from "./captureSession/constants";
 import type { StepMeta, StepNum } from "./captureSession/constants";
 import {
   buildWaMessage, topicLevelHint, draftStamp, splitTopics,
-  appendSituasi, hasSituasi, saveErrorMessage, isStepSkippable, incompleteSteps,
+  saveErrorMessage, isStepSkippable, incompleteSteps,
   labelBiayaAi,
 } from "./captureSession/helpers";
 
@@ -160,9 +158,6 @@ export default function CaptureSession() {
     needsRepetition: engNeedsRepeat, hwMissed: engHwMissed, late: engLate,
     bathroomBreaks: engBathroom, restless: engRestless, offTask: engOffTask,
   } = engFlags;
-  /** Indikator di luar 6 terdepan (audit P2 #13). */
-  const [showMoreFlags, setShowMoreFlags] = useState(false);
-
   // ── Topik sesi (pencarian, daftar bab, chip topik lalu) ────────────────────
   // Seluruh state & aksinya tinggal di `useTopicSelection` — termasuk alasan
   // meta pencarian (cacat T-03), daftar bab (audit P1 #7), dan chip "topik sesi
@@ -795,13 +790,6 @@ export default function CaptureSession() {
     photo || signature || behaviorTags.length > 0 || responseTag || mood || engTouched,
   );
 
-  /** Tambahkan chip situasi ke kolom bebas (pisah koma, tanpa duplikat). */
-  const appendSituasiChip = (text: string) => {
-    const clean = text.trim();
-    if (!clean) return;
-    setSituasiNote((prev) => appendSituasi(prev, clean));
-  };
-
   // ── Draf tertunda (C-06) ──
   // Bila form masih KOSONG: tahan dulu dan minta keputusan — tidak ada isian
   // yang bisa hilang, dan draf justru data yang berharga.
@@ -1411,215 +1399,29 @@ export default function CaptureSession() {
           STEP 3: KONDISI — Mood & Engagement
           ══════════════════════════════════════════ */}
       {currentStep === 3 && (
-        <div className="px-4 space-y-4">
-
-          {/* ══ LAPIS 1 — kondisi umum: satu ketukan, tanpa mengklaim indikator ══
-              Menggantikan preset lama "✨ Lancar / 😐 Biasa / 😴 Kurang Fit" yang
-              menyalakan indikator yang belum tentu diamati (mis. "aktif bertanya"
-              hanya karena tutor menekan "Lancar") — audit P2 #12. */}
-          <div>
-            <p className="text-xs font-bold text-[var(--ink-muted)] uppercase tracking-wide mb-2">
-              Kondisi les hari ini
-            </p>
-            <div className="grid gap-2">
-              {ENGAGEMENT_LEVELS.map((opt) => {
-                const active = engLevel === opt.value;
-                return (
-                  <button data-emoji-vocab="affect" key={opt.value} type="button"
-                    aria-pressed={active}
-                    onClick={() => setEngLevel(active ? undefined : opt.value)}
-                    className={`flex items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition-all ${
-                      active ? engagementLevelClass(opt.value, true) + " shadow-sm" : engagementLevelClass(opt.value, false)
-                    }`}>
-                    <span className="text-lg">{opt.icon}</span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold">{opt.label}</span>
-                      <span className={`block text-xs ${active ? "opacity-90" : "text-[var(--ink-muted)]"}`}>{opt.hint}</span>
-                    </span>
-                    {active && <span className="ml-auto text-sm font-bold">✓</span>}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-2 text-xs text-[var(--ink-muted)]">
-              Kondisi tersimpan apa adanya dan <span className="font-semibold">tidak</span> menambah
-              atau mengurangi skor.
-            </p>
-          </div>
-
-          {/* ══ LAPIS 2 — apa yang menonjol hari ini (opsional) ══ */}
-          <div className="rounded-xl border border-[var(--border)] p-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold text-[var(--ink-muted)] uppercase tracking-wide">
-                Yang menonjol hari ini <span className="font-normal normal-case">(opsional)</span>
-              </p>
-              {undoAvailable && (
-                <button type="button" onClick={undoEngagement}
-                  className="text-xs font-semibold text-[var(--ink-brand)] underline underline-offset-2 hover:text-[var(--ink-brand)]">
-                  ↩ Batalkan
-                </button>
-              )}
-            </div>
-
-            {/* Enam indikator terdepan (audit P2 #13) — urutan dari data nyata. */}
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {PRIMARY_ENGAGEMENT_FLAGS.map((key) => {
-                const meta = ENGAGEMENT_FLAG_META[key];
-                const active = Boolean(engFlags[key]);
-                return (
-                  <button data-emoji-vocab="affect" key={key} type="button" onClick={() => toggleFlag(key)}
-                    aria-pressed={active}
-                    className={`flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium transition-all ${
-                      active
-                        ? meta.tone === "positive"
-                          ? "border-[var(--border-success)] bg-[var(--bg-success-strong)] text-[var(--on-strong)]"
-                          : "border-[var(--border-danger)] bg-[var(--bg-danger-strong)] text-[var(--on-strong)]"
-                        : "border-[var(--border)] bg-[var(--surface-strong)] text-[var(--ink-muted)] hover:border-[var(--border-strong)]"
-                    }`}>
-                    <span>{meta.icon}</span> {meta.label}
-                    <span className={`text-xs font-bold ${active ? "opacity-80" : "text-[var(--ink-muted)]"}`}>{meta.delta}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Sisanya disembunyikan agar satu sesi biasa tidak melewati 22 kontrol. */}
-            <button type="button"
-              onClick={() => setShowMoreFlags((v) => !v)}
-              aria-expanded={showMoreFlags}
-              className="mt-2 text-xs font-semibold text-[var(--ink-brand)] hover:text-[var(--ink-brand)]">
-              {showMoreFlags ? "▲ Sembunyikan" : `▼ ${SECONDARY_ENGAGEMENT_FLAGS.length} indikator lain`}
-            </button>
-            {showMoreFlags && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {SECONDARY_ENGAGEMENT_FLAGS.map((key) => {
-                  const meta = ENGAGEMENT_FLAG_META[key];
-                  const active = Boolean(engFlags[key]);
-                  return (
-                    <button data-emoji-vocab="affect" key={key} type="button" onClick={() => toggleFlag(key)}
-                      aria-pressed={active}
-                      className={`flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium transition-all ${
-                        active
-                          ? meta.tone === "positive"
-                            ? "border-[var(--border-success)] bg-[var(--bg-success-strong)] text-[var(--on-strong)]"
-                            : "border-[var(--border-danger)] bg-[var(--bg-danger-strong)] text-[var(--on-strong)]"
-                          : "border-[var(--border)] bg-[var(--surface-strong)] text-[var(--ink-muted)] hover:border-[var(--border-strong)]"
-                      }`}>
-                      <span>{meta.icon}</span> {meta.label}
-                      <span className={`text-xs font-bold ${active ? "opacity-80" : "text-[var(--ink-muted)]"}`}>{meta.delta}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Suasana hati — konteks, bukan penilaian (audit P2 #15). */}
-            <div className="mt-3 border-t border-[var(--border)] pt-3">
-              <label className="text-xs font-semibold text-[var(--ink-muted)] uppercase tracking-wide">
-                Suasana hati <span className="font-normal normal-case">(opsional — tidak memengaruhi skor)</span>
-              </label>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {MOODS.map((m) => (
-                  <button data-emoji-vocab="affect" key={m.v} type="button"
-                    aria-pressed={mood === m.v}
-                    className={`rounded-full border px-3 py-2 text-sm transition-colors ${
-                      mood === m.v ? "border-[var(--border-accent)] bg-[var(--accent-solid)] text-[var(--on-strong)]" : "border-[var(--border)] bg-[var(--surface-strong)] text-[var(--ink-muted)] hover:border-[var(--border-accent)]"
-                    }`}
-                    onClick={() => setMood(mood === m.v ? undefined : m.v)}>
-                    {m.icon} {m.v}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {(engTouched || engLevel || behaviorTags.length > 0 || responseTag) && (
-              <div className="mt-3 border-t border-[var(--border)] pt-2 text-right">
-                <button type="button" onClick={resetEngagementFlags}
-                  className="text-xs font-semibold text-[var(--ink-muted)] underline underline-offset-2 hover:text-[var(--ink-strong)]">
-                  <RefreshIcon size={13} className="mr-1 inline align-[-2px]" /> Kosongkan kondisi &amp; mood
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Situasi hari ini — konteks humanis, bukan perilaku */}
-          <div>
-            <label htmlFor="cs-situasi" className="label">🫶 Situasi Hari Ini <span className="text-[var(--ink-muted)] font-normal text-xs">(opsional — konteks saja, tidak mengurangi skor)</span></label>
-            <p className="text-xs text-[var(--ink-muted)] mt-1 mb-2">Cerita di balik sesi hari ini — mis. habis sakit, kurang tidur, ada acara keluarga. Konteks manusiawi untuk tutor &amp; AI saja (tidak dikirim ke WA ortu).</p>
-            <textarea id="cs-situasi" className="input" rows={2} maxLength={200} value={situasiNote}
-              onChange={(e) => setSituasiNote(e.target.value)}
-              placeholder="Contoh: habis sakit, kurang tidur tadi malam, besok ulangan…" />
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              {SITUASI_CHIPS.map((c) => {
-                const active = hasSituasi(situasiNote, c.label);
-                return (
-                  <button data-emoji-vocab="affect" key={c.label} type="button"
-                    onClick={() => appendSituasiChip(c.label)}
-                    className={`px-2.5 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                      active ? "bg-[var(--bg-success-strong)] text-[var(--on-strong)] border-[var(--border-success)]" : "bg-[var(--surface-strong)] text-[var(--ink-muted)] border-[var(--border)] hover:border-[var(--border-success)] hover:bg-[var(--bg-success)]"}`}>
-                    {c.icon} {c.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ══ LAPIS 3 — observasi lanjutan (opsional) ══ */}
-          <div className="border border-[var(--border)] rounded-xl overflow-hidden">
-            <button type="button"
-              className="flex items-center justify-between w-full px-4 py-3 bg-[var(--surface)] text-sm font-semibold text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] transition-colors"
-              aria-expanded={showBehavior}
-              onClick={() => setShowBehavior(!showBehavior)}>
-              <span><ChecklistIcon size={13} className="mr-1 inline align-[-2px]" /> Observasi Lanjutan <span className="font-normal text-[var(--ink-muted)]">(opsional — buat laporan lebih kaya)</span></span>
-              <div className="flex items-center gap-2">
-                {behaviorTags.length > 0 && (
-                  <span className="bg-[var(--accent-tint)] text-[var(--ink-purple)] text-xs font-bold px-2 py-0.5 rounded-full">{behaviorTags.length}</span>
-                )}
-                <span className="text-[var(--ink-muted)]">{showBehavior ? "▲" : "▼"}</span>
-              </div>
-            </button>
-            {showBehavior && (
-              <div className="p-4 space-y-4 bg-[var(--surface-strong)]">
-                {([
-                  ["positive", "✨ Perilaku Positif", "green"],
-                  ["neutral", "📊 Perilaku Netral", "gray"],
-                  ["negative", "⚠️ Perilaku Negatif", "orange"],
-                ] as const).map(([valence, heading, tone]) => (
-                  <div key={valence}>
-                    <p className={`text-xs font-semibold uppercase tracking-wide mb-2 ${
-                      tone === "green" ? "text-[var(--ink-success)]" : tone === "orange" ? "text-[var(--ink-attention)]" : "text-[var(--ink-muted)]"
-                    }`}>{heading}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {BEHAVIOR_TAGS.filter((t) => t.valence === valence).map((tag) => {
-                        const active = behaviorTags.includes(tag.id);
-                        const activeClass = tone === "green" ? "bg-[var(--bg-success-strong)] border-[var(--border-success)]"
-                          : tone === "orange" ? "bg-[var(--bg-attention-strong)] border-[var(--border-attention)]" : "bg-[var(--surface-inverse)] border-[var(--border-strong)]";
-                        return (
-                          <div key={tag.id} className="flex items-center gap-1">
-                            <button data-emoji-vocab="affect" type="button"
-                              aria-pressed={active}
-                              onClick={() => setBehaviorTags((prev) => prev.includes(tag.id) ? prev.filter((x) => x !== tag.id) : [...prev, tag.id])}
-                              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                                active ? `${activeClass} text-[var(--on-strong)]` : "bg-[var(--surface-strong)] text-[var(--ink-muted)] border-[var(--border)] hover:border-[var(--border-strong)]"}`}>
-                              <span>{tag.icon}</span> {tag.label}
-                            </button>
-                            <button type="button"
-                              aria-label={`Info ${tag.label}`}
-                              onClick={(e) => { e.stopPropagation(); setActiveTooltip({ tag, type: "behavior" }); }}
-                              className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-xs border transition-all ${
-                                active ? "bg-[var(--surface-inverse)] text-[var(--on-strong)] border-[var(--border-strong)]" : "bg-[var(--surface-strong)] text-[var(--ink-muted)] border-[var(--border)] hover:border-[var(--border-strong)]"}`}>
-                              ⓘ
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        <KondisiStep
+          flags={engFlags}
+          touched={engTouched}
+          mood={mood}
+          setMood={setMood}
+          level={engLevel}
+          setLevel={setEngLevel}
+          situasiNote={situasiNote}
+          setSituasiNote={setSituasiNote}
+          behaviorTags={behaviorTags}
+          setBehaviorTags={setBehaviorTags}
+          showBehavior={showBehavior}
+          setShowBehavior={setShowBehavior}
+          responseTag={responseTag}
+          setResponseTag={setResponseTag}
+          needsWork={needsWork}
+          setNeedsWork={setNeedsWork}
+          toggleFlag={toggleFlag}
+          resetEngagementFlags={resetEngagementFlags}
+          undoAvailable={undoAvailable}
+          undo={undoEngagement}
+          onShowBehaviorInfo={(tag) => setActiveTooltip({ tag, type: "behavior" })}
+        />
       )}
 
       {/* ══════════════════════════════════════════
@@ -1627,10 +1429,6 @@ export default function CaptureSession() {
           ══════════════════════════════════════════ */}
       {currentStep === 4 && (
         <ResponseStep
-          responseTag={responseTag}
-          setResponseTag={setResponseTag}
-          needsWork={needsWork}
-          setNeedsWork={setNeedsWork}
           engScore={engScore}
           engScoreInfo={engScoreInfo}
         />

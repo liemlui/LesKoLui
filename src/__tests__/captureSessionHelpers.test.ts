@@ -9,7 +9,9 @@ import {
   DURATIONS, STEP_META, isValidStep, ENGAGEMENT_FLAG_META, SITUASI_CHIPS,
   SAVE_STEPS, canSaveFromStep,
 } from "../screens/captureSession/constants";
-import { PRIMARY_ENGAGEMENT_FLAGS, SECONDARY_ENGAGEMENT_FLAGS } from "../screens/captureSession/useEngagement";
+import {
+  SCORED_POSITIVE_FLAGS, SCORED_ATTENTION_FLAGS, UNSCORED_ENGAGEMENT_FLAGS,
+} from "../screens/captureSession/useEngagement";
 import { MOODS } from "../lib/moods";
 
 /**
@@ -372,13 +374,14 @@ describe("konstanta wizard", () => {
     expect(DURATIONS[0]).toBe(1);
   });
 
-  it("setiap indikator punya ikon, label, dan bobot — tanpa ikon kembar di dalamnya", () => {
+  it("setiap indikator punya ikon, label, dan rona tanpa angka bobot palsu", () => {
     const entries = Object.entries(ENGAGEMENT_FLAG_META);
     expect(entries).toHaveLength(11);
     for (const [key, meta] of entries) {
       expect(meta.icon, `${key} tanpa ikon`).toBeTruthy();
       expect(meta.label, `${key} tanpa label`).toBeTruthy();
-      expect(meta.delta).toMatch(/^[+−]\d$/);
+      expect(meta.tone, `${key} tanpa rona`).toMatch(/^(positive|attention)$/);
+      expect(meta, `${key} tidak boleh menjanjikan angka bobot`).not.toHaveProperty("delta");
     }
     expect(ENGAGEMENT_FLAG_META).not.toHaveProperty("late");
   });
@@ -411,14 +414,20 @@ describe("konstanta wizard", () => {
   });
 });
 
-describe("pembagian indikator terdepan vs sisanya", () => {
-  it("enam terdepan + lima indikator lain menutup semua pilihan yang dinilai", () => {
-    expect(PRIMARY_ENGAGEMENT_FLAGS).toHaveLength(6);
-    expect(PRIMARY_ENGAGEMENT_FLAGS).toEqual([
-      "prepared", "focused", "activeAsking", "quickLearner", "playingPhone", "drowsy",
+describe("tujuh sinyal skor D27 vs empat pengamatan tambahan", () => {
+  it("tiga positif + empat perhatian adalah sinyal yang dihitung rumus", () => {
+    expect(SCORED_POSITIVE_FLAGS).toEqual(["prepared", "focused", "activeAsking"]);
+    expect(SCORED_ATTENTION_FLAGS).toEqual(["playingPhone", "drowsy", "restless", "offTask"]);
+  });
+
+  it("empat pengamatan lain tetap tersedia tanpa ikut skor; sebelas pilihan utuh", () => {
+    expect(UNSCORED_ENGAGEMENT_FLAGS).toEqual([
+      "quickLearner", "needsRepetition", "hwMissed", "bathroomBreaks",
     ]);
-    expect(SECONDARY_ENGAGEMENT_FLAGS).toHaveLength(5);
-    const all = [...PRIMARY_ENGAGEMENT_FLAGS, ...SECONDARY_ENGAGEMENT_FLAGS];
+    const all = [
+      ...SCORED_POSITIVE_FLAGS, ...SCORED_ATTENTION_FLAGS, ...UNSCORED_ENGAGEMENT_FLAGS,
+    ];
+    expect(all).toHaveLength(11);
     expect(new Set(all).size).toBe(11);
     expect(all).not.toContain("late");
     for (const key of all) expect(ENGAGEMENT_FLAG_META[key]).toBeDefined();

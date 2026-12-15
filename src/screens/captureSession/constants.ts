@@ -36,23 +36,27 @@ export const SITUASI_CHIPS: ReadonlyArray<{ icon: string; label: string }> = [
   { icon: "👥", label: "Ada acara dengan teman" },
 ];
 
-/** Definisi tampilan tiap indikator kondisi (audit P2 #13): ikon, label, dan
- *  bobotnya ditulis apa adanya supaya aritmetika skor bisa diprediksi pengguna. */
+/** Definisi tampilan tiap indikator kondisi: ikon, label, dan rona.
+ *
+ *  Tidak ada angka bobot di sini. Rumus D27 hanya memakai tujuh sinyal
+ *  (prepared, focused, activeAsking, playingPhone, drowsy, restless, offTask);
+ *  empat indikator lain tetap disimpan sebagai pengamatan tanpa mengubah skor.
+ *  Menuliskan delta lama di tombol akan menjanjikan aritmetika yang tidak ada. */
 export const ENGAGEMENT_FLAG_META: Record<
   Exclude<keyof EngagementState, "late">,
-  { icon: string; label: string; delta: string; tone: "positive" | "attention" }
+  { icon: string; label: string; tone: "positive" | "attention" }
 > = {
-  prepared:        { icon: "📚", label: "Sudah siap",      delta: "+2", tone: "positive" },
-  focused:         { icon: "🎯", label: "Sangat fokus",    delta: "+1", tone: "positive" },
-  activeAsking:    { icon: "🙋", label: "Aktif bertanya",  delta: "+1", tone: "positive" },
-  quickLearner:    { icon: "⚡", label: "Cepat paham",     delta: "+1", tone: "positive" },
-  playingPhone:    { icon: "📱", label: "Main HP",          delta: "−1", tone: "attention" },
-  drowsy:          { icon: "🥱", label: "Mengantuk",        delta: "−1", tone: "attention" },
-  needsRepetition: { icon: "🔄", label: "Perlu diulang",   delta: "−1", tone: "attention" },
-  hwMissed:        { icon: "❌", label: "PR tidak dibuat",  delta: "−1", tone: "attention" },
-  bathroomBreaks:  { icon: "🚻", label: "Sering ke toilet", delta: "−1", tone: "attention" },
-  restless:        { icon: "🦘", label: "Gelisah",          delta: "−1", tone: "attention" },
-  offTask:         { icon: "🙈", label: "Sibuk sendiri",    delta: "−1", tone: "attention" },
+  prepared:        { icon: "📚", label: "Sudah siap",      tone: "positive" },
+  focused:         { icon: "🎯", label: "Sangat fokus",    tone: "positive" },
+  activeAsking:    { icon: "🙋", label: "Aktif bertanya",  tone: "positive" },
+  quickLearner:    { icon: "⚡", label: "Cepat paham",     tone: "positive" },
+  playingPhone:    { icon: "📱", label: "Main HP",          tone: "attention" },
+  drowsy:          { icon: "🥱", label: "Mengantuk",        tone: "attention" },
+  needsRepetition: { icon: "🔄", label: "Perlu diulang",   tone: "attention" },
+  hwMissed:        { icon: "❌", label: "PR tidak dibuat",  tone: "attention" },
+  bathroomBreaks:  { icon: "🚻", label: "Sering ke toilet", tone: "attention" },
+  restless:        { icon: "🦘", label: "Gelisah",          tone: "attention" },
+  offTask:         { icon: "🙈", label: "Sibuk sendiri",    tone: "attention" },
 };
 
 /** Nama ikon langkah — dipetakan ke komponen di layar (`iconForStep`). */

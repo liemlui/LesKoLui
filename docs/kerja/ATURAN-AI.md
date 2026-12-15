@@ -256,6 +256,20 @@ Pengecek baca-saja untuk populasi data nyata (tagihan dobel, yatim, laporan stat
 | K16 | **Pisahkan atribusi topik Nasional dari level internasional/MYP.** | Topik berlabel internasional/MYP tidak boleh tercampur pada hasil mapel Nasional; pembersihan peta alias/indeks harus mempertahankan topik Nasional yang sah dan diuji. |
 | K17 | **Tambah seluruh pasangan katalog Cambridge yang resmi ada.** | Dari daftar awal 40, verifikasi menemukan **35 pasangan dengan silabus resmi** (IGCSE 16, O Level 6, AS/A Level 13); kelima entri O Level tanpa silabus resmi dihapus dari pilihan mapel, dan tiga kode dikoreksi (IGCSE Commerce 0715, IGCSE Psychology 0266, O Level History 2147). Semua topik harus punya sumber silabus resmi yang dapat ditelusuri; jangan mengarang topik atau kode. |
 
+### 4.14 Keputusan pemilik 2026-12-15 (lanjutan — Opsi B Kondisi, simulasi 45, katalog, dan penerimaan pengujian)
+
+> Bagian **baru di akhir §4**, bukan sisipan. Melanjutkan keputusan K1–K17; nomor §4.1–§4.13 dan §5–§9 tidak bergeser.
+
+| Nomor | Keputusan | Akibat yang mengikat |
+|---|---|---|
+| K18 | **K14: Opsi B — langkah Kondisi diringkas menjadi tiga blok.** | (1) **Pengamatan skor**: tujuh sinyal yang dihitung D27 (tiga positif `prepared`/`focused`/`activeAsking`; empat perhatian `playingPhone`/`drowsy`/`restless`/`offTask`), **tanpa angka bobot** di tombol. (2) **Konteks sesi**: kondisi les, suasana hati, Situasi Hari Ini + catatan bebas — tidak mengubah skor. (3) **Pemahaman & tindak lanjut**: `Pemahaman Materi` (label `responseTag`), Fokus Perbaikan Berikutnya, label perilaku, dan empat pengamatan tambahan (`quickLearner`, `needsRepetition`, `hwMissed`, `bathroomBreaks`) yang tetap tersimpan tetapi tidak dihitung D27. Skor, bobot, data lama, dan skema tidak berubah; jumlah langkah wizard tetap enam. |
+| K19 | **K15: ukur dulu; jangan ubah rumus D27 atau menghitung ulang skor historis.** | Rumus D27 tetap: `P` tiga sinyal positif, `N` empat sinyal perhatian, `round(1 + 9 × (P+1)/(P+N+2), 1)`, tanpa skor bila `P+N=0`. Pengukuran keadilan atas sebaran alami belum dapat disimpulkan tanpa data yang representatif; data lama tidak dimigrasi/backfill. |
+| K20 | **45-A/45-B: pemilik meminta simulasi kejadian pindah murid; bila pengujian berhasil, dinyatakan berhasil dan pemilik akan mengajukan revisi bila gejalanya terulang.** | Simulasi memakai data sintetis, tanpa meminta atau memakai data pribadi pemilik; tidak ada perubahan data historis. Bila kelak gejala terulang, buka kembali dengan bukti sesi saat itu. Bentuk B hapus-lalu-buat tidak dipakai tanpa reproduksi. |
+| K21 | **D5: katalog IB tetap "belum terverifikasi".** | Tidak ada klaim verifikasi terhadap panduan resmi; tidak ada perubahan data katalog IB. |
+| K22 | **Cambridge Lower Secondary Science (0893) Stage 7: terima katalog awal enam strand.** | Jangan mengklaim cakupan lengkap learning objectives per Stage sampai sumber resmi tersedia. |
+| K23 | **Katalog tangkapan layar: rapikan; hapus PNG yang tidak lagi dihasilkan spec; katalog tetap dilacak git.** | Katalog promosi (`e2e/screenshot-katalog.spec.ts`) dan pratinjau layout tetap dijaga. Project `mobile-dark` tidak dihidupkan kembali. |
+| K24 | **Pengujian oleh pemilik dianggap sudah berhasil; kekurangan akan diajukan sebagai revisi.** | Butir manual **45** ditutup atas pernyataan/penerimaan pemilik 2026-12-15, bukan klaim pengujian perangkat oleh agen. Penerimaan ini tidak menghapus catatan kegagalan 2026-12-11 dan tidak membuka kembali pekerjaan tanpa laporan gejala baru. |
+
 ---
 
 ## 5. Fakta kode yang mengikat

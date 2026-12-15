@@ -18,10 +18,10 @@
  */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import ResponseStep from "../screens/captureSession/ResponseStep";
+import PemahamanLanjut from "../screens/captureSession/PemahamanLanjut";
 import { nextRadioIndex } from "../screens/captureSession/helpers";
 
-type Props = Parameters<typeof ResponseStep>[0];
+type Props = Parameters<typeof PemahamanLanjut>[0];
 
 function markup(overrides: Partial<Props> = {}) {
   const props: Props = {
@@ -29,11 +29,9 @@ function markup(overrides: Partial<Props> = {}) {
     setResponseTag: () => {},
     needsWork: "",
     setNeedsWork: () => {},
-    engScore: 7,
-    engScoreInfo: { text: "Baik", color: "#111827", bg: "#f3f4f6" },
     ...overrides,
   };
-  return renderToStaticMarkup(<ResponseStep {...props} />);
+  return renderToStaticMarkup(<PemahamanLanjut {...props} />);
 }
 
 /** Pisahkan markup jadi dua bagian supaya bisa diperiksa per grup. */
@@ -45,7 +43,7 @@ function groups(html: string) {
 
 const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
 
-describe("ResponseStep — C-03 (satu pemilih, dua jalan pintas)", () => {
+describe("PemahamanLanjut — C-03 (satu pemilih, dua jalan pintas)", () => {
   it("memakai role=radiogroup di KEDUA grup, dengan label yang menunjuk elemen ada", () => {
     const html = markup();
     expect(count(html, 'role="radiogroup"')).toBe(2);
@@ -88,7 +86,7 @@ describe("ResponseStep — C-03 (satu pemilih, dua jalan pintas)", () => {
   it("menampilkan respons sebagai bukti pemahaman tanpa bobot skor", () => {
     const html = markup({ responseTag: "correct-independent" });
     expect(html).toContain("Pemahaman Materi");
-    expect(html).toContain("respons akademik dicatat terpisah");
+    expect(html).toContain("tidak dihitung ke skor keterlibatan");
     expect(html).not.toContain(">+2</span>");
     expect(html).not.toContain(">−2</span>");
   });
@@ -117,7 +115,7 @@ describe("ResponseStep — C-03 (satu pemilih, dua jalan pintas)", () => {
  * dan **struktur** tab stop-nya (atribut `tabindex` di markup). Yang TIDAK bisa:
  * perpindahan fokus yang sesungguhnya — itu wilayah `npm run e2e`.
  */
-describe("ResponseStep — keyboard grup radio (C-03 opsi c2)", () => {
+describe("PemahamanLanjut — keyboard grup radio (C-03 opsi c2)", () => {
   it("panah memindahkan pilihan mengikuti urutan dan membungkus di ujung", () => {
     expect(nextRadioIndex("ArrowRight", 0, 3)).toBe(1);
     expect(nextRadioIndex("ArrowRight", 2, 3)).toBe(0);   // wrap ke pertama
