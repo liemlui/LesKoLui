@@ -146,7 +146,10 @@ export function periksaDaftarPeriksa(isiBagian) {
 function hitungTanda(isiBagian) {
   const hasil = {};
   for (const t of [...TANDA_SAH, ...TANDA_DICABUT]) {
-    hasil[t] = (isiBagian ?? "").split(/\r?\n/).filter((l) => BARIS_BUTIR.test(l) && l.includes(t)).length;
+    // Hitung dengan aturan yang sama seperti validator: tanda di dalam backtick
+    // adalah penjelasan, bukan status butir. Tanpa ini laporan mentah tetap
+    // menunjukkan "⏳ 1" dari kalimat "Tanda `⏳` dicabut" pada butir 42.
+    hasil[t] = (isiBagian ?? "").split(/\r?\n/).filter((l) => BARIS_BUTIR.test(l) && memilikiTanda(l, t)).length;
   }
   return hasil;
 }
