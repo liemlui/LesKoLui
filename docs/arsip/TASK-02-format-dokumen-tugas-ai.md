@@ -1,3 +1,5 @@
+> **Diarsipkan 2026-12-15.** Dokumen ini bersifat historis dan tidak lagi menjadi acuan aktif; isi dibekukan. Pengganti: [PEKERJAAN.md](../kerja/PEKERJAAN.md) dan [ATURAN-AI.md](../kerja/ATURAN-AI.md).
+
 # TASK-02 — Format Dokumen Tugas untuk AI (spesifikasi + contoh)
 
 > **STATUS:** `done` — spesifikasi ini dipakai oleh `TASK-01` dan tugas-tugas berikutnya

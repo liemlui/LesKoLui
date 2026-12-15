@@ -13,7 +13,7 @@
 | Folder | Isi | Sifat |
 |---|---|---|
 | `docs/` (folder ini) | dokumentasi **operasional** yang masih dipakai + indeks + `06-ARSITEKTUR-KODE.md` | aktif |
-| `docs/kerja/` | **kontrak + dokumen tugas** untuk agen AI: langkah, jangkar kode, kontrak, verifikasi | aktif (dikerjakan) |
+| `docs/kerja/` | **kontrak + daftar kerja + serah-terima + prompt aktif** untuk agen AI | aktif (dikerjakan) |
 | `docs/mockups/` | **gambar hidup** (HTML mandiri) hasil brainstorming UI/UX — **bukan** kode produksi | usulan |
 | `docs/arsip/` | dokumen **tidak berlaku lagi** — dibekukan, hanya untuk sejarah. Termasuk seri `arsitektur/` | beku |
 
@@ -26,13 +26,14 @@
 | Mau | Buka | Catatan |
 |---|---|---|
 | Memulai pekerjaan apa pun | [`kerja/ATURAN-AI.md`](kerja/ATURAN-AI.md) | Pintu masuk wajib. Aturan kerja, keputusan final pemilik, berkas yang dilarang disentuh, perintah, dan jebakan. **Sebelum langkah pertama: baca §1.1 — goal dan todos wajib dibuat untuk setiap pekerjaan.** |
-| Melihat daftar pekerjaan beserta spesifikasi lengkapnya | [`kerja/PEKERJAAN.md`](kerja/PEKERJAAN.md) | Satu-satunya daftar pekerjaan. Spesifikasi kesepuluh tugas Gelombang 3 ada di dalamnya, bukan di arsip. |
+| Melihat daftar pekerjaan beserta spesifikasi lengkapnya | [`kerja/PEKERJAAN.md`](kerja/PEKERJAAN.md) | Satu-satunya daftar pekerjaan. Kode pekerjaan kanonik: `PK-001`…`PK-999`. |
+| Memetakan kode pekerjaan lama ke skema kanonik | [`kerja/REGISTER-KODE.md`](kerja/REGISTER-KODE.md) | Register tunggal: `G3-xx`/`T1–T4`/`F-x`/`A–E` → `PK-*`; keputusan pemilik tetap `D/K/B/Q`. |
 | Tahu keadaan terakhir dan apa yang belum selesai | [`kerja/SERAH-TERIMA.md`](kerja/SERAH-TERIMA.md) | Keadaan repository, temuan sesi terakhir, dan langkah berikutnya. |
 | Melihat jangkar kode, jebakan, dan perintah verifikasi sebuah tugas | [`kerja/CHEATSHEET.md`](kerja/CHEATSHEET.md) | Catatan teknis per tugas. Daftar pekerjaan dan spesifikasinya tetap di `PEKERJAAN.md`. |
 | Tahu aturan struktur dokumentasi | [`07-PERSYARATAN-DOKUMENTASI.md`](07-PERSYARATAN-DOKUMENTASI.md) | Dijaga `npm run check:docs`. |
 | Tahu cara aplikasi dibangun dan apa yang dilarang disentuh | [`06-ARSITEKTUR-KODE.md`](06-ARSITEKTUR-KODE.md) | Peta kode. Seri lama ada di [`arsip/arsitektur/`](arsip/arsitektur/README.md). |
-| Menulis dokumen tugas baru | [`kerja/TASK-02-format-dokumen-tugas-ai.md`](kerja/TASK-02-format-dokumen-tugas-ai.md) | Spesifikasi format dan anti-pola. |
-| Melihat cara kerja refactor layar besar | [`kerja/TASK-01-refactor-layar-besar.md`](kerja/TASK-01-refactor-layar-besar.md) | Enam langkahnya masih dipakai untuk tugas Laporan, Murid, dan Pengaturan. |
+| Melihat format dokumen tugas lama (arsip) | [`arsip/TASK-02-format-dokumen-tugas-ai.md`](arsip/TASK-02-format-dokumen-tugas-ai.md) | Spesifikasi format dan anti-pola; tidak dipakai untuk membuat dokumen baru. |
+| Melihat cara kerja refactor layar besar (arsip) | [`arsip/TASK-01-refactor-layar-besar.md`](arsip/TASK-01-refactor-layar-besar.md) | Rujukan historis untuk tugas Laporan, Murid, dan Pengaturan. |
 | Melihat gambar usulan tampilan sebelum menulis kode | [`mockups/`](mockups/) | Berkas HTML mandiri, bisa dibuka langsung tanpa server. |
 | Mencari keputusan atau audit lama | [`arsip/README.md`](arsip/README.md) | Ada peta pemindahan isi di berkas itu. |
 
@@ -67,7 +68,7 @@ dengan banner + satu baris inventaris.
 |---|---|---|
 | `NN-<JUDUL>.md` | `docs/` | dokumen operasional, urutan baca `01`…`06` (`06` = peta kode/arsitektur) |
 | `README.md` | tiap folder | router/pintu masuk folder itu |
-| `TASK-NN-<slug>.md` | `docs/kerja/` | dokumen tugas untuk agen AI (lihat `TASK-02` untuk formatnya) |
+| `TASK-NN-<slug>.md` | `docs/arsip/` | dokumen tugas lama, dibekukan (lihat `arsip/TASK-02` untuk format historis) |
 | `ATURAN-AI.md` | `docs/kerja/` | **pintu masuk wajib** agen: kontrak, keputusan terkunci, larangan (pendek & padat) |
 | `PEKERJAAN.md` | `docs/kerja/` | satu-satunya daftar pekerjaan terbuka |
 | `<topik>-<tanggal>.html` + `_shared.css` | `docs/mockups/` | mockup tampilan; nama berkas memuat tanggal keputusan |
@@ -134,7 +135,7 @@ di sini hanya penunjuknya.
 5. **Jangan menambah penjaga baru tanpa alasan yang menyentuh uang, data, atau regresi yang benar-benar pernah terjadi.**
 6. **Jangan bertanya ke pemilik untuk hal yang tidak mengubah uang, tidak mengubah perilaku pengguna, dan tidak menghapus data.** Putuskan sendiri dan catat alasannya satu baris. Pertanyaan yang sudah pernah dijawab tidak boleh diajukan lagi.
 7. **Jangan menghapus dokumen dan jangan meringkas isi yang masih dikerjakan.** Pindahkan ke `docs/arsip/`, lalu catat di peta pemindahan di [`arsip/README.md`](arsip/README.md): berkas asal, berkas tujuan, tanggal, dan alasan. Penggabungan dokumen wajib memindahkan seluruh butir pekerjaan yang belum selesai ke `PEKERJAAN.md`. Contoh kejadian yang harus tidak terulang ada di `ATURAN-AI.md` bagian 2.
-8. **Dokumen tugas baru masuk `docs/kerja/`** dengan format di [`kerja/TASK-02-format-dokumen-tugas-ai.md`](kerja/TASK-02-format-dokumen-tugas-ai.md).
+8. **Dokumen tugas baru tidak dibuat lagi.** Pekerjaan dicatat di `kerja/PEKERJAAN.md` dengan kode `PK-*`; format historis ada di [`arsip/TASK-02-format-dokumen-tugas-ai.md`](arsip/TASK-02-format-dokumen-tugas-ai.md).
 9. **Angka mutakhir tidak ditulis di dokumen.** Versi dibaca dari `package.json`, jumlah tes dari `npm run test:sandbox`, jumlah baris berkas dari `npm run measure`. Kalau sebuah angka memang harus muncul, tulis beserta tanggalnya. Dijaga `npm run check:docs`.
 10. **Jangan membaca berkas yang sangat panjang secara utuh.** Pakai pencarian jangkar dan baca sekitarnya. Daftar berkas beserta jumlah barisnya lewat `npm run measure`.
 11. **Setelah mengubah perilaku yang terlihat pengguna:** tambahkan satu entri di `src/lib/version.ts` dan satu baris di [`RIWAYAT-RILIS.md`](RIWAYAT-RILIS.md).

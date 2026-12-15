@@ -1,7 +1,7 @@
 # ARSIP DOKUMENTASI — satu daftar, dibekukan
 
-> **Sekilas** · Isi: **35 dokumen** yang tidak berlaku lagi (24 di folder ini + 11 di `arsitektur/`) · Status: **dibekukan**
-> · Terakhir dirapikan: **2026-10-05**.
+> **Sekilas** · Isi: **50 dokumen** yang tidak berlaku lagi (40 di folder ini + 10 di `arsitektur/`) · Status: **dibekukan**
+> · Terakhir dirapikan: **2026-12-15**.
 > **Untuk siapa:** siapa pun yang bertanya "kenapa dulu diputuskan begitu?" atau "apa yang sudah dikerjakan?".
 > **Baca kalau:** dokumen aktif tidak menjawab, atau butuh jejak audit/keputusan lama.
 > **Yang TIDAK ada di sini:** apa pun yang masih berlaku — kontrak di [`../kerja/ATURAN-AI.md`](../kerja/ATURAN-AI.md),
@@ -59,6 +59,22 @@
 | 22 | [`CHECKLIST-VISUAL-2026-10-04.md`](CHECKLIST-VISUAL-2026-10-04.md) | 2026-10-05 | ✅ diperiksa pemilik | Checklist manual per titik (14 butir) — bentuk yang dipakai lagi untuk rilis berikutnya |
 | 23 | [`ROADMAP.md`](ROADMAP.md) | 2026-10-05 | ⚠️ digantikan | Peta gelombang 2 & 3 + catatan gate; digantikan `../kerja/PEKERJAAN.md` |
 | 24 | [`RIWAYAT-PEKERJAAN-2026-10.md`](RIWAYAT-PEKERJAAN-2026-10.md) | 2026-10-05 | ⚠️ digantikan | Isi lama §4 `docs/README.md`: tabel Q9–Q28 + daftar periksa manual 2026-10-04 |
+| 25 | [`TASK-01-refactor-layar-besar.md`](TASK-01-refactor-layar-besar.md) | 2026-12-15 | ✅ diarsipkan | Spesifikasi refactor layar besar; pekerjaan selesai/usang, rujukan historis |
+| 26 | [`TASK-02-format-dokumen-tugas-ai.md`](TASK-02-format-dokumen-tugas-ai.md) | 2026-12-15 | ✅ diarsipkan | Format dokumen tugas lama; aturan aktif ada di `07-PERSYARATAN-DOKUMENTASI.md` |
+| 27 | [`TASK-03-blueprint-uiux.md`](TASK-03-blueprint-uiux.md) | 2026-12-15 | ✅ diarsipkan | Blueprint UI/UX lama; acuan tampilan aktif ada di kode dan `PEKERJAAN.md` |
+| 28 | [`TASK-04-fondasi-visual.md`](TASK-04-fondasi-visual.md) | 2026-12-15 | ✅ diarsipkan | Spesifikasi fondasi visual; selesai, rujukan historis |
+| 29 | [`TASK-05-rombak-keuangan.md`](TASK-05-rombak-keuangan.md) | 2026-12-15 | ✅ diarsipkan | Spesifikasi perombakan Keuangan; selesai, rujukan historis |
+| 30 | [`TASK-06-perkuat-catat-sesi.md`](TASK-06-perkuat-catat-sesi.md) | 2026-12-15 | ✅ diarsipkan | Spesifikasi penguatan Catat Sesi; selesai, rujukan historis |
+| 31 | [`TASK-07-kontrak-ai-berbiaya.md`](TASK-07-kontrak-ai-berbiaya.md) | 2026-12-15 | ✅ diarsipkan | Spesifikasi kontrak AI berbiaya; selesai, rujukan historis |
+| 32 | [`TASK-08-satu-pintu-uang.md`](TASK-08-satu-pintu-uang.md) | 2026-12-15 | ✅ diarsipkan | Spesifikasi satu pintu uang; selesai, rujukan historis |
+| 33 | [`TASK-09-jadwal-hari-zoom.md`](TASK-09-jadwal-hari-zoom.md) | 2026-12-15 | ✅ diarsipkan | Spesifikasi zoom jadwal hari; selesai, rujukan historis |
+| 34 | [`TASK-10-tarif-dan-pengelolaan-tagihan.md`](TASK-10-tarif-dan-pengelolaan-tagihan.md) | 2026-12-15 | ✅ diarsipkan | Spesifikasi tarif dan pengelolaan tagihan; selesai, rujukan historis (kode W/J/G/L lama) |
+| 35 | [`TASK-11-emoji-ke-svg.md`](TASK-11-emoji-ke-svg.md) | 2026-12-15 | ✅ diarsipkan | Spesifikasi penggantian emoji ke SVG; selesai, rujukan historis |
+| 36 | [`AUDIT-2026-12-10-DATA-UANG.md`](AUDIT-2026-12-10-DATA-UANG.md) | 2026-12-15 | ✅ diarsipkan | Laporan audit data/uang; temuan sudah ditindaklanjuti, matriks ID lama dibekukan |
+| 37 | [`AUDIT-2026-12-13-LAPORAN-TAGIHAN.md`](AUDIT-2026-12-13-LAPORAN-TAGIHAN.md) | 2026-12-15 | ✅ diarsipkan | Laporan audit alur laporan/tagihan; temuan dipetakan di `REGISTER-KODE.md` dan `PEKERJAAN.md` §4 |
+| 38 | [`KEPUTUSAN-PEMILIK-2026-10-15.md`](KEPUTUSAN-PEMILIK-2026-10-15.md) | 2026-12-15 | ✅ diarsipkan | Keputusan pemilik 2026-10-15; ketentuan yang mengikat sudah masuk `ATURAN-AI.md` §4.6 |
+| 39 | [`LAPORAN-CEK-PEKERJAAN-2026-10-15.md`](LAPORAN-CEK-PEKERJAAN-2026-10-15.md) | 2026-12-15 | ✅ diarsipkan | Laporan pemeriksaan pekerjaan 2026-10-15; potret historis |
+| 40 | [`RENCANA-COCKPIT.md`](RENCANA-COCKPIT.md) | 2026-12-15 | ✅ diarsipkan | Rencana cockpit A–E; selesai v1.129.0, rujukan historis (area A–E dipetakan ke `PK-011..PK-015`) |
 
 ## 3. Inventaris — `arsitektur/` (potret v1.70–v1.75)
 
@@ -91,7 +107,7 @@ yang akan merusak data/uang. Sengaja **tanpa angka**, supaya tidak ikut basi.
 | [`../04-RENCANA-KETAHANAN-DATA.md`](../04-RENCANA-KETAHANAN-DATA.md) | satu kriteria masih terbuka (uji dua build PWA) → tercatat di `../kerja/PEKERJAAN.md` §4 |
 | [`../05-ARSITEKTUR-REPLIKASI-OFFLINE.md`](../05-ARSITEKTUR-REPLIKASI-OFFLINE.md) | cetak biru replikasi; referensi, bukan catatan pekerjaan |
 | [`../06-ARSITEKTUR-KODE.md`](../06-ARSITEKTUR-KODE.md) | pengganti seri arsitektur (2026-10-05) |
-| [`../kerja/TASK-01…TASK-11`](../kerja/) | dokumen tugas: **satu** masih memegang pekerjaan (TASK-01, dua target ukuran), sisanya `done` tetapi dijaga sebagai rujukan cara kerja |
+| [`TASK-01…TASK-11`](TASK-01-refactor-layar-besar.md) | dokumen tugas lama; semua sudah selesai/usang dan dibekukan sebagai rujukan cara kerja (lihat inventaris §2 nomor 25–35) |
 
 ## 5. Riwayat pengarsipan
 
@@ -101,6 +117,7 @@ yang akan merusak data/uang. Sengaja **tanpa angka**, supaya tidak ikut basi.
 | 2026-09-13 | `AUDIT-KONDISI-LES-DAN-TOPIK-2026-09-13.md`, `arsitektur/03-capture-flow.md`, `TODO.md` | dipindahkan; daftar periksa manualnya dipromosikan ke indeks |
 | 2026-10-03 | `06-AUDIT-UIUX-2026-10-01.md`, `07-VALIDASI-RENCANA-2026-10-01.md`, `GELOMBANG-2.md`, `GELOMBANG-3.md` | digantikan `ROADMAP.md` |
 | **2026-10-05** | `GELOMBANG-1.md` (tuntas), `PROMPT-LANJUTAN-G3.md` (basi), `CHECKLIST-VISUAL-2026-10-04.md` (sudah diperiksa), `ROADMAP.md` (digantikan), `RIWAYAT-PEKERJAAN-2026-10.md` (dari §4 indeks), **seluruh `arsitektur/01`–`11`** | berlaku surut; tiap berkas dapat banner; dijelaskan di [`../kerja/ATURAN-AI.md`](../kerja/ATURAN-AI.md) §9 **A20** |
+| **2026-12-15** | `TASK-01`–`TASK-11`, `AUDIT-2026-12-10-DATA-UANG.md`, `AUDIT-2026-12-13-LAPORAN-TAGIHAN.md`, `KEPUTUSAN-PEMILIK-2026-10-15.md`, `LAPORAN-CEK-PEKERJAAN-2026-10-15.md`, `RENCANA-COCKPIT.md` | dipindahkan dari `docs/kerja/`; tiap berkas diberi banner arsip; tautan aktif diperbarui; kode lama dipetakan di [`../kerja/REGISTER-KODE.md`](../kerja/REGISTER-KODE.md) |
 
 > **Catatan line ending.** Beberapa dokumen lama di-checkout sebagai CRLF di Windows (`core.autocrlf`)
 > sementara isi index-nya LF — periksa `git ls-files --eol`, kolom **`i/`**. Isi repo sudah benar

@@ -26,7 +26,7 @@
 
 Setiap kali memulai sebuah pekerjaan, agen DSH **wajib**, sebelum menyentuh berkas apa pun:
 
-1. **Membuat goal** dengan `create_goal` yang memuat sasaran konkret pekerjaan itu — bukan "mengerjakan tugas", melainkan hasil yang bisa diperiksa (mis. "menurunkan `Settings.tsx` menjadi ≤700 baris dan memasang sebelas fitur G3-09 beserta bukti gate-nya").
+1. **Membuat goal** dengan `create_goal` yang memuat sasaran konkret pekerjaan itu — bukan "mengerjakan tugas", melainkan hasil yang bisa diperiksa (mis. "menurunkan `Settings.tsx` menjadi ≤700 baris dan memasang sebelas fitur PK-009 beserta bukti gate-nya").
 2. **Membuat daftar todos** yang memuat seluruh langkah pekerjaan itu sejak awal, satu todo per langkah yang bisa diselesaikan.
 
 Ketentuan yang mengikat:
@@ -59,7 +59,7 @@ Tidak ada kewajiban menjalankan `eslint` di setiap putaran. Jalankan sekali sebe
 
 ## 2. Integritas dokumen (aturan baru — memperbaiki kesalahan pembersihan dokumen)
 
-**Kejadian nyata yang tidak boleh terulang.** Saat dokumen dirapikan beberapa waktu lalu, isi diringkas sampai butir pekerjaan yang belum selesai ikut hilang dari daftar. Contoh yang terbukti: tiga butir pekerjaan Keuangan (G3-02) — pembangun `financeRows` dan `financeOverview`, layar Keuangan menjadi satu layar dengan tiga blok tetap, dan tabel Rekap dari delapan kolom menjadi tiga kolom — hanya hidup di spesifikasi arsip dan tidak pernah muncul di daftar pekerjaan setelah penggabungan dokumen. Akibatnya pekerjaan itu hampir dinyatakan selesai padahal belum tersentuh.
+**Kejadian nyata yang tidak boleh terulang.** Saat dokumen dirapikan beberapa waktu lalu, isi diringkas sampai butir pekerjaan yang belum selesai ikut hilang dari daftar. Contoh yang terbukti: tiga butir pekerjaan Keuangan (PK-002) — pembangun `financeRows` dan `financeOverview`, layar Keuangan menjadi satu layar dengan tiga blok tetap, dan tabel Rekap dari delapan kolom menjadi tiga kolom — hanya hidup di spesifikasi arsip dan tidak pernah muncul di daftar pekerjaan setelah penggabungan dokumen. Akibatnya pekerjaan itu hampir dinyatakan selesai padahal belum tersentuh.
 
 **Aturan yang berlaku sekarang:**
 
@@ -93,6 +93,8 @@ Berkas berikut memuat rumus, teks keluar, atau data yang sudah dibekukan. Tugas 
 
 ## 4. Keputusan pemilik yang sudah final
 
+> **Kode:** pekerjaan memakai skema kanonik `PK-001`…`PK-999` (lihat [`REGISTER-KODE.md`](REGISTER-KODE.md)); kode keputusan pemilik (`B#`, `D#`, `K#`, `Q#`) tetap dipakai sebagai rujukan hukum dan tidak diganti.
+
 Daftar ini adalah satu-satunya tempat keputusan pemilik dicatat. **Semua keputusan di sini sudah final dan tidak boleh ditanyakan lagi.** Kalau sebuah keputusan membuat pekerjaan menjadi sulit, yang berubah adalah cara mengerjakannya, bukan keputusannya.
 
 ### 4.1 Konstitusi produk
@@ -118,7 +120,7 @@ Keputusan lama bernomor Q1 sampai Q45 (2026-09-25 sampai 2026-10-04) sudah final
 
 | Hal | Keputusan |
 |---|---|
-| Urutan tugas Gelombang 3 | G3-01, G3-02, G3-03, G3-04, G3-05, G3-06, G3-07, G3-08, G3-09, G3-10. Tugas G3-04 dikerjakan sebelum G3-05 karena panel AI di Laporan membutuhkannya. |
+| Urutan tugas Gelombang 3 | PK-001, PK-002, PK-003, PK-004, PK-005, PK-006, PK-007, PK-008, PK-009, PK-010. Tugas PK-004 dikerjakan sebelum PK-005 karena panel AI di Laporan membutuhkannya. |
 | Letak berkas penguji tampilan | Folder `e2e-uiux/` dengan konfigurasi `playwright.uiux.config.ts`. |
 | Cakupan perintah pemeriksaan kebocoran uang | Folder `src/screens/payments/` dikecualikan, karena isinya hanya bisa dirender setelah gerbang PIN lolos. |
 | Ukuran sasaran sentuh | Empat puluh empat piksel untuk kontrol utama. Chip dan kontrol sekunder boleh dua puluh empat sampai tiga puluh enam piksel. |
@@ -155,7 +157,7 @@ Pertanyaan baru ke pemilik hanya sah untuk tiga hal: mengubah uang, mengubah per
 
 | Nomor | Keputusan | Akibat yang mengikat |
 |---|---|---|
-| D9 | **Memperbaiki durasi sesi tidak boleh menghapus nominal manual tutor.** Modal catatan sesi menampilkan catatan berisi kedua angka — nominal manual yang tetap dipakai dan perkiraan hitungan otomatis untuk durasi baru — beserta satu tombol untuk berpindah ke hitungan itu. | `updateSession` dan `updateSeriesSessions` menulis `cost` berpasangan dengan `costOverride` (bukan menghitung ulang lalu membuang nominalnya). Perilaku ini bertabrakan dengan perilaku lama W3/W7 di TASK-10 L1, yang karena itu **dicabut**: tes `sessionPricing.test.ts` yang dulu menuntut "durasi berubah → override dilepas" sekarang menuntut sebaliknya, dan sisi lainnya (sesi tanpa nominal manual tetap menghitung ulang) dijaga tes terpisah. Penjaga browser: `e2e/session-cost-manual.spec.ts`. |
+| D9 | **Memperbaiki durasi sesi tidak boleh menghapus nominal manual tutor.** Modal catatan sesi menampilkan catatan berisi kedua angka — nominal manual yang tetap dipakai dan perkiraan hitungan otomatis untuk durasi baru — beserta satu tombol untuk berpindah ke hitungan itu. | `updateSession` dan `updateSeriesSessions` menulis `cost` berpasangan dengan `costOverride` (bukan menghitung ulang lalu membuang nominalnya). Perilaku ini bertabrakan dengan perilaku lama pada TASK-10 L1 (arsip), yang karena itu **dicabut**: tes `sessionPricing.test.ts` yang dulu menuntut "durasi berubah → override dilepas" sekarang menuntut sebaliknya, dan sisi lainnya (sesi tanpa nominal manual tetap menghitung ulang) dijaga tes terpisah. Penjaga browser: `e2e/session-cost-manual.spec.ts`. |
 | D10 | **`playwright.config.ts` boleh diperbaiki pada bagian `webServer`.** | Perintahnya menjadi `npx vite --port 5174 --strictPort`. Bentuk lama `npm run dev -- --port 5174 --strictPort` tidak pernah bisa jalan: npm menelan `--port` sehingga Vite membaca `5174` sebagai root direktori dan membalas 404 di semua permintaan. Ini keputusan yang membuka larangan §3 untuk satu baris itu saja — bukan izin mengubah konfigurasi lain. |
 
 ### 4.6 Keputusan pemilik 2026-10-15 (bentuk teks laporan + putusan atas temuan)
@@ -172,7 +174,7 @@ Pertanyaan baru ke pemilik hanya sah untuk tiga hal: mengubah uang, mengubah per
 | D16 | **"Batalkan sesi" dan "Hapus" harus dibedakan jelas** di antarmuka — pemilik menyebut keduanya *"membinggungkan"*. | Teks akibat tiap aksi wajib menyebut bedanya: batalkan = tetap terlihat di riwayat, tidak masuk tagihan; hapus = hilang dari jadwal **dan** riwayat, tidak bisa dikembalikan. |
 | D17 | Jadwalkan ulang **tidak** meneruskan nominal manual, tetapi **memberi tahu tutor** bahwa nominalnya dilepas (pilihan (b) pemilik). | `rescheduleSession` tidak meneruskan `costOverride`; konfirmasi menyebutnya lebih dulu. Dilarang mengubah angka yang ditagih tanpa pemberitahuan. |
 
-**Putusan lengkap atas 25 butir temuan 2026-10-15** (A1–A8 · B1–B8 · C1–C9) beserta alasan dan keadaan pekerjaannya ada di [`KEPUTUSAN-PEMILIK-2026-10-15.md`](KEPUTUSAN-PEMILIK-2026-10-15.md). Berkas itu yang dibaca sebelum bertanya; bagian ini hanya menegaskan yang mengikat.
+**Putusan lengkap atas 25 butir temuan 2026-10-15** (A1–A8 · B1–B8 · C1–C9) beserta alasan dan keadaan pekerjaannya ada di [`KEPUTUSAN-PEMILIK-2026-10-15.md`](../arsip/KEPUTUSAN-PEMILIK-2026-10-15.md). Berkas itu yang dibaca sebelum bertanya; bagian ini hanya menegaskan yang mengikat.
 
 ### 4.7 Keputusan pemilik 2026-10-19 (kutipan laporan bulanan)
 
@@ -243,12 +245,12 @@ Pengecek baca-saja untuk populasi data nyata (tagihan dobel, yatim, laporan stat
 
 | Nomor | Keputusan | Akibat yang mengikat |
 |---|---|---|
-| K8 | **F-G ditutup dengan keadaan sekarang.** | Transaksi pembuatan tagihan, uji dua tab, dan Koreksi duplikat ber-PIN dianggap cukup. Tidak ada perubahan skema, tidak ada unique index, dan duplikat lama tidak dibersihkan otomatis. |
-| K9 | **F-D: perbaiki teks mati; jangan membangun fitur laporan susulan sekarang.** | Rujukan “Tutup Bulan” dan janji “laporan susulan” yang tidak punya produsen harus dihapus dari UI/komentar dan diganti dengan penjelasan jalur yang benar-benar ada. `supplementalForReportId` tidak diberi produsen baru. |
-| K10 | **F-H: perbaiki aging piutang lewat pemanggil, bukan `finance.ts`.** | `TagihanTab` dan pemanggil UI lain mengirim `todayWIB()` ke `invoiceAgeDays`; `src/lib/finance.ts` tetap tidak disentuh. Tidak ada perubahan nominal. |
-| K11 | **F-I: tambah `confirmedAt` opsional dan audit finalisasi untuk laporan baru.** | Hanya laporan yang baru difinalkan setelah perubahan ini yang mendapat `confirmedAt` dan jejak audit finalisasi; tidak ada backfill atau pengisian ulang laporan lama. `payment.issue` yang sudah ada tetap berlaku. |
+| K8 | **PK-107 ditutup dengan keadaan sekarang.** | Transaksi pembuatan tagihan, uji dua tab, dan Koreksi duplikat ber-PIN dianggap cukup. Tidak ada perubahan skema, tidak ada unique index, dan duplikat lama tidak dibersihkan otomatis. |
+| K9 | **PK-104: perbaiki teks mati; jangan membangun fitur laporan susulan sekarang.** | Rujukan “Tutup Bulan” dan janji “laporan susulan” yang tidak punya produsen harus dihapus dari UI/komentar dan diganti dengan penjelasan jalur yang benar-benar ada. `supplementalForReportId` tidak diberi produsen baru. |
+| K10 | **PK-108: perbaiki aging piutang lewat pemanggil, bukan `finance.ts`.** | `TagihanTab` dan pemanggil UI lain mengirim `todayWIB()` ke `invoiceAgeDays`; `src/lib/finance.ts` tetap tidak disentuh. Tidak ada perubahan nominal. |
+| K11 | **PK-109: tambah `confirmedAt` opsional dan audit finalisasi untuk laporan baru.** | Hanya laporan yang baru difinalkan setelah perubahan ini yang mendapat `confirmedAt` dan jejak audit finalisasi; tidak ada backfill atau pengisian ulang laporan lama. `payment.issue` yang sudah ada tetap berlaku. |
 | K12 | **D5: katalog IB tetap berstatus belum terverifikasi.** | Jangan menyebut katalog IB terverifikasi terhadap panduan resmi sampai benar-benar dicocokkan dengan sumber resmi yang tersedia. Tidak ada perubahan data katalog IB dari keputusan ini. |
-| K13 | **G3-02 butir 2: tambah pemilih sub-layar Keuangan permanen di layar utama.** | `/payments` utama mendapat pemilih sub-layar; navigasi, tata letak, dan ukuran sentuh harus diukur dengan tes tampilan tanpa melanggar keputusan tampilan final. |
+| K13 | **PK-002 butir 2: tambah pemilih sub-layar Keuangan permanen di layar utama.** | `/payments` utama mendapat pemilih sub-layar; navigasi, tata letak, dan ukuran sentuh harus diukur dengan tes tampilan tanpa melanggar keputusan tampilan final. |
 | K14 | **Pemetaan ulang langkah kondisi: susun opsi dulu tanpa mengubah skor.** | Agen menyiapkan beberapa opsi pemetaan dan konsekuensinya; belum ada perubahan urutan, label, atau perhitungan skor sampai pemilik memilih. |
 | K15 | **Keadilan skor: ukur dulu sebelum mengusulkan rumus baru.** | Tidak ada perubahan rumus D27 tanpa pengukuran yang dapat dipertanggungjawabkan; data asli hanya boleh dipakai bila tersedia sah dan tidak diubah. |
 | K16 | **Pisahkan atribusi topik Nasional dari level internasional/MYP.** | Topik berlabel internasional/MYP tidak boleh tercampur pada hasil mapel Nasional; pembersihan peta alias/indeks harus mempertahankan topik Nasional yang sah dan diuji. |
@@ -345,6 +347,6 @@ Keputusan pemilik: *"Setiap diminta prompt selalu buat file baru... hapus semua 
 | P2 | **Sisa eksekusi dihapus sebelum tugas ditutup.** | Skrip sekali pakai, anchor/row, pesan commit, log tes, profil peramban, `typecheck-output.txt`, dan `test-results/` tidak boleh ditinggal di akar repo atau `docs/`. Alat bantu sementara hanya boleh hidup di `.design-audit/`, dan yang tidak lagi dipakai dihapus. |
 | P3 | **Bukti audit punya masa simpan.** | Bukti runtime yang masih dirujuk laporan boleh tinggal di `.design-audit/audit/<tanggal>/` sampai rilis berikutnya. Sesudah temuannya masuk dokumen dan tidak lagi dirujuk, foldernya dihapus. |
 | P4 | **Arsip bukan tempat sampah.** | Dokumen arsip yang **bukan** informasi koding/aplikasi — prompt lama, audit tampilan lama, checklist lama, potret arsitektur yang sudah digantikan — **dihapus**, bukan dipindahkan lagi. Syarat: tidak dirujuk dokumen aktif. Kalau masih dirujuk, perbaiki rujukannya pada putaran yang sama. |
-| P5 | **Yang tidak boleh dihapus.** | Data ekspor (`leskolui-data-*.csv`, `*.jles`), `.design-audit-suite.json`, dokumen kontrak (`ATURAN-AI.md`, `PEKERJAAN.md`, `SERAH-TERIMA.md`), `RIWAYAT-RILIS.md`, `06-ARSITEKTUR-KODE.md`, panduan `01`–`07`, `TASK-*.md`, dan bukti audit yang sedang dirujuk laporan. Menghapus salah satunya butuh keputusan pemilik baru. |
+| P5 | **Yang tidak boleh dihapus.** | Data ekspor (`leskolui-data-*.csv`, `*.jles`), `.design-audit-suite.json`, dokumen kontrak (`ATURAN-AI.md`, `PEKERJAAN.md`, `SERAH-TERIMA.md`), `RIWAYAT-RILIS.md`, `06-ARSITEKTUR-KODE.md`, panduan `01`–`07`, `TASK-*.md` (kini di `docs/arsip/`), dan bukti audit yang sedang dirujuk laporan. Menghapus salah satunya butuh keputusan pemilik baru. |
 
 **Cara memeriksa sebelum menghapus arsip:** `rg -n "<nama-berkas>" docs README.md` — kalau masih muncul di dokumen aktif, perbaiki rujukannya lebih dulu. `npm run check:docs` wajib hijau sesudah penghapusan, karena tautan yang patah akan menggagalkan gate.

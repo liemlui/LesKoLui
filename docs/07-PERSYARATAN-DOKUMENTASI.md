@@ -38,7 +38,7 @@ putaran kerja menuntut **menyunting angka di belasan tempat** — pekerjaan yang
 | **P1** | **Angka mutakhir tidak ditulis di dokumen.** Versi = `package.json`; jumlah tes = `npm run test:sandbox`; baris berkas = `npm run measure`. | `npm run check:docs` (menolak klaim versi yang salah di kepala dokumen aktif) |
 | **P2** | **Kalau sebuah angka memang harus muncul**, tulis sebagai **potret** beserta tanggal + versinya ("potret 2026-10-04, v1.90.0"), bukan sebagai keadaan hari ini. | tinjauan saat menulis; R2 `check-docs` |
 | **P3** | **Satu daftar pekerjaan.** Hanya `kerja/PEKERJAAN.md`. Dilarang membuat daftar kedua di indeks/README. | R3 `check-docs` untuk tautan; tinjauan: cari tabel berisi status tugas |
-| **P4** | **Urutan baca tunggal.** `ATURAN-AI` → `CHEATSHEET` (ringkas per tugas) → **satu** `TASK-XX` bila perlu. Tidak ada dokumen yang menyuruh urutan berbeda. | `ATURAN-AI` §1–§3 vs `docs/README.md` §2 (router) |
+| **P4** | **Urutan baca tunggal.** `ATURAN-AI` → `CHEATSHEET` (ringkas per tugas) → `REGISTER-KODE` bila perlu memetakan kode. Tidak ada dokumen yang menyuruh urutan berbeda. | `ATURAN-AI` §1–§3 vs `docs/README.md` §2 (router) |
 | **P5** | **Satu berkas = satu pekerjaan.** Dokumen yang tuntas/digantikan/usang → `docs/arsip/` + banner + satu baris inventaris. | `arsip/README.md` §2/§3; tiap berkas arsip baru punya banner |
 | **P6** | **Pekerjaan terbuka tidak boleh ikut terarsip.** Dipindah ke `PEKERJAAN.md` pada putaran yang sama. | tinjauan banner; `PEKERJAAN.md` §4 |
 | **P7** | **Arsip dibekukan**: isinya tidak diperbarui; yang boleh berubah hanya rujukan path. Angka di arsip selalu diberi tanggal dokumennya. | tinjauan; `check-md-links` (tautan pindah harus hidup) |
@@ -60,9 +60,10 @@ putaran kerja menuntut **menyunting angka di belasan tempat** — pekerjaan yang
 | `docs/kerja/ATURAN-AI.md` | kontrak kerja (keputusan terkunci, larangan, gate, bentuk laporan) | aktif — **pintu masuk** |
 | `docs/kerja/PEKERJAAN.md` | **satu-satunya daftar pekerjaan** + urutan eksekusi + daftar periksa manual | aktif |
 | `docs/kerja/CHEATSHEET.md` | ringkasan 1 halaman per tugas | aktif |
-| `docs/kerja/TASK-01…11` | dokumen tugas (hanya yang masih memegang pekerjaan wajib; sisanya rujukan) | aktif sebagian |
+| `docs/kerja/REGISTER-KODE.md` | register kode pekerjaan kanonik `PK-001`…`PK-999` + peta alias lama | aktif |
+| `docs/arsip/TASK-01…11` | dokumen tugas lama; dibekukan | beku |
 | `docs/mockups/*.html` | gambar usulan tampilan (bukan kode produksi) | usulan |
-| `docs/arsip/**` | **tidak berlaku lagi** — dibekukan; 35 dokumen terdaftar di `arsip/README.md` | beku |
+| `docs/arsip/**` | **tidak berlaku lagi** — dibekukan; 50 dokumen terdaftar di `arsip/README.md` | beku |
 
 ## 4. Kalau ragu
 
@@ -82,3 +83,4 @@ putaran kerja menuntut **menyunting angka di belasan tempat** — pekerjaan yang
 | 2026-10-05 | Dibuat dari keputusan pemilik Q-9…Q-17 (opsi A). Menggantikan `arsitektur/README.md` sebagai penentu struktur dokumentasi. |
 | 2026-10-07 | **Riwayat rilis dipisah** dari `docs/README.md` ke `docs/RIWAYAT-RILIS.md` (keputusan pemilik Q-1): riwayat memakan 69 persen isi berkas indeks. Bagian 3 tabel struktur diperbarui; riwayat rilis **tetap aktif**, bukan arsip. |
 | 2026-10-07 | **Audit dokumen.** Enam rujukan ke nomor bagian `ATURAN-AI.md` yang sudah tidak ada diperbaiki (§2.1/§2.2 → §3, §6.2 → §1, §6.4 → §6/§7, dan dua catatan historis). Tabel **Smart Gating 4 tier** di `kerja/CHEATSHEET.md` diganti tabel gate dua tingkat yang berlaku. `npm run release-check` di `ATURAN-AI.md` §6 dihapus dari daftar perintah — perintah itu tidak ada di `package.json` dan tidak pernah ada di riwayat git, sehingga tidak bisa dipakai sebagai bukti gate. Cara menjalankan suite di sandbox diperbaiki menjadi perintah yang **terbukti jalan** (shim `.dsh-vitest-shim.cjs` di akar folder induk, `NODE_OPTIONS` berjalur relatif). Dokumen tugas `TASK-01` sampai `TASK-11` **sengaja tetap** di `docs/kerja/` (keputusan pemilik Q-2). |
+| 2026-12-15 | **Pembersihan menyeluruh dokumentasi.** Semua pekerjaan aktif memakai skema kode kanonik `PK-001`…`PK-999` (register di `kerja/REGISTER-KODE.md`); kode keputusan pemilik tetap. Enam belas dokumen yang sudah selesai/usang dipindahkan ke `docs/arsip/` dan didaftarkan di `arsip/README.md`. |

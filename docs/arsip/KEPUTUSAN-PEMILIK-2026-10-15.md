@@ -1,3 +1,5 @@
+> **Diarsipkan 2026-12-15.** Dokumen ini bersifat historis dan tidak lagi menjadi acuan aktif; isi dibekukan. Pengganti: [PEKERJAAN.md](../kerja/PEKERJAAN.md) dan [ATURAN-AI.md](../kerja/ATURAN-AI.md).
+
 # KEPUTUSAN-PEMILIK — putusan atas temuan 2026-10-15
 
 > **Sekilas.** Jenis: daftar keputusan pemilik atas temuan pemeriksaan. Status: **final dan mengikat** — tidak boleh ditanyakan lagi.

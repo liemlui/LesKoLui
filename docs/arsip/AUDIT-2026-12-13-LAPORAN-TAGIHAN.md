@@ -1,3 +1,5 @@
+> **Diarsipkan 2026-12-15.** Dokumen ini bersifat historis dan tidak lagi menjadi acuan aktif; isi dibekukan. Pengganti: [PEKERJAAN.md](../kerja/PEKERJAAN.md) dan [ATURAN-AI.md](../kerja/ATURAN-AI.md).
+
 # AUDIT 2026-12-13 — ALUR LAPORAN BULANAN → TAGIHAN → PEMBAYARAN → REKAP
 
 > **Status: selesai untuk lingkup yang dijalankan.** Setiap baris R1–R19 berisi lulus, gagal,
@@ -49,7 +51,7 @@ Tingkat akhir memperhitungkan keputusan pemilik 2026-12-13 dan perbaikan yang su
 | F-Q | S2 | P1: klik lunas kedua memindahkan `paidAt` 10 Jan → 10 Feb | **ditutup (A)** — sudah PAID = no-op |
 | F-L | S2 | P1: `discardReport` confirmed berhasil | **ditutup (A)** — hanya draft |
 | F-A2 | S1 | P1: `upsertReport` mengubah `sessionIds`/total confirmed | **ditutup (A)** — field finansial final ditolak; teks/tema masih boleh selama belum dibagikan |
-| F-M | S3 | Total 0 bisa menampilkan “tagihan berhasil dibuat” tanpa baris | **belum diperbaiki** — kandidat S3; dicatat di `PEKERJAAN.md` §4 |
+| F-M | S3 | Total 0 bisa menampilkan “tagihan berhasil dibuat” tanpa baris | **ditutup pada kode 2026-12-15** — jalur lama `syncReportPayment` + pesan sukses tanpa syarat sudah diganti `issueReportInvoice` yang mengembalikan `no-value` (MonthlyReport sejak v1.127.0 `ee41d4a`; TagihanTab lewat hook bersama sejak T1 `37de0dc`); pesan `no-value` tampil di kedua layar. Tes regresi repo khusus total 0 belum ditambahkan; dicatat di `PEKERJAAN.md` §4 |
 | F-G | S1 laten | P3 lulus satu koneksi; dua tab/data lama belum | **ditutup 2026-12-15 (K8)** — andalkan transaksi + uji dua tab + Koreksi duplikat ber-PIN; tanpa perubahan skema/unique index; duplikat lama tidak dibersihkan otomatis |
 | F-D | S2 | `supplementalForReportId` tanpa produsen | **dikerjakan 2026-12-15 (K9)** — pesan mati “Tutup Bulan”/“laporan susulan” diganti; fitur laporan susulan tidak dibangun |
 | F-H | S3 | Aging memakai zona perangkat; `finance.ts` terlarang | **dikerjakan 2026-12-15 (K10)** — pemanggil UI `TagihanTab`, `InvoiceRow`, `RingkasanTab`/`financialInsights` mengirim `todayWIB()`; `finance.ts` tidak disentuh; `invoicePresentation.ts` yang terlarang tetap memakai default |
@@ -150,7 +152,7 @@ salinan cadangan sebelum membuka versi baru.
 - Data asli tidak diperiksa; tidak ada klaim tentang 69 laporan/63 tagihan pemilik pada putaran ini.
 - Pengiriman WhatsApp, PWA, kamera, unduhan, dan cetak tidak bisa dibuktikan mesin.
 - PIN Keuangan adalah gerbang tampilan, bukan enkripsi basis data.
-- F-M masih terbuka di dokumen; jangan membacanya sebagai selesai. F-G/F-D/F-H/F-I ditutup/dikerjakan menurut K8–K11, dan F-J ditutup untuk cakupan statis 2026-12-15; bukti runtime P8 tetap belum dijalankan.
+- F-M sudah tertutup pada kode 2026-12-15: jalur lama `syncReportPayment` + pesan sukses tanpa syarat sudah tidak dipakai; kedua layar memakai `issueReportInvoice` + hook bersama yang memetakan total 0 ke `no-value` (`ee41d4a`, `37de0dc`). Yang belum: tes regresi repo khusus total 0. F-G/F-D/F-H/F-I ditutup/dikerjakan menurut K8–K11, dan F-J ditutup untuk cakupan statis 2026-12-15; bukti runtime P8 tetap belum dijalankan.
 - “Lulus (kode)” berarti aturan terbaca dan tes unit/fixture lulus, bukan pemeriksaan mata di HP.
 
 ## 9. Riwayat
@@ -159,4 +161,5 @@ salinan cadangan sebelum membuka versi baru.
 |---|---|
 | 2026-12-15 | **K8–K11 dari keputusan pemilik dijalankan.** F-G ditutup tanpa perubahan skema; F-D teks mati diperbaiki tanpa fitur baru; F-H aging memakai `todayWIB()` di pemanggil UI yang diizinkan; F-I menambah `confirmedAt` opsional + audit `report.finalize` untuk laporan baru tanpa backfill. |
 | 2026-12-15 | **F-J ditutup untuk cakupan statis.** `src/__tests__/moneyGate.test.ts` membaca empat berkas tambahan (12 berkas beruang + 4 berkas tanpa uang), menolak `formatRupiahDisplay()` tanpa `money.visible`/`moneyVisible`, dan lulus uji mandiri. Mutasi `formatRupiahDisplay(report.totalCost, true)` di `ReportStatusPanel.tsx` menggagalkan tes karena assertion lalu dipulihkan byte-identik. Tidak ada perubahan uang/perilaku/skema; runtime P8 belum dijalankan. |
+| 2026-12-15 | **F-M ditutup pada kode lewat penelusuran ulang.** MonthlyReport sudah beralih ke `issueReportInvoice` + pesan `no-value` pada v1.127.0 (`ee41d4a`); TagihanTab beralih ke hook bersama pada T1 (`37de0dc`). Tidak ada perubahan kode pada putaran pembersihan dokumen ini; tes regresi repo khusus total 0 belum ditambahkan. |
 | 2026-12-13 | Audit dijalankan: baseline, inventaris 40 penulis, P1–P9, 8 temuan S1/S2, perbaikan A + keputusan 1A–8B, gate, verifikasi browser lokal 5/5 (snapshot, JPG/PDF, CSV, kunci uang, dua tab), laporan. Data asli tidak diperiksa (kata sandi tidak tersedia). |

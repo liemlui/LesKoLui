@@ -35,7 +35,7 @@
    ```
 4. **Tanpa migrasi skema Dexie** — tidak sentuh schemaVersion / struktur tabel storage.
 5. **Tanpa hapus file** di luar daftar eksplisit (§3.4).
-6. Ragu / tidak verifiable → catat di **daftar pekerjaan** [`kerja/PEKERJAAN.md`](kerja/PEKERJAAN.md) §4, atau buat dokumen tugas di [`kerja/`](kerja/) dengan format [`kerja/TASK-02-format-dokumen-tugas-ai.md`](kerja/TASK-02-format-dokumen-tugas-ai.md). Jangan menebak. (Dulu diarahkan ke `TODO.md` di akar repo — berkas itu sudah diarsipkan 2026-09-13; lalu sempat ke `docs/README.md` §4, padahal bagian itu sekarang memuat aturan penamaan berkas, bukan daftar pekerjaan.)
+6. Ragu / tidak verifiable → catat di **daftar pekerjaan** [`kerja/PEKERJAAN.md`](kerja/PEKERJAAN.md) §4 dengan kode `PK-*`; jangan membuat dokumen tugas baru. Format historis ada di [`arsip/TASK-02-format-dokumen-tugas-ai.md`](arsip/TASK-02-format-dokumen-tugas-ai.md). Jangan menebak. (Dulu diarahkan ke `TODO.md` di akar repo — berkas itu sudah diarsipkan 2026-09-13; lalu sempat ke `docs/README.md` §4, padahal bagian itu sekarang memuat aturan penamaan berkas, bukan daftar pekerjaan.)
 7. Nomor baris acuan = state 2026-09-11 (v1.71.0). Verifikasi lokasi sebelum edit.
 8. Baca file terkait sebelum edit; verify hasil edit setelah.
 
@@ -195,7 +195,7 @@ test("03-student-detail", async ({ page }) => {
   await closeChangelog(page);
   const card = page.locator('a[href*="/students/"][class*="block"]').first();
   if (await card.isVisible()) { await card.click(); await page.waitForTimeout(2000); }
-  // Label diperbarui 2026-10-09 (G3-06 fase A): "Sesi & Jadwal" → "Sesi",
+  // Label diperbarui 2026-10-09 (PK-006 fase A): "Sesi & Jadwal" → "Sesi",
   // "IA/EE/PP" → "Proyek". Harus sama persis dengan tab di `screens/StudentDetail.tsx`.
   for (const t of ["Ringkas", "Sesi", "Progres", "Proyek"]) {
     await clickTab(page, t);
@@ -433,7 +433,7 @@ Rollback: `git checkout -- <file>` · `git stash pop` bila perlu.
 - `git log --oneline -5`: `3f27a30 fix(drive): pesan actionable…` · `b9a9426 feat: harden data resilience…` · `dbc5641 chore: release v1.70.5` · `c6e4cd1 release: v1.70.4` · `6dc9e0e chore: release v1.70.3`.
 - Routes (`src/App.tsx:256-270`): `/` `/students` `/students/:id` `/capture` `/report` `/payments` `/settings` `* → /`.
 - Payments tab keys (`Payments.tsx:23`): `ringkasan|tagihan|pengeluaran|audit` → Bulan Ini / Penagihan / Pengeluaran / Rekap Tahunan. **(BASI — potret 2026-09-11, jangan dipakai sebagai keadaan hari ini.)** Keadaan 2026-10-07: kuncinya `ringkasan|tagihan|pengeluaran|rekap` (`audit` masih diterima sebagai alias lama), labelnya Ringkasan / Tagihan / Pengeluaran / Rekap, dan keempatnya bukan lagi tab melainkan sub-layar `?tab=` dari layar Uang bertiga blok.
-- StudentDetail tab keys: `ringkasan|sesi|nilai|iaee` → **Ringkas / Sesi / Progres / Proyek** (label diperbarui 2026-10-09, G3-06 fase A; sebelumnya "Ringkasan / Sesi & Jadwal / Progres / IA/EE/PP"). Peta tab ini mengikat lewat keputusan `ATURAN-AI.md` §4.1 "Tetap".
+- StudentDetail tab keys: `ringkasan|sesi|nilai|iaee` → **Ringkas / Sesi / Progres / Proyek** (label diperbarui 2026-10-09, PK-006 fase A; sebelumnya "Ringkasan / Sesi & Jadwal / Progres / IA/EE/PP"). Peta tab ini mengikat lewat keputusan `ATURAN-AI.md` §4.1 "Tetap".
 - Capture STEPS (`CaptureSession.tsx:58-65`): 1 Jadwal 2 Materi 3 Kondisi 4 Detail 5 Catatan 6 Bukti.
 - Settings Section titles: Profil Tutor · PIN Keuangan · Rekening Bank · AI — DeepSeek · Backup & Restore · Hapus Semua Data · Riwayat Aktivitas · Aplikasi (PWA).
 - BottomNav (`BottomNav.tsx:11-53`): Home, Murid, Catat (primary FAB), Laporan, Keuangan.

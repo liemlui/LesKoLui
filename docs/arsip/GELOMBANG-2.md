@@ -2,8 +2,8 @@
 
 > **Sekilas** · Jenis: **dokumen tugas (dapat dieksekusi)** · Diperbarui: 2026-10-03 · Status: **aktif**
 > **Untuk siapa:** agen AI pelaksana (satu langkah per putaran, jangan improvisasi).
-> **Prasyarat wajib dibaca lebih dulu:** [`ATURAN-AI.md`](../kerja/ATURAN-AI.md) → [`TASK-04-fondasi-visual.md`](../kerja/TASK-04-fondasi-visual.md) →
-> [`TASK-08-satu-pintu-uang.md`](../kerja/TASK-08-satu-pintu-uang.md) → [`TASK-09-jadwal-hari-zoom.md`](../kerja/TASK-09-jadwal-hari-zoom.md).
+> **Prasyarat wajib dibaca lebih dulu:** [`ATURAN-AI.md`](../kerja/ATURAN-AI.md) → [`TASK-04-fondasi-visual.md`](./TASK-04-fondasi-visual.md) →
+> [`TASK-08-satu-pintu-uang.md`](./TASK-08-satu-pintu-uang.md) → [`TASK-09-jadwal-hari-zoom.md`](./TASK-09-jadwal-hari-zoom.md).
 > **Dependency gelombang:** **seluruh Gelombang 1 selesai** (khusus `G1-02` untuk angka & `G1-04` untuk kontras interim).
 > **Isi:** **11 tugas** — **G2-00 ditambahkan 2026-10-03** (amandemen Smart Gating; dokumen saja, **sudah selesai**) dan **G2-10 ditambahkan 2026-10-01 dari Q18/G1-07**. **Tidak ada perubahan skema Dexie.** Urutan risiko terendah sudah dikunci `ATURAN-AI` §4: `04 → 08 → 09`.
 > **Gate:** **Smart Gating** (`ATURAN-AI` §6.2) berlaku **mulai `G2-01`** — setiap tugas menulis `Tier: X — alasan: …` di checklist laporannya. Tier per tugas dicatat di §2; ragu tier → ambil tier lebih tinggi.

@@ -4,8 +4,8 @@ Aplikasi jurnal les privat & laporan otomatis untuk orang tua — lokal-first PW
 
 ## Dokumentasi — mulai dari `docs/README.md`
 
-[`docs/README.md`](docs/README.md) adalah **router** (peta "mau X → buka Y"), riwayat rilis, dan aturan
-pemeliharaan dokumentasi. Daftar **pekerjaan terbuka** pindah ke `docs/kerja/PEKERJAAN.md` (dibuat pada
+[`docs/README.md`](docs/README.md) adalah **router** (peta "mau X → buka Y"), penunjuk riwayat rilis, dan aturan
+pemeliharaan dokumentasi; riwayat rilis lengkap ada di [`docs/RIWAYAT-RILIS.md`](docs/RIWAYAT-RILIS.md). Daftar **pekerjaan terbuka** pindah ke `docs/kerja/PEKERJAAN.md` (dibuat pada
 langkah yang sama dengan pemindahannya — sampai saat itu daftarnya masih di `docs/README.md` §4).
 
 | Kebutuhan | Ke mana |
@@ -26,7 +26,7 @@ npm.cmd install            # install dependencies
 npm.cmd run dev            # dev server (Vite)
 
 # Gate di mesin ini (sandbox): pakai test:sandbox, BUKAN `npm test` polos.
-# Alasan lengkap: docs/kerja/ATURAN-AI.md §6.1
+# Alasan lengkap: docs/kerja/ATURAN-AI.md §6
 npm.cmd run test:sandbox   # vitest (unit/integration) — pool threads, 2 worker
 npm.cmd run check:docs     # tautan md + fakta dokumentasi (versi/angka)
 npm.cmd run build          # tsc + vite build (WAJIB hijau sebelum dianggap selesai)
@@ -38,7 +38,7 @@ npm.cmd run e2e:pwa        # Playwright E2E PWA — jalankan `npm run build` dul
 
 ## Status
 
-- **Versi & riwayat lengkap:** `package.json` + `src/lib/version.ts` (`CHANGELOG`) + [`docs/README.md`](docs/README.md) §5
+- **Versi & riwayat lengkap:** `package.json` + `src/lib/version.ts` (`CHANGELOG`) + [`docs/RIWAYAT-RILIS.md`](docs/RIWAYAT-RILIS.md)
 - **Jumlah tes:** keluaran `npm run test:sandbox` — **tidak** ditulis di dokumen (dulu disalin ke 18 tempat, hanya 3 yang benar)
 - **Dexie schema:** lihat `src/db/db.ts` (versi terakhir = blok `this.version(N)` tertinggi) — jangan kutip angkanya dari dokumen
 - **AI model:** DeepSeek V4.1 Flash (`deepseek-flash`, direct dari browser, thinking nonaktif)

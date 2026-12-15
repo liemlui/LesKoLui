@@ -1,9 +1,11 @@
+> **Diarsipkan 2026-12-15.** Dokumen ini bersifat historis dan tidak lagi menjadi acuan aktif; isi dibekukan. Pengganti: [PEKERJAAN.md](../kerja/PEKERJAAN.md) dan [ATURAN-AI.md](../kerja/ATURAN-AI.md).
+
 # TASK-11 — Kebijakan emoji pada kontrol (lanjutan G2-09)
 
 > **STATUS:** **diputuskan & dikerjakan** (opsi A, keputusan pemilik 2026-10-03) · **PEMILIK:** agen AI
 > **DIBUAT:** 2026-10-03 · **DIPERBARUI:** 2026-10-03 · **BASELINE:** v1.88.0
 > **MERUPAKAN:** lanjutan **G2-09** (bukan tugas baru di daftar 22) — PEKERJAAN tetap 22 tugas
-> **INDUK:** [`GELOMBANG-2.md`](../arsip/GELOMBANG-2.md) §G2-09 · **ATURAN:** [`ATURAN-AI.md`](ATURAN-AI.md)
+> **INDUK:** [`GELOMBANG-2.md`](../arsip/GELOMBANG-2.md) §G2-09 · **ATURAN:** [`ATURAN-AI.md`](../kerja/ATURAN-AI.md)
 
 ## 0. DoD yang berlaku sekarang (menggantikan rumusan lama)
 

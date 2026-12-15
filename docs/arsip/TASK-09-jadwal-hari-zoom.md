@@ -1,3 +1,5 @@
+> **Diarsipkan 2026-12-15.** Dokumen ini bersifat historis dan tidak lagi menjadi acuan aktif; isi dibekukan. Pengganti: [PEKERJAAN.md](../kerja/PEKERJAAN.md) dan [ATURAN-AI.md](../kerja/ATURAN-AI.md).
+
 # TASK-09 — Jadwal Hari: zoom + mode tangkapan layar
 
 > **STATUS:** `todo`
@@ -6,7 +8,7 @@
 > **PERKIRAAN:** 5 langkah × 25–40 menit
 > **INDUK:** [`TASK-03-blueprint-uiux.md`](TASK-03-blueprint-uiux.md)
 > **LAMPIRAN VISUAL:** [`docs/mockups/hari-2026-09-24.html`](../mockups/hari-2026-09-24.html) (5 layar)
-> **BACA DULU:** [`ATURAN-AI.md`](ATURAN-AI.md) — kontrak kerja, keputusan terkunci, daftar larangan
+> **BACA DULU:** [`ATURAN-AI.md`](../kerja/ATURAN-AI.md) — kontrak kerja, keputusan terkunci, daftar larangan
 
 ## 0. Cara pakai berkas ini
 

@@ -1,10 +1,12 @@
+> **Diarsipkan 2026-12-15.** Dokumen ini bersifat historis dan tidak lagi menjadi acuan aktif; isi dibekukan. Pengganti: [PEKERJAAN.md](../kerja/PEKERJAAN.md) dan [ATURAN-AI.md](../kerja/ATURAN-AI.md).
+
 # LAPORAN-CEK-PEKERJAAN-2026-10-15 — daftar periksa: sudah, belum, dan persentase
 
 > **Sekilas.** Jenis: laporan pemeriksaan keadaan satu kali (titik waktu). Status: potret 2026-10-15, **bukan** daftar pekerjaan.
 > Untuk siapa: pemilik aplikasi yang memutuskan langkah berikutnya.
 > Baca kalau: mau tahu "apa yang sudah dan belum selesai, berapa persen".
-> **Yang tidak ada di sini:** daftar pekerjaan tetap hanya [`PEKERJAAN.md`](PEKERJAAN.md). Laporan ini **tidak** menggantikannya dan tidak boleh dipakai sebagai sumber urutan kerja.
-> **Angka di sini adalah potret bertanggal.** Yang berubah setiap commit (versi, jumlah tes, baris berkas) tidak ditulis sebagai keadaan hari ini; cara mengukurnya ada di [`SERAH-TERIMA.md`](SERAH-TERIMA.md) §2.
+> **Yang tidak ada di sini:** daftar pekerjaan tetap hanya [`PEKERJAAN.md`](../kerja/PEKERJAAN.md). Laporan ini **tidak** menggantikannya dan tidak boleh dipakai sebagai sumber urutan kerja.
+> **Angka di sini adalah potret bertanggal.** Yang berubah setiap commit (versi, jumlah tes, baris berkas) tidak ditulis sebagai keadaan hari ini; cara mengukurnya ada di [`SERAH-TERIMA.md`](../kerja/SERAH-TERIMA.md) §2.
 
 ---
 
@@ -22,9 +24,9 @@
 
 | Angka | Sumber | Cara memeriksa |
 |---|---|---|
-| Hitungan tugas | [`PEKERJAAN.md`](PEKERJAAN.md) §2 | tabel keadaan, potret 2026-10-11 |
-| Butir daftar periksa manual | [`PEKERJAAN.md`](PEKERJAAN.md) §5 | `grep` atas `✅`, `⏳`, `⏭` pada baris bernomor |
-| Butir pekerjaan di luar gelombang | [`PEKERJAAN.md`](PEKERJAAN.md) §4 | kolom "Keadaan dan catatan" tiap baris tabel |
+| Hitungan tugas | [`PEKERJAAN.md`](../kerja/PEKERJAAN.md) §2 | tabel keadaan, potret 2026-10-11 |
+| Butir daftar periksa manual | [`PEKERJAAN.md`](../kerja/PEKERJAAN.md) §5 | `grep` atas `✅`, `⏳`, `⏭` pada baris bernomor |
+| Butir pekerjaan di luar gelombang | [`PEKERJAAN.md`](../kerja/PEKERJAAN.md) §4 | kolom "Keadaan dan catatan" tiap baris tabel |
 | Kebenaran dokumen | — | `npm run check:docs` |
 
 ---

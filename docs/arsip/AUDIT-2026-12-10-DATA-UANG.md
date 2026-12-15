@@ -1,3 +1,5 @@
+> **Diarsipkan 2026-12-15.** Dokumen ini bersifat historis dan tidak lagi menjadi acuan aktif; isi dibekukan. Pengganti: [PEKERJAAN.md](../kerja/PEKERJAAN.md) dan [ATURAN-AI.md](../kerja/ATURAN-AI.md).
+
 # AUDIT 2026-12-10 — DATA · UANG · KESTABILAN
 
 > Status: **selesai untuk putaran 2026-12-10**. Setiap baris matriks §7 berisi lulus, gagal, atau

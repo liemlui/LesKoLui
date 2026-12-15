@@ -46,7 +46,7 @@
 | G2-06 | tap target ≥44px | T2 | G2-01 | 9 berkas layar | M | ✅ v1.88.0 — DoD ditegaskan: **44 px = kontrol utama**, chip/sekunder **24–36 px diterima** (Q45/A18); residual **52 kontrol** (proksi statis) tercatat di `ATURAN-AI` §5 |
 | G2-07 | DayView kerapatan 27/54/97 | T1 | G2-01 | home/DayView.tsx | M | ✅ v1.88.0 |
 | G2-08 | Beranda non-uang | T2 | G2-04 | home/*.tsx | M | ✅ v1.88.0 |
-| G2-09 | emoji→SVG | T2 | G2-01 | icons.tsx + layar pemakai | M | ✅ v1.88.0 — kebijakan [TASK-11](../kerja/TASK-11-emoji-ke-svg.md): emoji hanya untuk kosakata afektif ber-penanda; guard **asertif**. Guard dijalankan 2026-10-04: sempat **6 gagal**, ditutup `f035451` → **48 lulus / 8 skip / 0 gagal** |
+| G2-09 | emoji→SVG | T2 | G2-01 | icons.tsx + layar pemakai | M | ✅ v1.88.0 — kebijakan [TASK-11](./TASK-11-emoji-ke-svg.md): emoji hanya untuk kosakata afektif ber-penanda; guard **asertif**. Guard dijalankan 2026-10-04: sempat **6 gagal**, ditutup `f035451` → **48 lulus / 8 skip / 0 gagal** |
 | G2-10 | jalur galat tunggal useLiveQuery | T3 | G2-01 | useSettingsQuery + 6 layar | M | ✅ v1.88.0 |
 
 ## Gelombang 3

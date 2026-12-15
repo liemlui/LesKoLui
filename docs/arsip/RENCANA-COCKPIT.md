@@ -1,3 +1,5 @@
+> **Diarsipkan 2026-12-15.** Dokumen ini bersifat historis dan tidak lagi menjadi acuan aktif; isi dibekukan. Pengganti: [PEKERJAAN.md](../kerja/PEKERJAAN.md) dan [ATURAN-AI.md](../kerja/ATURAN-AI.md).
+
 # RENCANA-COCKPIT — lima layar "cockpit" dan urutan pengerjaannya
 
 > **Sekilas.** Jenis: rencana kerja yang bisa dieksekusi. Status: berlaku sejak 2026-12-14.

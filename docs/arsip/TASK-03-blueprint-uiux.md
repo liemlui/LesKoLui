@@ -1,10 +1,12 @@
+> **Diarsipkan 2026-12-15.** Dokumen ini bersifat historis dan tidak lagi menjadi acuan aktif; isi dibekukan. Pengganti: [PEKERJAAN.md](../kerja/PEKERJAAN.md) dan [ATURAN-AI.md](../kerja/ATURAN-AI.md).
+
 # TASK-03 — Blueprint UI/UX (induk: peta layar & arah)
 
 > **STATUS:** `todo`
 > **PEMILIK:** agen AI + pemilik produk (keputusan ada di pemilik)
 > **DIBUAT:** 2026-09-25 · **Portret dokumen:** v1.75.1 (angka mutakhir lewat `npm run measure`)
 > **PERKIRAAN:** 6 langkah × 15–30 menit (dokumen ini **tidak** mengubah kode fitur; ia menetapkan urutan)
-> **INDUK:** berkas ini sendiri · **BACA DULU:** [`ATURAN-AI.md`](ATURAN-AI.md) — kontrak kerja, keputusan terkunci, daftar larangan
+> **INDUK:** berkas ini sendiri · **BACA DULU:** [`ATURAN-AI.md`](../kerja/ATURAN-AI.md) — kontrak kerja, keputusan terkunci, daftar larangan
 > **LAMPIRAN VISUAL:** [`docs/mockups/`](../mockups/) (tiga berkas HTML + `_shared.css`)
 
 ## 0. Cara pakai berkas ini
@@ -82,7 +84,7 @@ padat — terbukti pada mockup `docs/mockups/home-2026-09-24.html` frame ②.
 > **light-only permanen**, tidak ada langkah menghidupkan dark mode — Q4 ·
 > **refactor terbatas** `CaptureSession.tsx` (sebelum G3-01) & `MonthlyReport.tsx` (sebelum G3-05) — Q9 ·
 > **batas AI default kosong** — Q1 · **sesi boleh disimpan dari langkah 5** (6 langkah tetap) — Q2.
-> Rincian: [`ATURAN-AI.md`](ATURAN-AI.md) §1.
+> Rincian: [`ATURAN-AI.md`](../kerja/ATURAN-AI.md) §1.
 
 ## 3. Enam prinsip arah + cara memeriksanya
 

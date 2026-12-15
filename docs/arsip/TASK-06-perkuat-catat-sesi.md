@@ -1,3 +1,5 @@
+> **Diarsipkan 2026-12-15.** Dokumen ini bersifat historis dan tidak lagi menjadi acuan aktif; isi dibekukan. Pengganti: [PEKERJAAN.md](../kerja/PEKERJAAN.md) dan [ATURAN-AI.md](../kerja/ATURAN-AI.md).
+
 # TASK-06 — Perkuat Catat Sesi (wizard **dipertahankan**, bukan diringkas)
 
 > **STATUS:** `todo`
@@ -7,7 +9,7 @@
 > **INDUK:** [`TASK-03-blueprint-uiux.md`](TASK-03-blueprint-uiux.md) · **PRASYARAT:** [`TASK-04`](TASK-04-fondasi-visual.md)
 > **PENTING:** [`TASK-01`](TASK-01-refactor-layar-besar.md) sudah memecah `CaptureSession.tsx`.
 > **Baca `TASK-01` §9 dulu** untuk tahu langkah mana yang sudah selesai, agar tidak mengulang pekerjaan.
-> **BACA DULU:** [`ATURAN-AI.md`](ATURAN-AI.md) — kontrak kerja, keputusan terkunci, daftar larangan
+> **BACA DULU:** [`ATURAN-AI.md`](../kerja/ATURAN-AI.md) — kontrak kerja, keputusan terkunci, daftar larangan
 
 ## 0. Cara pakai berkas ini
 
@@ -335,7 +337,7 @@ dilarang (§2.2 `ATURAN-AI`, keputusan pemilik). Jadi penghematan yang sah hanya
 
 > **Catatan jangkar 2026-10-07.** Rujukan ke daftar periksa manual di `docs/README.md` **§4.3**
 > pada baris L6 dan L8 di bawah adalah **jangkar lama**. Halaman itu sudah tidak memuat daftar
-> periksa sejak 2026-10-05; daftar periksa manual yang berlaku ada di [`PEKERJAAN.md`](PEKERJAAN.md)
+> periksa sejak 2026-10-05; daftar periksa manual yang berlaku ada di [`PEKERJAAN.md`](../kerja/PEKERJAAN.md)
 > **§5**, dan hanya bisa ditutup pemilik di perangkat. Yang dimaksud kedua baris itu adalah daftar
 > periksa gaya lama (12 butir) dan jumlahnya sudah tidak sepadan dengan §5.
 

@@ -1,3 +1,5 @@
+> **Diarsipkan 2026-12-15.** Dokumen ini bersifat historis dan tidak lagi menjadi acuan aktif; isi dibekukan. Pengganti: [PEKERJAAN.md](../kerja/PEKERJAAN.md) dan [ATURAN-AI.md](../kerja/ATURAN-AI.md).
+
 # TASK-08 — Satu Pintu Uang (tutup 6 kebocoran, PIN satu lapisan)
 
 > **STATUS:** `todo`
@@ -6,7 +8,7 @@
 > **PERKIRAAN:** 6 langkah × 25–40 menit
 > **INDUK:** [`TASK-03-blueprint-uiux.md`](TASK-03-blueprint-uiux.md) · **KONTRAK:** [`arsitektur/11`](../arsip/arsitektur/11-uiux-ai-cost-dan-privasi.md) §K3
 > **PRASYARAT:** [`TASK-04`](TASK-04-fondasi-visual.md) Langkah 1–3 (token & primitif) — atau kerjakan mandiri dengan kelas warna yang ada sekarang
-> **BACA DULU:** [`ATURAN-AI.md`](ATURAN-AI.md) — kontrak kerja, keputusan terkunci, daftar larangan
+> **BACA DULU:** [`ATURAN-AI.md`](../kerja/ATURAN-AI.md) — kontrak kerja, keputusan terkunci, daftar larangan
 
 ## 0. Cara pakai berkas ini
 

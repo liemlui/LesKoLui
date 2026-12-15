@@ -1,3 +1,5 @@
+> **Diarsipkan 2026-12-15.** Dokumen ini bersifat historis dan tidak lagi menjadi acuan aktif; isi dibekukan. Pengganti: [PEKERJAAN.md](../kerja/PEKERJAAN.md) dan [ATURAN-AI.md](../kerja/ATURAN-AI.md).
+
 # TASK-10 — Tarif sesi & pengelolaan tagihan (pembatalan, pemulihan, jatuh tempo)
 
 > **Sekilas** · Jenis: dokumen tugas (handoff + checklist) · Status: **SELESAI diimplementasikan (L0–L8)**
@@ -5,14 +7,14 @@
 > **Bukti verifikasi:** §9.4 + §10 · **Gate E2E tidak hijau karena sebab yang sudah ada sebelumnya**
 > (2 spec basi + seed dev) — detail di §10 baris terakhir, **bukan** regresi tugas ini.
 > **Untuk siapa:** AI pelaksana yang mengerjakan **satu langkah per putaran**.
-> **Baca lebih dulu:** [`ATURAN-AI.md`](ATURAN-AI.md) **seluruhnya**. Dokumen ini menggantikan seluruh
+> **Baca lebih dulu:** [`ATURAN-AI.md`](../kerja/ATURAN-AI.md) **seluruhnya**. Dokumen ini menggantikan seluruh
 > rancangan tarif/tagihan pada putaran sebelumnya (termasuk usulan `R1`/`R2` versi awal).
 
 ---
 
 ## 0. Cara pakai (patuhi — hemat token)
 
-1. Baca [`ATURAN-AI.md`](ATURAN-AI.md) dulu, baru berkas ini.
+1. Baca [`ATURAN-AI.md`](../kerja/ATURAN-AI.md) dulu, baru berkas ini.
 2. Kerjakan **satu langkah** (§7). Verifikasi (§9) → lapor format §8 ATURAN-AI → **berhenti**.
    Jangan lanjut ke langkah berikutnya tanpa instruksi pemilik.
 3. Langkah yang bertanda **🔒 TERBLOKIR** tidak boleh dimulai sebelum keputusan D-nya dijawab (§6).
