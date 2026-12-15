@@ -8,10 +8,10 @@ import {
   getReportById, findReportByPeriod, listReportsByStudent, listConfirmedReportsByStudent,
   upsertReport, createReportForPeriod, discardReport, updateSession, saveSettings,
   getPaymentByReport, syncReportPayment, listPaymentsByStudent,
-  listPaymentsByReport, issueReportInvoice, linkUnlinkedInvoiceToReport,
+  listPaymentsByReport,
   reportTotalsDrifted, frozenReportTotals, unlockReport,
 } from "../db/repos";
-import { billingPolicyOf, reportStatus, reportDisplayStatus, type Payment, type ReportStatus } from "../db/types";
+import { billingPolicyOf, reportStatus, reportDisplayStatus, type ReportStatus } from "../db/types";
 import {
   monthRange,
   packageCoveredSessionIds,
@@ -74,6 +74,8 @@ import ReportTextsPanel from "./monthlyReport/ReportTextsPanel";
 import ReportPlanPanel from "./monthlyReport/ReportPlanPanel";
 import { reportAvailabilityOf, catatJejakKetersediaanLaporan, type ReportAvailability } from "./monthlyReport/reportAvailability";
 import { EXPORT_STAGE_LABEL } from "./monthlyReport/useReportExport";
+import ReportInvoiceDecision from "./payments/ReportInvoiceDecision";
+import { useReportInvoiceIssue } from "./payments/useReportInvoiceIssue";
 
 /** Jumlah sesi per halaman bawaan — nilai ini ikut tersimpan ke laporan (butir 10). */
 const DEFAULT_ENTRIES_PER_PAGE = 3;
@@ -138,10 +140,20 @@ export default function MonthlyReportPage() {
   const [showBillingHelp,   setShowBillingHelp]   = useState(false);
   const [reportMutationBusy, setReportMutationBusy] = useState(false);
   const reportMutationBusyRef = useRef(false);
-  const [invoiceBusy, setInvoiceBusy] = useState(false);
-  const [invoiceDecision, setInvoiceDecision] = useState<{ reportId: string; unlinked: Payment[] } | null>(null);
-  const [linkTarget, setLinkTarget] = useState<{ payment: Payment; reportId: string } | null>(null);
   const [message,          setMessage]          = useState("");
+  // Satu pintu penerbitan + tautan tagihan laporan; state & pesannya dibagi
+  // dengan Keuangan → Tagihan lewat `useReportInvoiceIssue`.
+  const {
+    decision: invoiceDecision,
+    linkTarget,
+    busy: invoiceBusy,
+    issue: issueReportInvoiceForReport,
+    askLink: askInvoiceLink,
+    confirmLink: confirmInvoiceLink,
+    cancelDecision: cancelInvoiceDecision,
+    cancelLink: cancelInvoiceLink,
+    reset: resetReportInvoice,
+  } = useReportInvoiceIssue({ setMessage });
   const [openNarasi,       setOpenNarasi]       = useState(false);
   const [openTeks,         setOpenTeks]         = useState(false);
   const [openPlan,         setOpenPlan]         = useState(false);
@@ -793,8 +805,7 @@ export default function MonthlyReportPage() {
     setMessage("");
     setPrevTexts(null);
     setNarrativeEdit(null);
-    setInvoiceDecision(null);
-    setLinkTarget(null);
+    resetReportInvoice();
     setSubjectFilter("");
     setNarrativePage(1);
     setOpenNarasi(false);
@@ -806,7 +817,7 @@ export default function MonthlyReportPage() {
     setShowThemeList(false);
     setShowLayoutList(false);
     // Pratinjau (reportData) dibersihkan oleh useReportData saat cakupannya berubah.
-  }, [reportScopeKey, invalidateAiRequests, setPrevTexts]);
+  }, [reportScopeKey, invalidateAiRequests, setPrevTexts, resetReportInvoice]);
 
   const safeNarrativePage      = clampPage(narrativePage, filteredSessions.length);
   const paginatedNarrativeSessions = paginateItems(filteredSessions, safeNarrativePage);
@@ -972,58 +983,9 @@ export default function MonthlyReportPage() {
     }
   };
 
-  const applyInvoiceResult = (
-    result: Awaited<ReturnType<typeof issueReportInvoice>>,
-    studentName: string,
-  ) => {
-    if (result.status === "needs-decision") {
-      setInvoiceDecision({ reportId: result.reportId, unlinked: result.unlinked });
-      setMessage("Ada tagihan manual atau lunas yang belum terhubung. Pilih: sudah tercakup, tautkan, atau buat tagihan terpisah.");
-      return;
-    }
-    if (result.status === "no-value") {
-      setMessage("Laporan ini tidak punya nilai tagihan (total 0), jadi tidak ada tagihan yang dibuat.");
-      return;
-    }
-    if (result.status === "covered") {
-      setMessage("Tidak ada tagihan baru dibuat. Tagihan lama tidak berubah; laporan tetap tanpa tagihan tertaut sampai Anda menautkannya.");
-      return;
-    }
-    if (result.status === "existing") {
-      setMessage(`Tagihan ${studentName} untuk laporan ini sudah ada ✓ Buka Penagihan untuk memeriksanya.`);
-      return;
-    }
-    setMessage("Tagihan berhasil dibuat dari laporan ini ✓ Cek pembayarannya di Keuangan → Penagihan.");
-  };
-
   const handleCreateInvoiceFromReport = async (decision?: "covered" | "separate") => {
     if (!report || reportStatus(report) !== "confirmed" || invoiceBusy) return;
-    setInvoiceBusy(true);
-    try {
-      const result = await issueReportInvoice(report.id, { decision });
-      applyInvoiceResult(result, student?.name ?? "murid");
-      if (result.status !== "needs-decision") setInvoiceDecision(null);
-    } catch (e) {
-      setMessage("Gagal membuat tagihan: " + (e as Error).message);
-    } finally {
-      setInvoiceBusy(false);
-    }
-  };
-
-  const handleLinkUnlinkedInvoice = async () => {
-    const target = linkTarget;
-    if (!target || invoiceBusy) return;
-    setInvoiceBusy(true);
-    try {
-      await linkUnlinkedInvoiceToReport(target.payment.id, target.reportId);
-      setMessage("Tagihan lama ditautkan ke laporan ini ✓ Nominal, status, dan periodenya tidak berubah.");
-      setLinkTarget(null);
-      setInvoiceDecision(null);
-    } catch (e) {
-      setMessage("Gagal menautkan tagihan: " + (e as Error).message);
-    } finally {
-      setInvoiceBusy(false);
-    }
+    await issueReportInvoiceForReport(report.id, { decision, studentName: student?.name ?? "murid" });
   };
 
   // SATU aksi penagihan saja (keputusan pemilik: "ada Lihat tagihan dan Buka
@@ -1567,76 +1529,17 @@ export default function MonthlyReportPage() {
       />
 
       {/* Keputusan saat ada tagihan manual/PAID belum terhubung (#6 lanjutan). */}
-      {invoiceDecision && (
-        <Modal onClose={() => setInvoiceDecision(null)} ariaLabel="Pilih tagihan untuk laporan">
-          <h3 className="text-lg font-bold">Sudah ada tagihan lain</h3>
-          <p className="mt-1 text-sm leading-relaxed text-[var(--ink-muted)]">
-            Untuk murid dan bulan ini sudah ada tagihan manual/lunas yang belum terhubung ke laporan.
-            Aplikasi tidak akan membuat tagihan kedua tanpa pilihan Anda.
-          </p>
-          <ul className="mt-2 space-y-1 rounded-lg bg-[var(--surface)] px-3 py-2 text-xs">
-            {invoiceDecision.unlinked.map((invoice) => (
-              <li key={invoice.id} className="flex items-center justify-between gap-2">
-                <span className="truncate">
-                  {monthLabel(invoice.month)} · {invoice.source === "manual" ? "Manual" : "Otomatis"}
-                  {" · "}{invoice.status === "PAID" ? "Lunas" : "Belum dibayar"}
-                  {invoice.paidAt ? ` (${invoice.paidAt})` : ""}
-                </span>
-                <strong>{formatRupiahDisplay(invoice.totalCost, money.visible)}</strong>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-3 space-y-2">
-            <button
-              type="button"
-              disabled={invoiceBusy}
-              onClick={() => void handleCreateInvoiceFromReport("covered")}
-              className="w-full rounded-lg border border-[var(--border)] py-2.5 text-sm font-semibold text-[var(--ink-strong)] transition-colors hover:bg-[var(--surface)] disabled:opacity-50"
-            >
-              Sudah tercakup — jangan buat tagihan baru
-            </button>
-            {invoiceDecision.unlinked.length === 1 && (
-              <button
-                type="button"
-                disabled={invoiceBusy}
-                onClick={() => setLinkTarget({ payment: invoiceDecision.unlinked[0], reportId: invoiceDecision.reportId })}
-                className="w-full rounded-lg border border-[var(--border-brand)] py-2.5 text-sm font-semibold text-[var(--ink-brand)] transition-colors hover:bg-[var(--brand-tint)] disabled:opacity-50"
-              >
-                Tautkan tagihan lama ke laporan ini
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={invoiceBusy}
-              onClick={() => void handleCreateInvoiceFromReport("separate")}
-              className="w-full rounded-lg bg-[var(--brand-solid)] py-2.5 text-sm font-semibold text-[var(--on-strong)] transition-colors disabled:opacity-50"
-            >
-              Buat tagihan terpisah
-            </button>
-            <button
-              type="button"
-              disabled={invoiceBusy}
-              onClick={() => setInvoiceDecision(null)}
-              className="w-full py-1 text-center text-xs text-[var(--ink-muted)]"
-            >
-              Batal
-            </button>
-          </div>
-        </Modal>
-      )}
-
-      <ConfirmSheet
-        open={linkTarget !== null}
-        title="Tautkan tagihan lama ke laporan ini?"
-        message={
-          "Dampaknya: hanya kolom reportId yang diisi. Nominal, status, sumber, periode, dan tanggal bayar tagihan lama TIDAK berubah. "
-          + "Setelah tertaut, tagihan ini menjadi tagihan laporan tersebut; laporan tidak lagi muncul sebagai 'siap ditagih', "
-          + "dan perbaikan/pemulihan tagihan mengikuti aturan tagihan laporan. "
-          + "Bila laporan masih berstatus lama tanpa status final, statusnya akan dimaterialkan menjadi final eksplisit dan dicatat di Riwayat Aktivitas."
-        }
-        confirmLabel="Tautkan"
-        onCancel={() => setLinkTarget(null)}
-        onConfirm={() => void handleLinkUnlinkedInvoice()}
+      <ReportInvoiceDecision
+        decision={invoiceDecision}
+        linkTarget={linkTarget}
+        busy={invoiceBusy}
+        moneyVisible={money.visible}
+        onCovered={() => void handleCreateInvoiceFromReport("covered")}
+        onSeparate={() => void handleCreateInvoiceFromReport("separate")}
+        onAskLink={askInvoiceLink}
+        onCancelDecision={cancelInvoiceDecision}
+        onConfirmLink={() => void confirmInvoiceLink()}
+        onCancelLink={cancelInvoiceLink}
       />
 
       {/* Buka kunci laporan final: konfirmasi → PIN Keuangan → aksi (D4). */}
