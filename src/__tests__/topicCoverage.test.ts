@@ -235,9 +235,29 @@ describe("searchTopics() — level & mapel tidak boleh bocor", () => {
     const subject = "Cambridge Lower Secondary Science (0893)";
     const groups = browseTopicsForSubjects([subject], "Stage 7", "Cambridge Lower Secondary");
     expect(groups).toHaveLength(6);
-    expect(groups.flatMap((group) => group.topics).every((topic) =>
+    const topics = groups.flatMap((group) => group.topics);
+    expect(topics.every((topic) =>
       topic.level === "Cambridge Lower Secondary Stage 7",
     )).toBe(true);
+    // Kelengkapan terhadap Curriculum Framework 0893 Stage 7: 72 learning
+    // objective, 19 TWS + 11 Biology + 18 Chemistry + 11 Physics + 8 Earth
+    // and Space + 5 Science in Context. Setiap butir wajib memuat kodenya.
+    expect(topics).toHaveLength(72);
+    const perStrand = groups.map((group): [string, number] => [
+      group.topics[0]?.unit ?? group.unit,
+      group.topics.length,
+    ]);
+    expect(Object.fromEntries(perStrand)).toEqual({
+      "Biology": 11,
+      "Chemistry": 18,
+      "Physics": 11,
+      "Earth and Space": 8,
+      "Thinking and Working Scientifically": 19,
+      "Science in Context": 5,
+    });
+    const codes = topics.map((topic) => topic.topic.match(/^7[A-Za-z]+\.\d{2}/)?.[0]);
+    expect(codes.every(Boolean)).toBe(true);
+    expect(new Set(codes).size).toBe(72);
 
     expect(browseTopicsForSubjects([subject], "Stage 7", "Cambridge IGCSE")).toEqual([]);
     expect(browseTopicsForSubjects([subject], "Stage 8", "Cambridge Lower Secondary")).toEqual([]);
