@@ -6,7 +6,7 @@
 >
 > **Untuk:** agen AI yang meneruskan pekerjaan. **Sifat:** inventaris sisa pekerjaan, pilih satu tugas
 > agen yang aman, lalu kerjakan sampai tuntas. **Tanggal acuan:** 2026-12-15.
-> **Versi berjalan:** 1.131.0. **Skema Dexie:** v16. **Rilis terakhir:** `910da89` (`release: v1.131.0 - T1-T4 alur laporan-tagihan-uang`; T1–T4 = PK-016–PK-019).
+> **Versi berjalan:** 1.132.0. **Skema Dexie:** v16. **Rilis terakhir:** `224c152` (`release: v1.132.0 - Kondisi tiga blok, simulasi 45 lulus, katalog PNG dirapikan`).
 
 ---
 
@@ -30,9 +30,9 @@
 |---|---|
 | Repo | `les-ko-lui/` di dalam `Private Tutor/`; akar workspace bukan repo git |
 | Stack | React + TypeScript + Vite, Dexie/IndexedDB **v16**, PWA, tanpa API data |
-| Versi | `1.131.0` dibaca dari `package.json` |
-| Rilis terakhir | commit `910da89` — `release: v1.131.0 - T1-T4 alur laporan-tagihan-uang` (T1–T4 = PK-016–PK-019) |
-| Keadaan kode | PK-016–PK-019 alur Laporan ↔ Tagihan ↔ Uang selesai; cockpit PK-011–PK-015 selesai (v1.129.0); K8–K17 selesai (v1.130.0); integritas tagihan K1–K7 selesai (v1.127.0) |
+| Versi | `1.132.0` dibaca dari `package.json` |
+| Rilis terakhir | commit `224c152` — `release: v1.132.0 - Kondisi tiga blok, simulasi 45 lulus, katalog PNG dirapikan` |
+| Keadaan kode | v1.132.0: K14 Opsi B terpasang di langkah Kondisi (tiga blok); simulasi 45 lulus; 57 PNG usang dihapus. Sebelumnya: PK-016–PK-019 selesai; cockpit PK-011–PK-015 selesai (v1.129.0); K8–K17 selesai (v1.130.0); integritas tagihan K1–K7 selesai (v1.127.0) |
 | Sandbox | suite/build butuh `$env:NODE_OPTIONS = "--require=../.dsh-vitest-shim.cjs"` dalam proses PowerShell yang sama, jalur relatif |
 | Perintah gate | `npx tsc -b` · `npx eslint .` · `npm run test:sandbox` · `npm run build` · `npm run check:docs` |
 | E2E | `npm run e2e` dan `npm run e2e:uiux` berbagi port 5174, berurutan, butuh izin sandbox penuh |
@@ -47,6 +47,7 @@
 
 - **PK-016–PK-019 alur Laporan ↔ Tagihan ↔ Uang** (rilis v1.131.0, commit fitur `37de0dc`, `7e35589`, `128f464`, `9069be6`):
   PK-016 satu pintu `issueReportInvoice` + dialog keputusan/tautan bersama; PK-017 papan pipeline murid paket membuka antrean paket tanpa mengubah `src/lib/financePipeline.ts`; PK-018 keadaan `draf` di `financeRows`/Uang/Beranda; PK-019 filter murid + sorot laporan dari `studentId`/`reportId` URL di tab Tagihan.
+- **Keputusan K18–K24 (2026-12-15, rilis v1.132.0):** K14 Opsi B terpasang (`KondisiStep`: Pengamatan skor · Konteks sesi · Pemahaman & tindak lanjut; D27 tetap, `ResponseStep` hanya kartu skor); K15 diukur dulu — sebaran alami belum dapat disimpulkan, rumus D27 tidak diubah; simulasi sintetis 45-A lulus (pindah murid seri "Sesi ini" lalu dicatat memakai tarif baru) dan pemilik menyatakan pengujian dianggap berhasil (revisi bila berulang); D5 tetap belum terverifikasi; Lower Secondary Science tetap katalog awal; 57 PNG usang dihapus, 98 PNG yang masih dihasilkan spec tetap dilacak; butir manual 45 ditutup atas pernyataan pemilik.
 - **Rencana cockpit PK-011–PK-015** (`docs/arsip/RENCANA-COCKPIT.md`): semua item selesai dan dirilis v1.129.0.
 - **Keputusan K8–K17** selesai dan dirilis v1.130.0: PK-107/PK-104/PK-108/PK-109/PK-110 ditutup sesuai keputusan; pemilih sub-layar Keuangan permanen (K13); opsi pemetaan kondisi dan ukuran skor ditulis tanpa mengubah skor (K14–K15); atribusi topik Nasional dipisahkan (K16); katalog Cambridge 163/163 dengan sumber silabus resmi (K17).
 - **Gelombang 3 / K1–K7** (integritas tagihan, statusless, no-show, kunci uang audit, foto laporan final) selesai sebagai v1.127.0; **jangan mengubah keputusan K1–K7**.
@@ -67,18 +68,16 @@ Baris-baris ini adalah kandidat dari dokumen; **verifikasi dulu ke `PEKERJAAN.md
 
 **Butuh keputusan pemilik / tidak boleh dikerjakan tanpa izin baru:**
 
-- **K14–K15 — pemetaan ulang langkah kondisi sesi dan ukuran keadilan skor.** Tiga opsi usulan ada di `docs/kerja/USULAN-PEMETAAN-KONDISI-DAN-UKURAN-SKOR-2026-12-15.md`; belum ada urutan, label, atau rumus skor yang diubah. Tunggu pilihan pemilik.
-- **45-A/45-B — nominal saat pindah murid.** Penyebab insiden belum terbukti; bentuk B (hapus jadwal lama, buat jadwal baru untuk baris itu) sudah disetujui untuk perpindahan mendatang, tetapi **jangan mulai sebelum penyebab terbukti** dan tanpa cuplikan sesi dari pemilik.
-- **D5 — verifikasi katalog IB.** Lewat K12 diputuskan tetap "belum terverifikasi" terhadap panduan resmi; jangan mengklaimnya terverifikasi.
-- **Kelengkapan katalog Cambridge Lower Secondary Science Stage 7** — enam strand awal sudah dipasang; kelengkapan learning objective per Stage belum terbukti.
 - **PK-108 dan berkas terlarang lain di `ATURAN-AI.md` §3** — jangan disentuh tanpa keputusan baru.
 - Perubahan skema (tetap v16), penambahan pustaka, perubahan `playwright.config.ts`/`vite.config.ts`, mode gelap, CI, dan penjaga baru di luar alasan uang/data/regresi nyata.
+- **D5 — verifikasi katalog IB** (K12/K21): tetap "belum terverifikasi"; jangan mengklaim terverifikasi tanpa panduan resmi.
+- **Kelengkapan katalog Cambridge Lower Secondary Science Stage 7** (K22): tetap katalog awal enam strand; jangan klaim lengkap learning objectives per Stage.
 
 **Hanya pemilik / belum bisa dibuktikan mesin:**
 
-- Pemeriksaan mata di perangkat pemilik atas tampilan terbaru dan butir manual yang belum dicentang; hitung sendiri keadaan daftar periksa dengan `npm run check:docs`.
+- Pemeriksaan mata di perangkat pemilik atas tampilan v1.132.0; pemilik menyatakan pengujian dianggap berhasil pada 2026-12-15 (K24) dan akan mengajukan revisi bila ada kekurangan. Keadaan daftar periksa diukur dengan `npm run check:docs`, bukan dihitung dari prosa.
 - Rekonsiliasi data asli (kata sandi arsip tidak tersedia); bukti runtime P8 (`moneyGate`) belum dijalankan.
-- `npm run e2e` **penuh** belum dijalankan untuk v1.131.0; yang ada baru spec fokus 12 + spec sementara PK-018/PK-019 10 lulus (Chromium+mobile) untuk PK-016–PK-019.
+- `npm run e2e` **penuh** belum dijalankan untuk v1.131.0/v1.132.0; yang ada baru spec fokus 12 + spec sementara PK-018/PK-019 10 lulus (Chromium+mobile) untuk PK-016–PK-019.
 - WhatsApp nyata, PWA di perangkat, kamera, unduhan, cetak, kuota penyimpanan perangkat.
 
 ---
