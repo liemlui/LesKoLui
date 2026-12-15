@@ -22,7 +22,9 @@ import InvoiceModal from "./InvoiceModal";
 import { ITEMS_PER_PDF_PAGE, INVOICE_ORIGIN_LABEL, invoiceOriginOf } from "../../lib/invoicePresentation";
 import { useSessionCountBilling } from "./useSessionCountBilling";
 import type { ConfirmState } from "./useSessionCountBilling";
-import { useInvoiceFilters } from "./useInvoiceFilters";
+import {
+  lolosFilterMurid, targetFokusLaporan, tentukanFokusTagihan, useInvoiceFilters,
+} from "./useInvoiceFilters";
 import { useInvoiceRecovery } from "./useInvoiceRecovery";
 import { useMoneyVisible } from "../../hooks/useMoneyVisible";
 import ReportInvoiceDecision from "./ReportInvoiceDecision";
@@ -49,6 +51,8 @@ interface TagihanTabProps {
   setMessage: (message: string) => void;
   navigate: (path: string) => void;
   requestedStudentId: string;
+  requestedReportId: string;
+  onClearStudentFilter: () => void;
 }
 
 /**
@@ -73,8 +77,71 @@ function cancelLabelFor(payment: Payment, report?: MonthlyReport): string | null
   return payment.source === "manual" ? "Hapus tagihan manual" : null;
 }
 
+/**
+ * Chip saringan murid dari deep-link. Presentasional agar bisa dirender
+ * `renderToStaticMarkup` tanpa menjalankan hook Dexie milik tab.
+ */
+export function ChipFilterMurid({ nama, onClear }: { nama: string; onClear: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Hapus filter murid ${nama}`}
+      onClick={onClear}
+      className="inline-flex min-h-[36px] items-center rounded-full border border-[var(--border-accent)] bg-[var(--accent-tint)] px-3 py-1 text-xs font-semibold text-[var(--ink-accent)] transition-colors hover:bg-[var(--accent-solid)] hover:text-[var(--on-strong)]"
+    >
+      Filter murid: {nama} ×
+    </button>
+  );
+}
+
+/**
+ * Satu kartu laporan final siap ditagih. Penanda fokus (`aria-current`,
+ * `data-focused`, ring) ikut dirender di sini supaya bisa diuji sebagai markup.
+ */
+export function KartuLaporanSiapDitagih({
+  report, studentName, busy, focused, onOpenReport, onIssue,
+}: {
+  report: MonthlyReport;
+  studentName: string;
+  busy: boolean;
+  focused: boolean;
+  onOpenReport: () => void;
+  onIssue: () => void;
+}) {
+  return (
+    <article
+      aria-current={focused ? "true" : undefined}
+      data-focused={focused ? "true" : undefined}
+      className={`rounded-xl border border-[var(--brand-tint-strong)] bg-[var(--surface-strong)] p-3${focused ? " ring-2 ring-[var(--border-accent)] ring-offset-1" : ""}`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-[var(--ink-strong)]">{studentName}</p>
+          <p className="mt-0.5 text-xs font-medium text-[var(--ink-brand)]">Periode belajar {periodLabel(report.periodStart, report.periodEnd)}</p>
+          <p className="mt-1 text-xs font-bold text-[var(--ink-strong)]">{formatRupiah(report.totalCost)}</p>
+        </div>
+        <span className="shrink-0 rounded-full bg-[var(--brand-tint-strong)] px-2 py-1 text-xs font-bold text-[var(--ink-brand)]">Laporan Final</span>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={onOpenReport}
+          className="rounded-lg border border-[var(--brand-tint-strong)] px-3 py-2 text-xs font-semibold text-[var(--ink-brand)] hover:bg-[var(--brand-tint)]"
+        >Lihat Laporan</button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onIssue}
+          className="rounded-lg bg-[var(--brand-solid)] px-3 py-2 text-xs font-semibold text-[var(--on-strong)] hover:bg-[var(--brand-solid)] disabled:cursor-wait disabled:opacity-50"
+        >{busy ? "Menerbitkan..." : "Terbitkan Invoice"}</button>
+      </div>
+    </article>
+  );
+}
+
 export default function TagihanTab({
   payments, students, settings, reports, setMessage, navigate, requestedStudentId,
+  requestedReportId, onClearStudentFilter,
 }: TagihanTabProps) {
   // ── Local UI state (form manual, edits, panel bantu) ──
   const [billEdits, setBillEdits] = useState<Record<string, string>>({});
@@ -101,6 +168,14 @@ export default function TagihanTab({
    */
   const [expandedPaymentId, setExpandedPaymentId] = useState<string | null>(null);
   const appliedFocusRef = useRef(false);
+  const appliedReportFocusRef = useRef<string | null>(null);
+
+  // Deep-link: hanya murid bulanan/default yang memakai saringan murid.
+  const fokus = useMemo(
+    () => tentukanFokusTagihan(students, requestedStudentId, requestedReportId),
+    [students, requestedStudentId, requestedReportId],
+  );
+  const studentFilterId = fokus.jenis === "murid" ? fokus.studentId : undefined;
 
   // Sesi yang dirujuk laporan — dipakai baris invoice & pesan WA.
   const allReportSessions = useLiveQuery(async () => {
@@ -126,7 +201,7 @@ export default function TagihanTab({
   // Filter + derived rows daftar tagihan (memoized).
   const invoice = useInvoiceFilters({
     payments, students, reports, allBillableSessions, settings,
-    allReportSessions, itemsPerPdfPage: ITEMS_PER_PDF_PAGE,
+    allReportSessions, itemsPerPdfPage: ITEMS_PER_PDF_PAGE, studentFilterId,
   });
   // Deep-link focus lanjutan (murid non-paket) — case paket ditangani hook.
   useEffect(() => {
@@ -150,6 +225,38 @@ export default function TagihanTab({
     invoiceStatusFilter, setInvoiceStatusFilter, invoiceOriginFilter, setInvoiceOriginFilter,
     filteredBillRows, readyReportRows, showReadySections, searchText, setSearchText,
   } = invoice;
+  const readyReportIds = useMemo(
+    () => readyReportRows.map((row) => row.report.id),
+    [readyReportRows],
+  );
+  const targetFokus = useMemo(
+    () => (fokus.jenis === "murid" && requestedReportId !== ""
+      ? targetFokusLaporan(billRows, requestedReportId, readyReportIds)
+      : null),
+    [fokus.jenis, requestedReportId, billRows, readyReportIds],
+  );
+  const fokusReportIdSiap = fokus.jenis === "murid" && targetFokus?.jenis === "siap-ditagih"
+    ? targetFokus.reportId
+    : null;
+  // Deep-link laporan (murid bulanan): pastikan target terlihat, sekali per
+  // reportId, lalu buka invoice-nya bila sudah ada. Ref menjaga tutor tetap
+  // bisa melipat baris manual tanpa dipaksa membuka ulang tiap render.
+  useEffect(() => {
+    if (fokus.jenis !== "murid" || requestedReportId === "") {
+      appliedReportFocusRef.current = null;
+      return;
+    }
+    if (appliedReportFocusRef.current === requestedReportId) return;
+    appliedReportFocusRef.current = requestedReportId;
+    setInvoiceStatusFilter("all");
+    setInvoiceOriginFilter("semua");
+    setAgingFilter("all");
+    setSearchText("");
+    if (targetFokus?.jenis === "invoice") setExpandedPaymentId(targetFokus.paymentId);
+  }, [
+    fokus.jenis, requestedReportId, targetFokus,
+    setInvoiceStatusFilter, setInvoiceOriginFilter, setAgingFilter, setSearchText,
+  ]);
   const {
     sessionCountBillingProgress, needsActionCount,
     expandedSessionCountStudent, setExpandedSessionCountStudent,
@@ -179,16 +286,20 @@ export default function TagihanTab({
     () => readyReportRows.filter((row) => matchesStudentName(row.student?.name, query)),
     [readyReportRows, query],
   );
-  const sessionCountRowsShown = useMemo(
-    () => filterSessionCountProgress(sessionCountBillingProgress ?? [], query),
-    [sessionCountBillingProgress, query],
+  const sessionCountSource = useMemo(
+    () => (sessionCountBillingProgress ?? []).filter((row) => lolosFilterMurid(row.studentId, studentFilterId)),
+    [sessionCountBillingProgress, studentFilterId],
   );
-  const sessionCountHasData = (sessionCountBillingProgress ?? []).length > 0;
+  const sessionCountRowsShown = useMemo(
+    () => filterSessionCountProgress(sessionCountSource, query),
+    [sessionCountSource, query],
+  );
+  const sessionCountHasData = sessionCountSource.length > 0;
   // Chip umur piutang menyaring di lapisan terakhir; pesan kosongnya perlu tahu itu
   // supaya tidak menuduh pencarian/tahap yang sebenarnya tidak bersalah.
   const emptyIssuedText = emptyIssuedMessage({
     invoiceStatusFilter, searchText,
-    hasRows: allPayments.length > 0,
+    hasRows: billRows.length > 0,
     hasMatchingRows: filteredBillRows.length > 0,
     hasReadyData: readyReportCount > 0 || needsActionCount > 0,
     hasAgingFilter: agingFilter !== "all",
@@ -227,6 +338,10 @@ export default function TagihanTab({
     return counts;
   }, [allPayments]);
   const legacyNoShows = useLiveQuery(() => listLegacyMonthlyNoShows(), []);
+  const legacyNoShowsShown = useMemo(
+    () => (legacyNoShows ?? []).filter(({ student }) => lolosFilterMurid(student.id, studentFilterId)),
+    [legacyNoShows, studentFilterId],
+  );
   const visibleBillRows = useMemo(() => {
     const rows = filteredBillRows.filter((row) => (
       agingFilter === "all"
@@ -272,6 +387,12 @@ export default function TagihanTab({
   const cancelledPaymentIds = useMemo(
     () => [...new Set((recovery.cancellations ?? []).map((item) => item.paymentId))],
     [recovery.cancellations],
+  );
+  const cancellationsShown = useMemo(
+    () => (studentFilterId && recovery.cancellations
+      ? recovery.cancellations.filter((item) => lolosFilterMurid(item.studentId, studentFilterId))
+      : recovery.cancellations),
+    [recovery.cancellations, studentFilterId],
   );
   const snapshotPointCounts = useLiveQuery(async () => {
     const counts = await Promise.all(cancelledPaymentIds.map(
@@ -492,6 +613,12 @@ export default function TagihanTab({
           )}
         </div>
 
+        {fokus.jenis === "murid" && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <ChipFilterMurid nama={fokus.studentName} onClear={onClearStudentFilter} />
+          </div>
+        )}
+
         <div className="mt-3 grid grid-cols-2 gap-1.5" role="group" aria-label="Filter tahap tagihan">
           {([
             {
@@ -708,31 +835,16 @@ export default function TagihanTab({
               </p>
             ) : readyReportRowsShown.map(({ report, student }) => {
               const studentName = student?.name ?? "Murid dihapus";
-              const busy = reportInvoice.isBusy(report.id);
               return (
-                <article key={report.id} className="rounded-xl border border-[var(--brand-tint-strong)] bg-[var(--surface-strong)] p-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[var(--ink-strong)]">{studentName}</p>
-                      <p className="mt-0.5 text-xs font-medium text-[var(--ink-brand)]">Periode belajar {periodLabel(report.periodStart, report.periodEnd)}</p>
-                      <p className="mt-1 text-xs font-bold text-[var(--ink-strong)]">{formatRupiah(report.totalCost)}</p>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-[var(--brand-tint-strong)] px-2 py-1 text-xs font-bold text-[var(--ink-brand)]">Laporan Final</span>
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/report?reportId=${encodeURIComponent(report.id)}`)}
-                      className="rounded-lg border border-[var(--brand-tint-strong)] px-3 py-2 text-xs font-semibold text-[var(--ink-brand)] hover:bg-[var(--brand-tint)]"
-                    >Lihat Laporan</button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void reportInvoice.issue(report.id, { studentName })}
-                      className="rounded-lg bg-[var(--brand-solid)] px-3 py-2 text-xs font-semibold text-[var(--on-strong)] hover:bg-[var(--brand-solid)] disabled:cursor-wait disabled:opacity-50"
-                    >{busy ? "Menerbitkan..." : "Terbitkan Invoice"}</button>
-                  </div>
-                </article>
+                <KartuLaporanSiapDitagih
+                  key={report.id}
+                  report={report}
+                  studentName={studentName}
+                  busy={reportInvoice.isBusy(report.id)}
+                  focused={fokusReportIdSiap === report.id}
+                  onOpenReport={() => navigate(`/report?reportId=${encodeURIComponent(report.id)}`)}
+                  onIssue={() => void reportInvoice.issue(report.id, { studentName })}
+                />
               );
             })}
           </div>
@@ -941,7 +1053,7 @@ export default function TagihanTab({
             </p>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-xs font-semibold text-[var(--ink-muted)] bg-[var(--bg-subtle)] rounded-full px-2 py-1">{filteredBillRows.length}/{allPayments.length}</span>
+            <span className="text-xs font-semibold text-[var(--ink-muted)] bg-[var(--bg-subtle)] rounded-full px-2 py-1">{filteredBillRows.length}/{billRows.length}</span>
           </div>
         </div>
         {visibleBillRows.length === 0 ? (
@@ -997,7 +1109,7 @@ export default function TagihanTab({
 
 
       {/* No-show lama murid bulanan: informasi + "periksa dulu", bukan penagihan otomatis. */}
-      {(legacyNoShows ?? []).length > 0 && (
+      {legacyNoShowsShown.length > 0 && (
         <section aria-labelledby="legacy-noshow-title" className="space-y-2 rounded-xl border border-[var(--border-warn)] bg-[var(--bg-warn)]/40 p-4 shadow-sm">
           <div>
             <h2 id="legacy-noshow-title" className="text-sm font-bold text-[var(--ink-warn)]">
@@ -1009,7 +1121,7 @@ export default function TagihanTab({
             </p>
           </div>
           <ul className="divide-y divide-[var(--border)]">
-            {(legacyNoShows ?? []).map(({ session, student }) => (
+            {legacyNoShowsShown.map(({ session, student }) => (
               <li key={session.id} className="flex items-center justify-between gap-2 py-2">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-[var(--ink-strong)]">{student.name}</p>
@@ -1035,7 +1147,7 @@ export default function TagihanTab({
 
       {/* ── Tagihan dibatalkan (R1) — pemulihan lokal per perangkat ── */}
       <CancelledInvoicesSection
-        cancellations={recovery.cancellations}
+        cancellations={cancellationsShown}
         busyKeys={recovery.busyKeys}
         studentMap={studentMap}
         snapshotPointCounts={snapshotPointCounts}

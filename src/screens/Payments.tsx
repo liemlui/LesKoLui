@@ -86,6 +86,7 @@ export default function PaymentsPage() {
   // buka-kuncinya sekarang BERBAGI dengan layar lain lewat `useMoneyVisible`.
   const money = useMoneyVisible();
   const requestedStudentId = searchParams.get("studentId") ?? "";
+  const requestedReportId = searchParams.get("reportId") ?? "";
 
   // Sub-layar disinkronkan dengan URL agar bisa di-bookmark / di-share.
   const urlTab = searchParams.get("tab") ?? "";
@@ -198,6 +199,14 @@ export default function PaymentsPage() {
     if (!MONTH_QUERY_PATTERN.test(nextMonth)) return;
     const next = new URLSearchParams(searchParams);
     next.set("month", nextMonth);
+    setSearchParams(next, { replace: true });
+  };
+
+  /** Lepas filter murid deep-link: buang studentId + reportId, parameter lain tetap. */
+  const handleClearStudentFilter = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("studentId");
+    next.delete("reportId");
     setSearchParams(next, { replace: true });
   };
 
@@ -328,6 +337,8 @@ export default function PaymentsPage() {
                 setMessage={setMessage}
                 navigate={navigate}
                 requestedStudentId={requestedStudentId}
+                requestedReportId={requestedReportId}
+                onClearStudentFilter={handleClearStudentFilter}
               />
             )}
             </div>
