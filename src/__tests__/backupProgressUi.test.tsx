@@ -15,19 +15,38 @@ describe("BackupProgressBar", () => {
       />,
     );
     expect(html).toContain('role="progressbar"');
-    expect(html).toContain('aria-valuenow="38"');
-    expect(html).toContain("38%");
+    expect(html).toContain('aria-valuenow="35"');
+    expect(html).toContain("35%");
     expect(html).toContain("Menyiapkan foto &amp; tanda tangan...");
     expect(html).toContain("5.0 MB dari 10.0 MB media");
+    expect(html).toContain("Sudah berjalan");
   });
 
-  it("tahap tak terukur (enkripsi) tidak memalsukan aria-valuenow", () => {
+  it("tahap enkripsi tetap menampilkan persentase perkiraan, waktu berjalan, dan penanda perkiraan", () => {
     const html = renderToStaticMarkup(
       <BackupProgressBar progress={{ stage: "encrypt" }} />,
     );
     expect(html).toContain('role="progressbar"');
-    expect(html).not.toContain("aria-valuenow");
+    expect(html).toContain('aria-valuenow="65"');
+    expect(html).toContain("±65%");
     expect(html).toContain("Mengenkripsi backup...");
-    expect(html).toContain("animate-pulse");
+    expect(html).toContain("Perkiraan");
+    expect(html).toContain("Sudah berjalan");
+  });
+
+  it("unggah Drive menampilkan byte terunggah saat persennya terukur", () => {
+    const html = renderToStaticMarkup(
+      <BackupProgressBar
+        progress={{
+          stage: "upload",
+          fraction: 0.5,
+          processedBytes: 4 * 1024 * 1024,
+          totalBytes: 8 * 1024 * 1024,
+        }}
+      />,
+    );
+    expect(html).toContain('aria-valuenow="93"');
+    expect(html).toContain("93%");
+    expect(html).toContain("4.0 MB dari 8.0 MB terunggah");
   });
 });

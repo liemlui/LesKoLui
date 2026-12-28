@@ -151,7 +151,7 @@ describe("backupHandlers — kata sandi yang diberikan HARUS yang dipakai (regre
       onProgress: expect.any(Function),
     }));
     expect(uploadBackupCheckpoint).toHaveBeenCalledTimes(1);
-    expect(uploadBackupCheckpoint).toHaveBeenCalledWith(expect.any(Blob), lama);
+    expect(uploadBackupCheckpoint).toHaveBeenCalledWith(expect.any(Blob), lama, expect.any(Function));
     expect(saveSettings).toHaveBeenCalledWith(
       expect.objectContaining({
         driveBackup: expect.objectContaining({
@@ -164,8 +164,8 @@ describe("backupHandlers — kata sandi yang diberikan HARUS yang dipakai (regre
     );
     expect(log).toContain("ok:Backup ke Google Drive berhasil ✓");
     expect(jalur.mulai).toHaveBeenCalledWith("backupDrive");
-    expect(jalur.tahapBackup).toHaveBeenCalledWith({ stage: "upload" });
-    expect(jalur.tahapBackup).toHaveBeenCalledWith({ stage: "upload", fraction: 1 });
+    expect(jalur.tahapBackup).toHaveBeenCalledWith(expect.objectContaining({ stage: "upload", fraction: 0 }));
+    expect(jalur.tahapBackup).toHaveBeenCalledWith(expect.objectContaining({ stage: "upload", fraction: 1 }));
     expect(jalur.selesai).toHaveBeenCalledTimes(1);
   });
 

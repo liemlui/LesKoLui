@@ -60,15 +60,17 @@ export function backupProgressPercent(progress: BackupProgress | null): number |
   const f = Math.max(0, Math.min(1, progress.fraction));
   switch (progress.stage) {
     case "read":
-      return Math.round(f * 8);
+      return Math.round(f * 5);
     case "encode-media":
-      return Math.round(8 + f * 60);
+      return Math.round(5 + f * 60);
     case "encrypt":
+      // Enkripsi WebCrypto tidak memberi laporan antara; UI menampilkan
+      // perkiraan berbasis waktu sambil tetap menyebut tahapnya.
       return undefined;
     case "save":
       return 100;
     case "upload":
-      return Math.round(80 + f * 20);
+      return Math.round(85 + f * 15);
   }
 }
 

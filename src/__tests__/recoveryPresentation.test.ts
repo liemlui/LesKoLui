@@ -43,13 +43,13 @@ describe("BACKUP_STEP_LABEL & backupProgressPercent", () => {
 
   it("memetakan kemajuan terukur ke persen dan membiarkan tahap tak terukur indeterminate", () => {
     expect(backupProgressPercent(null)).toBeUndefined();
-    expect(backupProgressPercent({ stage: "read", fraction: 0.5 })).toBe(4);
-    expect(backupProgressPercent({ stage: "encode-media", fraction: 0 })).toBe(8);
-    expect(backupProgressPercent({ stage: "encode-media", fraction: 0.5 })).toBe(38);
-    expect(backupProgressPercent({ stage: "encode-media", fraction: 1 })).toBe(68);
+    expect(backupProgressPercent({ stage: "read", fraction: 0.5 })).toBe(3);
+    expect(backupProgressPercent({ stage: "encode-media", fraction: 0 })).toBe(5);
+    expect(backupProgressPercent({ stage: "encode-media", fraction: 0.5 })).toBe(35);
+    expect(backupProgressPercent({ stage: "encode-media", fraction: 1 })).toBe(65);
     expect(backupProgressPercent({ stage: "encrypt" })).toBeUndefined();
     expect(backupProgressPercent({ stage: "encrypt", fraction: 1 })).toBeUndefined();
-    expect(backupProgressPercent({ stage: "upload", fraction: 0.5 })).toBe(90);
+    expect(backupProgressPercent({ stage: "upload", fraction: 0.5 })).toBe(93);
     expect(backupProgressPercent({ stage: "save", fraction: 1 })).toBe(100);
   });
 

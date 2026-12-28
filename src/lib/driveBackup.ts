@@ -159,17 +159,72 @@ async function driveFetch(url: string, init: RequestInit): Promise<Response> {
   return res;
 }
 
-async function createFile(blob: Blob, fileName = LEGACY_FILE_NAME): Promise<string> {
+type UploadProgress = (fraction: number) => void;
+
+function unggahLewatXhr(
+  url: string,
+  body: FormData,
+  token: string,
+  onProgress?: UploadProgress,
+): Promise<{ status: number; responseText: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    if (onProgress) {
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          onProgress(Math.max(0, Math.min(1, event.loaded / event.total)));
+        }
+      };
+    }
+    xhr.onload = () => resolve({ status: xhr.status, responseText: xhr.responseText });
+    xhr.onerror = () => reject(new Error("Koneksi terputus saat mengunggah backup ke Google Drive."));
+    xhr.onabort = () => reject(new Error("Unggahan backup ke Google Drive dibatalkan."));
+    xhr.send(body);
+  });
+}
+
+async function unggahMultipart(
+  url: string,
+  body: FormData,
+  onProgress?: UploadProgress,
+): Promise<{ status: number; text: string }> {
+  if (typeof XMLHttpRequest === "undefined") {
+    const res = await driveFetch(url, { method: "POST", body });
+    return { status: res.status, text: await res.text() };
+  }
+  let token = await getToken();
+  let res = await unggahLewatXhr(url, body, token, onProgress);
+  if (res.status === 401) {
+    token = await getToken(true);
+    res = await unggahLewatXhr(url, body, token, onProgress);
+  }
+  return { status: res.status, text: res.responseText };
+}
+
+async function createFile(
+  blob: Blob,
+  fileName = LEGACY_FILE_NAME,
+  onProgress?: UploadProgress,
+): Promise<string> {
   const metadata = { name: fileName, mimeType: "application/octet-stream" };
   const form = new FormData();
   form.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
   form.append("file", blob);
-  const res = await driveFetch(
+  const { status, text } = await unggahMultipart(
     "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
-    { method: "POST", body: form },
+    form,
+    onProgress,
   );
-  if (!res.ok) throw new Error(driveErrorMessage("Backup ke Drive", res.status));
-  const json = (await res.json()) as { id: string };
+  if (status < 200 || status >= 300) throw new Error(driveErrorMessage("Backup ke Drive", status));
+  let json: { id?: string };
+  try {
+    json = JSON.parse(text) as { id?: string };
+  } catch {
+    throw new Error("Backup ke Drive gagal: balasan Google Drive tidak dapat dibaca.");
+  }
+  if (!json.id) throw new Error("Backup ke Drive gagal: Google Drive tidak mengembalikan id file.");
   return json.id;
 }
 
@@ -199,10 +254,11 @@ export interface DriveBackupUploadResult {
 export async function uploadBackupCheckpoint(
   blob: Blob,
   existing: Settings["driveBackup"],
+  onUploadProgress?: UploadProgress,
 ): Promise<DriveBackupUploadResult> {
   const backupAt = new Date().toISOString();
   const fileName = namaCheckpointDrive(backupAt);
-  const fileId = await createFile(blob, fileName);
+  const fileId = await createFile(blob, fileName, onUploadProgress);
   const baru: DriveBackupCheckpoint = { fileId, backupAt, fileName, sizeBytes: blob.size };
   const { next, removed } = rotateDriveCheckpoints(existing, baru, MAX_DRIVE_CHECKPOINTS);
 
@@ -263,10 +319,17 @@ export async function performDriveBackup(
 ): Promise<void> {
   await getToken();
   const blob = await exportBackup(passphrase, { onProgress });
-  onProgress?.({ stage: "upload" });
+  onProgress?.({ stage: "upload", fraction: 0, processedBytes: 0, totalBytes: blob.size });
   const settings = await getSettings();
-  const { driveBackup } = await uploadBackupCheckpoint(blob, settings.driveBackup);
-  onProgress?.({ stage: "upload", fraction: 1 });
+  const { driveBackup } = await uploadBackupCheckpoint(blob, settings.driveBackup, (fraction) => {
+    onProgress?.({
+      stage: "upload",
+      fraction,
+      processedBytes: Math.round(fraction * blob.size),
+      totalBytes: blob.size,
+    });
+  });
+  onProgress?.({ stage: "upload", fraction: 1, processedBytes: blob.size, totalBytes: blob.size });
   await saveSettings({ driveBackup, lastBackupAt: driveBackup.backupAt });
 }
 

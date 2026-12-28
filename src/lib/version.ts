@@ -11,6 +11,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.137.0",
+    date: "2026-12-28",
+    title: "Backup: persentase selalu tampil (perkiraan enkripsi, unggah Drive nyata, waktu berjalan & perkiraan sisa) + Backup dan Restore ditata ulang dengan konfirmasi \"Yakin pulihkan\" yang mewajibkan ketik PULIHKAN",
+    items: [
+      "**Bilah progres backup selalu berpersentase:** `BackupProgressBar` kini selalu menampilkan angka persen, waktu berjalan (`Sudah berjalan … dtk`), dan perkiraan sisa. Tahap baca/media/unggah XHR memakai angka nyata; tahap enkripsi WebCrypto (tidak dapat diukur per byte) menampilkan persen perkiraan `±` yang bergerak dari 65% menuju 84% dengan label \"Perkiraan\", bukan angka palsu yang mengaku selesai. Persen keseluruhan dibagi: baca 0–5%, media 5–65%, enkripsi 65–85%, unggah 85–100%.",
+      "**Unggah Drive dengan progres nyata:** `createFile`/`unggahMultipart` memakai `XMLHttpRequest.upload` saat tersedia (fallback fetch), melaporkan `fraction`, `processedBytes`, dan `totalBytes` sehingga daftar progres menampilkan `X MB dari Y MB terunggah` dengan persen sebenarnya.",
+      "**Backup dan Restore ditata ulang:** bagian dipisah menjadi Ringkasan (backup terakhir, jumlah data saat ini, checkpoint Drive), kartu Kata Sandi Enkripsi, Langkah 1 — Buat Backup (File/Drive/CSV + pengaturan Google Drive), dan Langkah 2 — Pulihkan Data Backup dengan kotak peringatan merah. Daftar checkpoint Drive (maks 3) berada di sub-bagian restore.",
+      "**Konfirmasi restore diperkuat untuk semua jalur:** file, checkpoint Drive, dan fallback Drive memakai dialog \"Yakin pulihkan data dari backup?\" yang menyebut sumber backup, jumlah data saat ini yang akan diganti, peringatan bahwa semua data saat ini DIGANTI, catatan file pre-restore otomatis, dan kewajiban mengetik `PULIHKAN` sebelum tombol aktif; setelah itu PIN Keuangan tetap diminta. `ConfirmActionModal` kini mereset kolom kata tiap dialog dibuka (komponen dalam dipasang ulang).",
+      "**Pemeriksaan:** `npx tsc -b`, `npx eslint .`, `npm run test:sandbox` (148 berkas / 1.982 tes), `npm run build`, dan `npm run check:docs` lulus. Batas: persen tahap enkripsi adalah perkiraan berbasis waktu; e2e dan pengujian langsung ke Google Drive asli belum dijalankan; skema tetap v16 tanpa migrasi/backfill.",
+    ],
+  },
+  {
     version: "v1.136.0",
     date: "2026-12-28",
     title: "Checkpoint backup Google Drive (maks 3 bergilir): daftar checkpoint dengan tombol Pulihkan per checkpoint, rotasi otomatis, dan kompatibilitas backup lama",

@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "../../db/db";
 import { MIN_PASS, generatePassphrase, passStrength } from "../../lib/passphrase";
 import { passphraseStoredChip, readPassphraseStored } from "../../lib/backupPassphrase";
 import { safeLocalStorage } from "../../lib/pwaInstall";
-import { formatBytes, recoveryButtonEnabled, recoveryTargetSummary } from "../../lib/recoveryPresentation";
+import { formatBytes, recoveryButtonEnabled, RESTORE_CONFIRM_WORD } from "../../lib/recoveryPresentation";
 import { listDriveCheckpoints } from "../../lib/driveBackupCheckpoints";
 import { downloadBlob } from "../../lib/download";
 import { todayWIB } from "../../lib/format";
@@ -23,16 +25,13 @@ import type { Settings } from "../../db/types";
 /**
  * Bagian "Backup dan Restore" — blok terbesar di layar Pengaturan.
  *
- * **Dua hal yang diperbaiki saat blok ini dipindah ke sini** (G3-09):
- *
- * 1. **Cacat duplikasi.** Sebelumnya baris tahap pemulihan dan dua dialog
- *    konfirmasi tertulis **dua kali** di bagian ini, sehingga aplikasi merender
- *    dua dialog dengan nama aksesibilitas yang sama persis — pembaca layar
- *    mengumumkannya dua kali dan Playwright akan menemukan dua elemen untuk
- *    satu peran. Sekarang satu salinan saja.
- * 2. **Kata sandi enkripsi ikut terlihat keadaannya.** Tombol "Generate" memakai
- *    `generatePassphrase` dari `lib/passphrase.ts`, sehingga daftar kata dan
- *    aturan panjang minimum tidak lagi disalin di dua tempat.
+ * Dua hal yang dijaga:
+ * 1. **Tidak ada dialog duplikat** (G3-09) — hanya satu salinan tahap pemulihan
+ *    dan dialog konfirmasi di bagian ini.
+ * 2. **Restore tidak boleh terjadi tanpa keputusan sadar.** Setiap tombol Pulihkan
+ *    (file maupun checkpoint Drive) membuka dialog yang menyebut sumber backup,
+ *    jumlah data yang akan diganti, akibatnya, dan mewajibkan tutor mengetik
+ *    `PULIHKAN` sebelum tombol aktif; sesudah itu PIN Keuangan tetap diminta.
  */
 export interface BackupSectionProps {
   /** Bentuk `Settings` yang sedang terbuka (untuk `lastBackupAt`/`driveBackup`). */
@@ -41,24 +40,11 @@ export interface BackupSectionProps {
   jalur: JalurPemulihan;
   /** Pengubah jalur backup/restore (di luar komponen ini). */
   aksi: BackupHandlers;
-  /**
-   * Kata sandi enkripsi backup — **dipegang induk** (`Settings.tsx`), bukan di sini.
-   *
-   * Sebelumnya keadaan ini hidup di komponen ini sementara `aksi` dibuat di induk
-   * dengan `backupPass: ""`, sehingga setiap aksi yang lewat PIN selalu membaca
-   * sandi kosong (regresi v1.99.0). Sekarang satu keadaan saja: kolom di sini dan
-   * pengubah di induk membaca nilai yang sama.
-   */
+  /** Kata sandi enkripsi backup — dipegang induk (`Settings.tsx`). */
   backupPass: string;
   /** Ubah kata sandi enkripsi (dipakai kolom isian + tombol "Generate"). */
   setBackupPass: (v: string) => void;
-  /**
-   * Ajukan aksi yang butuh PIN Keuangan.
-   *
-   * `berkas` ikut dikirim untuk aksi **restore**: berkas yang dipilih hidup di
-   * komponen ini, sedangkan perutean PIN-nya ada di `Settings.tsx` — dan itulah
-   * bentuk yang dulu membuat restore tidak pernah bisa diselesaikan.
-   */
+  /** Ajukan aksi yang butuh PIN Keuangan; restore Drive membawa `driveFileId`. */
   mintaPin: (
     aksi: "exportBackup" | "exportCsv" | "restore" | "backupDrive" | "restoreDrive",
     berkas?: File,
@@ -87,35 +73,31 @@ export default function BackupSection({
 
   /**
    * Dialog konfirmasi pemulihan dipegang bagian ini sendiri, bukan dititipkan ke
-   * layar: dialognya hanya masuk akal bersama berkas yang dipilih di sini, dan
-   * menitipkannya membuat layar harus menyimpan keadaan yang bukan urusannya.
+   * layar: dialognya hanya masuk akal bersama berkas/checkpoint yang dipilih di sini.
    */
   const [konfirmasi, setKonfirmasi] = useState<{ state: ConfirmDialogState; aksi: () => void } | null>(null);
   const ajukan = (state: ConfirmDialogState, lanjut: () => void) => setKonfirmasi({ state, aksi: lanjut });
+
+  /** Ringkasan data yang AKAN diganti — supaya akibat restore terlihat sebelum dikonfirmasi. */
+  const dataKini = useLiveQuery(async () => {
+    const [students, sessions, reports, payments] = await Promise.all([
+      db.students.count(), db.sessions.count(), db.reports.count(), db.payments.count(),
+    ]);
+    return { students, sessions, reports, payments };
+  }, []);
+  const ringkasanDataKini = dataKini
+    ? `${dataKini.students} murid · ${dataKini.sessions} sesi · ${dataKini.reports} laporan · ${dataKini.payments} tagihan`
+    : null;
 
   const jalurSibuk = jalur.busy;
   const backupBerjalan = jalurSibuk.busy
     && (jalurSibuk.running === "backupFile" || jalurSibuk.running === "backupDrive");
   const checkpointsDrive = listDriveCheckpoints(form.driveBackup);
-  const backupDriveTerbaru = checkpointsDrive[0]?.backupAt ?? form.driveBackup?.backupAt;
   const driveSiap = isDriveConfigured();
-  /** Kata sandi sudah cukup panjang untuk dipakai backup. */
   const siapPakai = backupPass.length >= MIN_PASS;
-  /**
-   * Chip keadaan kata sandi (G3-09 butir 6). Dibaca dari penyimpanan, bukan dari
-   * state toggle, supaya keadaannya jujur juga setelah halaman dimuat ulang.
-   */
   const [sandiTersimpan, setSandiTersimpan] = useState(() => readPassphraseStored(safeLocalStorage()));
   const chipSandi = passphraseStoredChip(sandiTersimpan);
 
-  /**
-   * Salin kata sandi ke papan klip (G3-09 butir 6).
-   *
-   * `navigator.clipboard` **tidak selalu ada**: di peramban tanpa konteks aman
-   * (http biasa) atau saat izinnya ditolak, `writeText` menolak. Kegagalannya
-   * diberitahukan apa adanya — tombol salin yang diam adalah keluhan yang sama
-   * dengan tombol perbarui yang tidak bekerja.
-   */
   const salinSandi = async () => {
     try {
       if (!navigator.clipboard?.writeText) throw new Error("papan klip tidak tersedia di peramban ini");
@@ -127,13 +109,6 @@ export default function BackupSection({
     }
   };
 
-  /**
-   * Unduh berkas kunci (G3-09 butir 6).
-   *
-   * Isinya sengaja **bukan hanya kata sandinya**: ada tanggal, nama aplikasi, dan
-   * satu kalimat yang menjelaskan untuk apa berkas ini dan apa risikonya. Berkas
-   * kunci tanpa penjelasan akan ditemukan setahun kemudian tanpa konteks.
-   */
   const unduhBerkasKunci = () => {
     const garis = [
       "LES KO LUI — BERKAS KUNCI BACKUP",
@@ -160,11 +135,23 @@ export default function BackupSection({
     toast.success("Berkas kunci diunduh ✓ Simpan terpisah dari berkas backup.");
   };
 
-  /** Baris sasaran pemulihan dari satu sumber: `recoveryTargetSummary`. */
-  const barisSasaran = (sasaran: { fileName?: string; sizeBytes?: number }): string[] =>
-    recoveryTargetSummary({ students: 0, sessions: 0, ...sasaran })
-      .filter((r) => r.label === "Berkas" || r.label === "Ukuran berkas")
-      .map((r) => `• ${r.label}: ${r.value}`);
+  /** Dialog "apa yakin?" yang sama untuk semua jalur restore (wajib ketik PULIHKAN). */
+  const konfirmasiRestore = (sumber: { label: string; detail?: string }, lanjut: () => void) => {
+    ajukan({
+      judul: "Yakin pulihkan data dari backup?",
+      pesan: [
+        `• Sumber backup: ${sumber.label}${sumber.detail ? ` — ${sumber.detail}` : ""}`,
+        ...(ringkasanDataKini ? [`• Data di perangkat ini sekarang: ${ringkasanDataKini}.`] : []),
+        "• PERINGATAN: semua data saat ini (murid, sesi, laporan, tagihan, pengeluaran, catatan, pengaturan, dan PIN) akan DIGANTI dengan isi backup.",
+        "• Perubahan yang dibuat setelah backup dibuat akan hilang dari aplikasi.",
+        "• Sebelum mengganti, aplikasi otomatis mengunduh berkas pre-restore (cadangan data lama) — simpan berkas itu bila perlu.",
+        "• Tindakan ini tidak bisa dibatalkan setelah data ditimpa.",
+      ],
+      kata: RESTORE_CONFIRM_WORD,
+      labelLanjut: "Pulihkan & ganti data",
+      danger: true,
+    }, lanjut);
+  };
 
   return (
     <Section id="backup" title="Backup dan Restore" icon={<BackupIcon size={18} />}>
@@ -172,13 +159,29 @@ export default function BackupSection({
         <StorageUsage />
         <PhotoMaintenance onToast={toast.info} />
 
+        {/* Ringkasan keadaan backup & data saat ini */}
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-[var(--ink-strong)]">Ringkasan</p>
+            <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
+              {checkpointsDrive.length > 0 ? `${checkpointsDrive.length}/3 checkpoint Drive` : "Belum ada checkpoint Drive"}
+            </span>
+          </div>
+          <p className="text-xs text-[var(--ink-muted)]">
+            Backup terakhir:{" "}
+            {form.lastBackupAt
+              ? <b className="text-[var(--ink-strong)]">{new Date(form.lastBackupAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</b>
+              : <span>belum pernah backup</span>}
+          </p>
+          <p className="text-xs text-[var(--ink-muted)]">
+            Data di perangkat ini: <b className="text-[var(--ink-strong)]">{ringkasanDataKini ?? "menghitung..."}</b>
+          </p>
+        </div>
+
         {/* Kata sandi bersama — dipakai semua backup & restore */}
-        <div className="bg-[var(--surface)] rounded-xl p-3 space-y-2">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label htmlFor="set-backup-pass" className="label m-0">Kata Sandi Enkripsi</label>
-            {/* G3-09 butir 6: salin + unduh berkas kunci. Keduanya menonaktif
-                selama katanya belum memenuhi batas minimum — tombol yang menyalin
-                kata sandi terlalu pendek hanya menyebarkan sandi yang lemah. */}
             <div className="flex gap-2">
               <button
                 type="button"
@@ -248,9 +251,6 @@ export default function BackupSection({
           <p className="text-xs text-[var(--ink-muted)]">
             Dipakai untuk <b>backup &amp; restore</b> (File &amp; Drive). <b>Simpan baik-baik</b> — kata sandi ini tak tersimpan & wajib untuk membuka backup di HP lain.
           </p>
-          {/* Chip keadaan kata sandi (G3-09 butir 6). Selalu tampil — termasuk saat
-              TIDAK tersimpan — supaya tutor tahu tidak ada sandi yang tertinggal
-              di perangkat ini. */}
           <div className="space-y-1">
             <span
               role="status"
@@ -266,30 +266,118 @@ export default function BackupSection({
           </div>
         </div>
 
-        {/* Metode 1: File */}
-        <div className="bg-[var(--brand-tint)] rounded-xl p-3 space-y-2.5">
-          <p className="text-sm font-semibold text-[var(--ink-brand)]">File (.jles)</p>
+        {/* Langkah 1 — Buat Backup */}
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 space-y-2.5">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--ink-muted)]">Langkah 1</p>
+            <p className="text-sm font-semibold text-[var(--ink-strong)]">Buat Backup</p>
+            <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+              Salinan terenkripsi semua data. Backup baru tidak menghapus berkas backup lama di perangkat.
+            </p>
+          </div>
+          <div className={`grid gap-2 ${driveSiap ? "sm:grid-cols-2" : ""}`}>
+            <button
+              type="button"
+              disabled={!recoveryButtonEnabled(jalurSibuk, "backupFile")}
+              title={jalurSibuk.busy ? "Tunggu jalur lain selesai dulu." : undefined}
+              className="w-full min-h-[44px] py-2.5 rounded-xl bg-[var(--brand-solid)] text-[var(--on-strong)] text-sm font-semibold transition-colors disabled:opacity-60"
+              onClick={() => {
+                if (!backupPass || backupPass.length < MIN_PASS) { toast.info(`Isi Kata Sandi Enkripsi (min ${MIN_PASS} karakter) dulu!`); return; }
+                mintaPin("exportBackup");
+              }}>
+              <DownloadIcon size={13} className="mr-1 inline align-[-2px]" /> Backup ke File
+            </button>
+            {driveSiap && (
+              <button
+                type="button"
+                disabled={!recoveryButtonEnabled(jalurSibuk, "backupDrive")}
+                title={jalurSibuk.busy ? "Tunggu jalur lain selesai dulu." : undefined}
+                className="w-full min-h-[44px] py-2.5 rounded-xl bg-[var(--bg-success-strong)] text-[var(--on-strong)] text-sm font-semibold transition-colors disabled:opacity-60"
+                onClick={() => {
+                  if (!backupPass || backupPass.length < MIN_PASS) { toast.info(`Isi Kata Sandi Enkripsi (min ${MIN_PASS} karakter) dulu!`); return; }
+                  mintaPin("backupDrive");
+                }}>
+                <CloudIcon size={13} className="mr-1 inline align-[-2px]" /><UploadIcon size={13} className="mr-1 inline align-[-2px]" /> Backup ke Drive
+              </button>
+            )}
+          </div>
           <button
             type="button"
-            disabled={!recoveryButtonEnabled(jalurSibuk, "backupFile")}
-            title={jalurSibuk.busy ? "Tunggu jalur lain selesai dulu." : undefined}
-            className="w-full min-h-[44px] py-2.5 rounded-xl bg-[var(--brand-solid)] text-[var(--on-strong)] text-sm font-semibold transition-colors disabled:opacity-60"
-            onClick={() => {
-              if (!backupPass || backupPass.length < MIN_PASS) { toast.info(`Isi Kata Sandi Enkripsi (min ${MIN_PASS} karakter) dulu!`); return; }
-              mintaPin("exportBackup");
-            }}>
-            <DownloadIcon size={13} className="mr-1 inline align-[-2px]" /> Backup ke File
-          </button>
-          <button
-            type="button"
-            className="w-full min-h-[44px] py-2 rounded-xl bg-[var(--brand-tint-strong)] text-[var(--ink-brand)] text-sm font-medium transition-colors"
+            className="w-full min-h-[44px] py-2 rounded-xl bg-[var(--bg-subtle)] text-[var(--ink-brand)] text-sm font-medium transition-colors"
             onClick={() => mintaPin("exportCsv")}>
             <ChartIcon size={13} className="mr-1 inline align-[-2px]" /> Ekspor data ke CSV (terbaca)
           </button>
-          <p className="text-xs text-[var(--ink-brand)]">CSV terbaca tanpa app (cadangan tambahan). Backup .jles tetap utama (terenkripsi).</p>
+          <p className="text-xs text-[var(--ink-muted)]">
+            CSV terbaca tanpa app (cadangan tambahan, tidak terenkripsi). Backup .jles tetap utama.
+          </p>
 
-          <div className="border-t border-[var(--brand-tint-strong)] pt-2.5 space-y-2">
-            <label htmlFor="set-restore-file" className="label text-[var(--ink-brand)]">Restore dari file</label>
+          {driveSiap && (
+            <div className="space-y-2 border-t border-[var(--border)] pt-2.5">
+              <p className="text-xs font-semibold text-[var(--ink-strong)]">Google Drive</p>
+              <label className="flex items-center gap-2.5 cursor-pointer">
+                <Toggle
+                  checked={driveAuto}
+                  onChange={(v) => {
+                    setDriveAuto(v);
+                    aksi.toggleDriveAuto(v);
+                    setSandiTersimpan(readPassphraseStored(safeLocalStorage()));
+                  }}
+                  label="Auto backup Drive mingguan"
+                />
+                <span className="text-xs font-medium text-[var(--ink-strong)]">Auto backup mingguan (1-tap dari reminder)</span>
+              </label>
+              {driveAuto && (
+                <p className="text-xs text-[var(--ink-warn)] bg-[var(--bg-warn)] rounded-lg px-2 py-1.5">
+                  Kata sandi enkripsi disimpan di perangkat ini agar backup bisa 1-tap — pastikan layar HP terkunci (PIN/biometrik). Tetap simpan salinannya untuk restore di HP lain.
+                </p>
+              )}
+              <div className="space-y-1.5 pt-1">
+                <label htmlFor="set-relay-secret" className="label">Backup senyap (relay, lanjutan)</label>
+                <input
+                  id="set-relay-secret"
+                  className="input font-mono text-xs"
+                  type="password"
+                  placeholder="Secret relay (BACKUP_API_SECRET)"
+                  value={relaySecret}
+                  onChange={(e) => { setRelaySecret(e.target.value); aksi.saveRelaySecret(e.target.value); }}
+                />
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={jalur.relayBusy || !relaySecret}
+                    onClick={() => void aksi.doTestRelay()}
+                    className="inline-flex min-h-[44px] items-center text-xs px-3 py-1.5 rounded-xl bg-[var(--bg-success)] text-[var(--ink-success)] font-medium disabled:opacity-50">
+                    {jalur.relayBusy ? "Menguji..." : "Tes relay"}
+                  </button>
+                  <span className="text-xs text-[var(--ink-muted)]">{relaySecret ? "Aktif — backup tanpa popup" : "Nonaktif (pakai 1-tap)"}</span>
+                </div>
+                <p className="text-xs text-[var(--ink-muted)]">Butuh setup server 1x. Lihat docs/02-PANDUAN-BACKUP-DRIVE-SENYAP.md.</p>
+              </div>
+            </div>
+          )}
+          {!driveSiap && (
+            <p className="text-xs text-[var(--ink-muted)] border-t border-[var(--border)] pt-2">
+              Backup Google Drive belum aktif di perangkat ini.
+            </p>
+          )}
+        </div>
+
+        {/* Langkah 2 — Pulihkan Data (menimpa data saat ini) */}
+        <div className="rounded-xl border-2 border-[var(--border-danger)] bg-[var(--surface)] p-3 space-y-2.5">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--ink-danger)]">Langkah 2</p>
+            <p className="text-sm font-semibold text-[var(--ink-danger)]">Pulihkan Data Backup</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-[var(--ink-danger)]">
+              <b>Perhatian:</b> memulihkan backup akan <b>MENGGANTI seluruh data saat ini</b> dengan isi backup.
+              Perubahan yang dibuat setelah backup dibuat akan hilang. Aplikasi otomatis mengunduh berkas
+              <b> pre-restore</b> (cadangan data lama) sebelum mengganti. Setiap pemulihan meminta Anda
+              mengetik <b className="font-mono">{RESTORE_CONFIRM_WORD}</b> dan memasukkan PIN Keuangan.
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-strong)] p-3 space-y-2">
+            <p className="text-xs font-semibold text-[var(--ink-strong)]">Dari File (.jles)</p>
+            <label htmlFor="set-restore-file" className="label">Pilih berkas backup</label>
             <input
               id="set-restore-file"
               type="file"
@@ -297,212 +385,116 @@ export default function BackupSection({
               className="text-sm text-[var(--ink-muted)] w-full"
               onChange={(e) => setBerkasTerpilih(e.target.files?.[0] ?? null)}
             />
-            <button
-              type="button"
-              className="w-full min-h-[44px] py-2 rounded-xl bg-[var(--brand-tint-strong)] text-[var(--ink-brand)] text-sm font-medium transition-colors"
-              onClick={() => {
-                if (!berkasTerpilih) { toast.info("Pilih file .jles dulu!"); return; }
-                if (!backupPass) { toast.info("Isi Kata Sandi Enkripsi dulu!"); return; }
-                // Ringkasan sasaran ditulis sebelum data apa pun ditimpa (butir 7).
-                ajukan({
-                  judul: "Pulihkan dari berkas ini?",
-                  pesan: [
-                    ...barisSasaran({ fileName: berkasTerpilih.name, sizeBytes: berkasTerpilih.size }),
-                    "• Semua murid, sesi, tagihan, dan laporan di perangkat ini akan DIGANTI.",
-                    "• Aplikasi menyimpan cadangan data lama (pre-restore) sebelum menggantinya.",
-                  ],
-                  labelLanjut: "Ya, pulihkan",
-                  danger: true,
-                }, () => mintaPin("restore", berkasTerpilih ?? undefined));              }}>
-              <RefreshIcon size={13} className="mr-1 inline align-[-2px]" /> Restore dari File
-            </button>
-            {/* Pratinjau berkas tanpa menyentuh data: menjawab "berkasnya atau
-                kata sandinya yang salah?" sebelum tutor menekan Restore. */}
-            <button
-              type="button"
-              disabled={jalurSibuk.busy}
-              className="w-full min-h-[44px] py-2 rounded-xl bg-[var(--surface-strong)] text-[var(--ink-brand)] text-sm font-medium border border-[var(--brand-tint-strong)] transition-colors disabled:opacity-60"
-              onClick={() => void aksi.cekBerkasBisaDibuka(berkasTerpilih ?? undefined)}>
-              <SearchIcon size={13} className="mr-1 inline align-[-2px]" /> Cek file ini bisa dibuka
-            </button>
-            <p className="text-xs text-[var(--ink-brand)]">
-              <b>Kata Sandi Enkripsi</b> (di kolom atas), bukan PIN Keuangan, yang membuka file ini.
-            </p>
-          </div>
-        </div>
-
-        {/* Metode 2: Google Drive */}
-        {driveSiap ? (
-          <div className="bg-[var(--bg-success)] rounded-xl p-3 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-[var(--ink-success)]">Google Drive</p>
-              {backupDriveTerbaru && (
-                <p className="text-xs text-[var(--ink-muted)]">
-                  {new Date(backupDriveTerbaru).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
-                </p>
-              )}
-            </div>
-            <button
-              type="button"
-              disabled={!recoveryButtonEnabled(jalurSibuk, "backupDrive")}
-              title={jalurSibuk.busy ? "Tunggu jalur lain selesai dulu." : undefined}
-              className="w-full min-h-[44px] py-2.5 rounded-xl bg-[var(--bg-success-strong)] text-[var(--on-strong)] text-sm font-semibold transition-colors disabled:opacity-60"
-              onClick={() => {
-                if (!backupPass || backupPass.length < MIN_PASS) { toast.info(`Isi Kata Sandi Enkripsi (min ${MIN_PASS} karakter) dulu!`); return; }
-                mintaPin("backupDrive");
-              }}>
-              <CloudIcon size={13} className="mr-1 inline align-[-2px]" /><UploadIcon size={13} className="mr-1 inline align-[-2px]" /> Backup ke Drive
-            </button>
-
-            {/* Checkpoint Drive: maks 3 versi bergilir, terbaru di atas. */}
-            {checkpointsDrive.length > 0 ? (
-              <div className="space-y-1.5" role="group" aria-label="Checkpoint backup Google Drive">
-                <p className="text-xs font-semibold text-[var(--ink-success)]">
-                  Checkpoint tersimpan ({checkpointsDrive.length} dari 3)
-                </p>
-                <ul className="space-y-1.5">
-                  {checkpointsDrive.map((cp, index) => {
-                    const dibuat = new Date(cp.backupAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
-                    return (
-                      <li
-                        key={cp.fileId}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-[var(--surface-strong)] px-2.5 py-2"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-[var(--ink-success)]">
-                            {dibuat}{index === 0 ? " · terbaru" : ""}
-                          </p>
-                          <p className="text-[11px] text-[var(--ink-muted)]">
-                            {cp.sizeBytes !== undefined ? formatBytes(cp.sizeBytes) : "ukuran tidak tercatat"}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={jalurSibuk.busy}
-                          aria-label={`Pulihkan checkpoint ${dibuat}`}
-                          className="min-h-[36px] shrink-0 rounded-lg border border-[var(--border-success)] bg-[var(--bg-success)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-success)] transition-colors disabled:opacity-60"
-                          onClick={() => {
-                            if (!backupPass) { toast.info("Isi Kata Sandi Enkripsi dulu!"); return; }
-                            ajukan({
-                              judul: "Pulihkan checkpoint Google Drive?",
-                              pesan: [
-                                `• Checkpoint dipilih: ${dibuat}${cp.sizeBytes !== undefined ? ` (${formatBytes(cp.sizeBytes)})` : ""}`,
-                                "• Semua murid, sesi, tagihan, dan laporan di perangkat ini akan DIGANTI.",
-                                "• Aplikasi menyimpan cadangan data lama (pre-restore) sebelum menggantinya.",
-                              ],
-                              labelLanjut: "Ya, pulihkan",
-                              danger: true,
-                            }, () => mintaPin("restoreDrive", undefined, cp.fileId));
-                          }}
-                        >
-                          Pulihkan
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ) : (
+            {berkasTerpilih && (
+              <p className="text-xs text-[var(--ink-muted)]">
+                Berkas dipilih: <b className="text-[var(--ink-strong)]">{berkasTerpilih.name}</b> ({formatBytes(berkasTerpilih.size)})
+              </p>
+            )}
+            <div className="grid gap-2">
               <button
                 type="button"
                 disabled={jalurSibuk.busy}
-                className="w-full min-h-[44px] py-2 rounded-xl bg-[var(--bg-success)] text-[var(--ink-success)] text-sm font-medium transition-colors disabled:opacity-60"
+                className="w-full min-h-[44px] py-2 rounded-xl bg-[var(--bg-danger-strong)] text-[var(--on-strong)] text-sm font-semibold transition-colors disabled:opacity-60"
                 onClick={() => {
+                  if (!berkasTerpilih) { toast.info("Pilih file .jles dulu!"); return; }
                   if (!backupPass) { toast.info("Isi Kata Sandi Enkripsi dulu!"); return; }
-                  ajukan({
-                    judul: "Pulihkan dari Google Drive?",
-                    pesan: [
-                      "• Cadangan terbaru akan dicari di Google Drive.",
-                      "• Semua murid, sesi, tagihan, dan laporan di perangkat ini akan DIGANTI.",
-                      "• Aplikasi menyimpan cadangan data lama (pre-restore) sebelum menggantinya.",
-                    ],
-                    labelLanjut: "Ya, pulihkan",
-                    danger: true,
-                  }, () => mintaPin("restoreDrive"));
+                  konfirmasiRestore(
+                    { label: berkasTerpilih.name, detail: formatBytes(berkasTerpilih.size) },
+                    () => mintaPin("restore", berkasTerpilih ?? undefined),
+                  );
                 }}>
-                <CloudIcon size={13} className="mr-1 inline align-[-2px]" /><RefreshIcon size={13} className="mr-1 inline align-[-2px]" /> Cari &amp; pulihkan dari Drive
+                <RefreshIcon size={13} className="mr-1 inline align-[-2px]" /> Restore dari File
               </button>
-            )}
-            <button
-              type="button"
-              disabled={jalur.verifying}
-              className="w-full min-h-[44px] py-2 rounded-xl bg-[var(--surface-strong)] text-[var(--ink-success)] text-sm font-medium border border-[var(--border-success)] transition-colors disabled:opacity-60"
-              onClick={() => void aksi.doVerifyDrive()}>
-              {jalur.verifying ? "Memverifikasi..." : <><SearchIcon size={13} className="mr-1 inline align-[-2px]" /> Verifikasi backup Drive</>}
-            </button>
-            <p className="text-xs text-[var(--ink-success)]">
-              Maksimal 3 checkpoint bergilir — backup baru menghapus checkpoint tertua.
+              <button
+                type="button"
+                disabled={jalurSibuk.busy}
+                className="w-full min-h-[44px] py-2 rounded-xl bg-[var(--surface)] text-[var(--ink-brand)] text-sm font-medium border border-[var(--border)] transition-colors disabled:opacity-60"
+                onClick={() => void aksi.cekBerkasBisaDibuka(berkasTerpilih ?? undefined)}>
+                <SearchIcon size={13} className="mr-1 inline align-[-2px]" /> Cek file ini bisa dibuka
+              </button>
+            </div>
+            <p className="text-xs text-[var(--ink-muted)]">
+              <b>Kata Sandi Enkripsi</b> (di kolom atas), bukan PIN Keuangan, yang membuka file ini.
             </p>
+          </div>
 
-            <label className="flex items-center gap-2.5 pt-2 border-t border-[var(--border-success)] cursor-pointer">
-              <Toggle
-                checked={driveAuto}
-                onChange={(v) => {
-                  setDriveAuto(v);
-                  aksi.toggleDriveAuto(v);
-                  // Chip keadaan ikut disamakan: menyalakan menyimpan sandi,
-                  // mematikan menghapusnya. Membacanya ulang dari penyimpanan
-                  // (bukan menyalin `v`) supaya chipnya mencerminkan apa yang
-                  // BENAR-BENAR tersimpan, termasuk saat penyimpanan diblokir.
-                  setSandiTersimpan(readPassphraseStored(safeLocalStorage()));
-                }}
-                label="Auto backup Drive mingguan"
-              />
-              <span className="text-xs font-medium text-[var(--ink-success)]">Auto backup mingguan (1-tap dari reminder)</span>
-            </label>
-            {/* Peringatan risiko WAJIB muncul saat fitur ini menyala: menyalakannya
-                menyimpan kata sandi enkripsi di perangkat ini. */}
-            {driveAuto && (
-              <p className="text-xs text-[var(--ink-warn)] bg-[var(--bg-warn)] rounded-lg px-2 py-1.5">
-                Kata sandi enkripsi disimpan di perangkat ini agar backup bisa 1-tap — pastikan layar HP terkunci (PIN/biometrik). Tetap simpan salinannya untuk restore di HP lain.
-              </p>
-            )}
-
-            {/* Backup senyap (relay) — backup tanpa popup saat app dibuka & sudah due */}
-            <div className="pt-2 border-t border-[var(--border-success)] space-y-1.5">
-              <label htmlFor="set-relay-secret" className="label text-[var(--ink-success)]">Backup senyap (relay, lanjutan)</label>
-              <input
-                id="set-relay-secret"
-                className="input font-mono text-xs"
-                type="password"
-                placeholder="Secret relay (BACKUP_API_SECRET)"
-                value={relaySecret}
-                onChange={(e) => { setRelaySecret(e.target.value); aksi.saveRelaySecret(e.target.value); }}
-              />
-              <div className="flex items-center gap-2">
+          {driveSiap && (
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-strong)] p-3 space-y-2">
+              <p className="text-xs font-semibold text-[var(--ink-strong)]">Dari Google Drive</p>
+              {checkpointsDrive.length > 0 ? (
+                <div className="space-y-1.5" role="group" aria-label="Checkpoint backup Google Drive">
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    Checkpoint tersimpan ({checkpointsDrive.length} dari 3) — pilih versi yang ingin dipulihkan:
+                  </p>
+                  <ul className="space-y-1.5">
+                    {checkpointsDrive.map((cp, index) => {
+                      const dibuat = new Date(cp.backupAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+                      return (
+                        <li
+                          key={cp.fileId}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-[var(--ink-strong)]">
+                              {dibuat}{index === 0 ? " · terbaru" : ""}
+                            </p>
+                            <p className="text-[11px] text-[var(--ink-muted)]">
+                              {cp.sizeBytes !== undefined ? formatBytes(cp.sizeBytes) : "ukuran tidak tercatat"}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={jalurSibuk.busy}
+                            aria-label={`Pulihkan checkpoint ${dibuat}`}
+                            className="min-h-[36px] shrink-0 rounded-lg border border-[var(--border-danger)] bg-[var(--surface-strong)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-danger)] transition-colors disabled:opacity-60"
+                            onClick={() => {
+                              if (!backupPass) { toast.info("Isi Kata Sandi Enkripsi dulu!"); return; }
+                              konfirmasiRestore(
+                                {
+                                  label: `checkpoint Google Drive ${dibuat}`,
+                                  detail: cp.sizeBytes !== undefined ? formatBytes(cp.sizeBytes) : undefined,
+                                },
+                                () => mintaPin("restoreDrive", undefined, cp.fileId),
+                              );
+                            }}
+                          >
+                            Pulihkan
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : (
                 <button
                   type="button"
-                  disabled={jalur.relayBusy || !relaySecret}
-                  onClick={() => void aksi.doTestRelay()}
-                  className="inline-flex min-h-[44px] items-center text-xs px-3 py-1.5 rounded-xl bg-[var(--bg-success)] text-[var(--ink-success)] font-medium disabled:opacity-50">
-                  {jalur.relayBusy ? "Menguji..." : "Tes relay"}
+                  disabled={jalurSibuk.busy}
+                  className="w-full min-h-[44px] py-2 rounded-xl bg-[var(--bg-danger-strong)] text-[var(--on-strong)] text-sm font-semibold transition-colors disabled:opacity-60"
+                  onClick={() => {
+                    if (!backupPass) { toast.info("Isi Kata Sandi Enkripsi dulu!"); return; }
+                    konfirmasiRestore(
+                      { label: "backup terbaru di Google Drive" },
+                      () => mintaPin("restoreDrive"),
+                    );
+                  }}>
+                  <CloudIcon size={13} className="mr-1 inline align-[-2px]" /><RefreshIcon size={13} className="mr-1 inline align-[-2px]" /> Cari &amp; pulihkan dari Drive
                 </button>
-                <span className="text-xs text-[var(--ink-muted)]">{relaySecret ? "Aktif — backup tanpa popup" : "Nonaktif (pakai 1-tap)"}</span>
-              </div>
-              <p className="text-xs text-[var(--ink-muted)]">Butuh setup server 1x. Lihat docs/02-PANDUAN-BACKUP-DRIVE-SENYAP.md.</p>
+              )}
+              <button
+                type="button"
+                disabled={jalur.verifying || jalurSibuk.busy}
+                className="w-full min-h-[44px] py-2 rounded-xl bg-[var(--surface)] text-[var(--ink-success)] text-sm font-medium border border-[var(--border-success)] transition-colors disabled:opacity-60"
+                onClick={() => void aksi.doVerifyDrive()}>
+                {jalur.verifying ? "Memverifikasi..." : <><SearchIcon size={13} className="mr-1 inline align-[-2px]" /> Verifikasi backup Drive</>}
+              </button>
+              <p className="text-xs text-[var(--ink-muted)]">
+                Maksimal 3 checkpoint bergilir — backup Drive baru menghapus checkpoint tertua. Verifikasi tidak mengubah data.
+              </p>
             </div>
-          </div>
-        ) : (
-          <div className="bg-[var(--surface)] rounded-xl p-3">
-            <p className="text-xs text-[var(--ink-muted)]">Backup Google Drive belum aktif.</p>
-          </div>
-        )}
-
-        <p className="text-xs text-[var(--ink-attention)]">Restore mengganti <b>semua</b> data saat ini. Sebelum mengganti, app otomatis mengunduh berkas <b>pre-restore</b> (cadangan data lama Anda).</p>
-
-        <p className="text-xs text-[var(--ink-muted)] pt-2 border-t border-[var(--border)]">
-          Backup terakhir:{" "}
-          {form.lastBackupAt ? (
-            <b className="text-[var(--ink-muted)]">{new Date(form.lastBackupAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</b>
-          ) : (
-            <span className="text-[var(--ink-muted)]">belum pernah backup</span>
           )}
-        </p>
+        </div>
 
-        {/* G3-09 butir 5: tahap pemulihan terlihat di SEMUA jalur, bukan hanya jalur
-            berkas. Tanpa ini layar tampak "diam" selama puluhan detik dan tutor
-            menutup halaman di tengah proses. SATU salinan saja — sebelumnya blok ini
-            tertulis dua kali di bagian yang sama. */}
+        {/* Progress & konfirmasi */}
         {jalurSibuk.busy && jalurSibuk.stepLabel && (
           backupBerjalan && jalur.backupProgress ? (
             <BackupProgressBar progress={jalur.backupProgress} label={jalurSibuk.stepLabel} />
@@ -529,7 +521,7 @@ export default function BackupSection({
           onConfirm={() => jalur.jembatanPeringatan.jawab(true)}
         />
 
-        {/* Konfirmasi pemulihan: menyebut berkas + ukurannya sebelum data ditimpa. */}
+        {/* Konfirmasi pemulihan: wajib ketik PULIHKAN sebelum tombol aktif. */}
         <ConfirmActionModal
           open={konfirmasi !== null}
           state={konfirmasi?.state ?? null}

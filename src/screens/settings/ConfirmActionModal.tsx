@@ -8,7 +8,7 @@ import { confirmButtonEnabled } from "../../lib/recoveryPresentation";
  * Menggantikan `confirm()` bawaan peramban di jalur pemulihan. Dua bentuk:
  *  - **tanpa kata**: ringkasan sasaran + tombol Lanjutkan/Batal;
  *  - **dengan kata**: tutor harus mengetik kalimat konfirmasi dulu, dan tombolnya
- *    baru aktif setelah kalimatnya tepat.
+ *    baru aktif setelah kalimatnya tepat (mis. `PULIHKAN` untuk restore).
  *
  * `busy` hanya menonaktifkan tombol, bukan menutup dialog: menutup dialog di
  * tengah proses akan menyembunyikan bahwa ada pekerjaan yang masih berjalan.
@@ -17,25 +17,25 @@ export interface ConfirmDialogState {
   judul: string;
   /** Kalimat penjelas. Baris `• ` ditampilkan sebagai daftar. */
   pesan: string[];
-  /** Kalimat yang harus diketik, mis. "HAPUS DATA". Kosong = tidak perlu mengetik. */
+  /** Kalimat yang harus diketik, mis. "PULIHKAN". Kosong = tidak perlu mengetik. */
   kata?: string;
   labelLanjut: string;
   /** Nada tombol lanjut; `danger` untuk yang menghapus/menimpa. */
   danger?: boolean;
 }
 
-export default function ConfirmActionModal({
-  open, state, busy = false, onCancel, onConfirm,
+function ConfirmActionModalContent({
+  state, busy, onCancel, onConfirm,
 }: {
-  open: boolean;
-  state: ConfirmDialogState | null;
-  busy?: boolean;
+  state: ConfirmDialogState;
+  busy: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  // State kata hidup di komponen dalam yang baru dipasang setiap dialog dibuka:
+  // menutup dialog lalu membukanya lagi selalu mulai dari kolom kosong (dulu
+  // ketikan lama tertinggal sehingga tombol konfirmasi sudah aktif).
   const [kata, setKata] = useState("");
-  if (!open || !state) return null;
-
   const butuhKata = Boolean(state.kata);
   const bolehLanjut = !butuhKata || confirmButtonEnabled(kata, state.kata ?? "");
 
@@ -62,6 +62,7 @@ export default function ConfirmActionModal({
             type="text"
             autoFocus
             autoComplete="off"
+            autoCapitalize="characters"
             placeholder={state.kata}
             value={kata}
             onChange={(e) => setKata(e.target.value)}
@@ -81,5 +82,25 @@ export default function ConfirmActionModal({
         </button>
       </div>
     </Modal>
+  );
+}
+
+export default function ConfirmActionModal({
+  open, state, busy = false, onCancel, onConfirm,
+}: {
+  open: boolean;
+  state: ConfirmDialogState | null;
+  busy?: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  if (!open || !state) return null;
+  return (
+    <ConfirmActionModalContent
+      state={state}
+      busy={busy}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
   );
 }

@@ -63,6 +63,40 @@ describe("uploadBackupCheckpoint (rotasi 3 checkpoint Drive)", () => {
     expect(String(hapus[0][0])).toContain("/files/cp-1");
   });
 
+  it("melaporkan kemajuan unggah lewat XHR saat tersedia", async () => {
+    const progres: number[] = [];
+    const dibuat: Array<{ onprogress?: (e: { lengthComputable: boolean; loaded: number; total: number }) => void }> = [];
+    class FakeXHR {
+      upload: { onprogress?: (e: { lengthComputable: boolean; loaded: number; total: number }) => void } = {};
+      status = 0;
+      responseText = "";
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      onabort: (() => void) | null = null;
+      open() { /* tidak perlu */ }
+      setRequestHeader() { /* tidak perlu */ }
+      send() {
+        dibuat.push(this.upload);
+        setTimeout(() => {
+          this.upload.onprogress?.({ lengthComputable: true, loaded: 50, total: 100 });
+          this.status = 200;
+          this.responseText = JSON.stringify({ id: "file-xhr" });
+          this.onload?.();
+        }, 0);
+      }
+    }
+    vi.stubGlobal("XMLHttpRequest", FakeXHR as unknown as typeof XMLHttpRequest);
+
+    const hasil = await uploadBackupCheckpoint(
+      new Blob(["isi"]),
+      undefined,
+      (fraction) => progres.push(fraction),
+    );
+    expect(hasil.driveBackup.fileId).toBe("file-xhr");
+    expect(dibuat).toHaveLength(1);
+    expect(progres).toEqual([0.5]);
+  });
+
   it("bila hapus checkpoint lama gagal, backup baru tetap tersimpan dan checkpoint lama dilacak untuk dicoba lagi", async () => {
     fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);

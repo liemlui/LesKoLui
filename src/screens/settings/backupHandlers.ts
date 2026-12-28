@@ -113,12 +113,21 @@ export function buatBackupHandlers(deps: BackupHandlersDeps): BackupHandlers {
     try {
       toast.info("Backup ke Google Drive...");
       const blob = await exportBackup(backupPass, { onProgress: jalur.tahapBackup });
-      jalur.tahapBackup({ stage: "upload" });
+      jalur.tahapBackup({ stage: "upload", fraction: 0, processedBytes: 0, totalBytes: blob.size });
       // Baca daftar checkpoint terbaru dari DB: backup otomatis di tab lain bisa
       // saja sudah menambah checkpoint sesudah layar ini dibuka.
       const terkini = await getSettings();
-      const { driveBackup } = await uploadBackupCheckpoint(blob, terkini.driveBackup ?? form.driveBackup);
-      jalur.tahapBackup({ stage: "upload", fraction: 1 });
+      const { driveBackup } = await uploadBackupCheckpoint(
+        blob,
+        terkini.driveBackup ?? form.driveBackup,
+        (fraction) => jalur.tahapBackup({
+          stage: "upload",
+          fraction,
+          processedBytes: Math.round(fraction * blob.size),
+          totalBytes: blob.size,
+        }),
+      );
+      jalur.tahapBackup({ stage: "upload", fraction: 1, processedBytes: blob.size, totalBytes: blob.size });
       await saveSettings({ driveBackup, lastBackupAt: driveBackup.backupAt });
       setForm((f) => (f ? { ...f, driveBackup, lastBackupAt: driveBackup.backupAt } : f));
       deps.markBackupReminderCurrent();
