@@ -12,8 +12,9 @@ import { safeLocalStorage } from "./pwaInstall";
  *
  * **Kenapa di `localStorage`, bukan di tabel.** Penanda ini harus **selamat dari pembersihan
  * tabel** — kalau ia ikut terhapus, ajakannya tidak akan pernah muncul. `dangerZoneActions.ts`
- * memang sengaja menghapus satu kunci `localStorage` lain (pengingat backup) supaya pengingat
- * itu muncul lagi; kunci ini justru kebalikannya, ia harus bertahan sampai tutor membacanya.
+ * memang sengaja menghapus daftar kunci `localStorage` lain (`RESET_LOCAL_STORAGE_KEYS`, antara
+ * lain pengingat backup) supaya pengingat itu muncul lagi; kunci ini justru kebalikannya, ia
+ * harus bertahan sampai tutor membacanya.
  *
  * **Kenapa fungsi murni + storage yang disuntikkan.** Repo ini tidak memasang jsdom, sehingga
  * satu-satunya cara modul ini bisa dijaga tes adalah dengan menerima `Storage` sebagai

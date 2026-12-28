@@ -174,6 +174,7 @@ function validateStudent(
     "id", "name", "level", "subjects", "parentContact", "hourlyRate", "active",
     "enrolledAt", "photo", "billingPolicy", "color",
     "curriculum", "grade", "school", "studentPhone", "billingSessionCount",
+    "notes", "pendingBillingPolicy",
   ];
   for (const key of Object.keys(row)) {
     if (!studentFields.includes(key)) {
@@ -236,12 +237,42 @@ function validatePayment(
   id: string,
 ): void {
   if (typeof row.studentId !== "string" || !row.studentId) pushError(errors, "payments", `payments.${id}.studentId wajib diisi.`, id, "studentId");
+  if (typeof row.month !== "string" || !/^\d{4}-\d{2}$/.test(row.month)) {
+    pushError(errors, "payments", `payments.${id}.month wajib format YYYY-MM.`, id, "month");
+  } else {
+    const monthNumber = Number(row.month.slice(5, 7));
+    if (monthNumber < 1 || monthNumber > 12) {
+      pushError(errors, "payments", `payments.${id}.month bulan harus 01-12.`, id, "month");
+    }
+  }
   validateNumbers(errors, "payments", row, id, "totalCost");
   if (row.status !== undefined && row.status !== null && !PAYMENT_STATUSES.has(row.status as string)) {
     pushError(errors, "payments", `payments.${id}.status tidak dikenal (${String(row.status)}).`, id, "status");
   }
   if (row.dueAt !== undefined && row.dueAt !== null) {
     validateDateString(errors, "payments", row, id, "dueAt", true);
+  }
+  validateDateString(errors, "payments", row, id, "paidAt");
+  validateDateString(errors, "payments", row, id, "createdAt");
+  validateDateString(errors, "payments", row, id, "periodStart", true);
+  validateDateString(errors, "payments", row, id, "periodEnd", true);
+  if (
+    typeof row.periodStart === "string"
+    && typeof row.periodEnd === "string"
+    && row.periodStart > row.periodEnd
+  ) {
+    pushError(
+      errors,
+      "payments",
+      `payments.${id}.periodStart (${row.periodStart}) > periodEnd (${row.periodEnd}).`,
+      id,
+      "periodStart",
+    );
+  }
+  if (row.reportId !== undefined && row.reportId !== null) {
+    if (typeof row.reportId !== "string" || !row.reportId.trim()) {
+      pushError(errors, "payments", `payments.${id}.reportId harus string tidak kosong.`, id, "reportId");
+    }
   }
 }
 

@@ -281,6 +281,15 @@ Pengecek baca-saja untuk populasi data nyata (tagihan dobel, yatim, laporan stat
 | K27 | **Kelengkapan learning objective Cambridge Lower Secondary Science Stage 7 dipasang dari Curriculum Framework 0893 (September 2020).** | Seluruh 72 learning objective Stage 7 (19 TWS · 11 Biology · 18 Chemistry · 11 Physics · 8 Earth and Space · 5 Science in Context) ada di katalog dengan kode resmi. Stage 8/9 belum dipasang. Sumber: `docs/kerja/SUMBER-KATALOG-LOWER-SECONDARY-SCIENCE-2026-12-15.md`; penjaga `src/__tests__/topicCoverage.test.ts`. |
 | K28 | **PK-113, D8, backlog audit 2026-10-01, dan e2e penuh dituntaskan atas instruksi pemilik 2026-12-15.** | PK-113 mendapat tes regresi repo total 0 (`invoiceIntegrity.test.ts`). D8 ditutup dengan antrean serial `src/dev/seedQueue.ts`: pemanggilan seed berikutnya menunggu yang sebelumnya selesai, sehingga `await` berarti data selesai ditulis. Backlog audit ditriase ulang dan tidak ada temuan audit yang tersisa terbuka (`TRIASE-BACKLOG-AUDIT-2026-10-01.md`). E2E penuh dijalankan dan hasilnya dicatat di riwayat; tangkapan layar yang berubah dipulihkan sebelum commit. |
 
+### 4.16 Keputusan pemilik 2026-12-28 (F12-A kunci localStorage reset, F7-A pipeline paket lintas bulan)
+
+> Bagian **baru di akhir §4**, bukan sisipan — nomor §4.1–§4.15 dan §5–§9 tidak bergeser.
+
+| Nomor | Keputusan | Akibat yang mengikat |
+|---|---|---|
+| F12-A | **"Hapus Semua Data" membersihkan cache/rahasia aplikasi di `localStorage`, tetap menyimpan kata sandi enkripsi backup.** | `jalankanResetSemuaData()` menghapus `RESET_LOCAL_STORAGE_KEYS` di `src/screens/settings/dangerZoneActions.ts`: pengingat backup terakhir, `leskolui_relay_secret`, `leskolui_drive_auto`, `leskolui:ai-pricing:v1`, `leskolui:ai-kurs:v1`, `leskolui-last-seen-version`, `leskolui_nag_snooze_until`, `leskolui_install_snooze_until`, `leskolui_update_dismissed_until`, `attention_inbox_collapsed`, `pin_lockout`. `leskolui_drive_pass` dan `leskolui_pin_reset_pending` dipertahankan; teks `DangerZoneSection.tsx` wajib sama dengan perilaku. |
+| F7-A | **Papan pipeline mengenali laporan/tagihan paket lintas bulan.** | Pengecualian §3 dibuka terbatas hanya untuk `buildStudentPipeline` di `src/lib/financePipeline.ts`: laporan dikenali bila `month` sama atau `sessionIds`-nya beririsan dengan sesi billable bulan terpilih; tagihan dikenali bila `month` sama atau `reportId`-nya milik laporan itu. Murid bulanan/manual tidak berubah; tanpa perubahan skema/UI. |
+
 ---
 
 ## 5. Fakta kode yang mengikat

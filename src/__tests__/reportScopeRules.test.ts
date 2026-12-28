@@ -16,6 +16,7 @@ import {
   reportAvailabilityOf, jejakKetersediaanLaporan, type ReportAvailabilityInput,
 } from "../screens/monthlyReport/reportAvailability";
 import { narrativeSavedLabel } from "../screens/monthlyReport/useNarrativeAutosave";
+import monthlyReportSrc from "../screens/MonthlyReport.tsx?raw";
 import { sessionAiFingerprint, contentFingerprint } from "../lib/aiIncremental";
 import type { MonthlyReport, Session, Student } from "../db/types";
 
@@ -382,5 +383,25 @@ describe("Label waktu simpan narasi (G3-05 butir 9)", () => {
   it("menampilkan jamnya, bukan tanggal ISO", () => {
     const label = narrativeSavedLabel("2026-09-30T07:05:00.000Z");
     expect(label).toMatch(/^Tersimpan \d{2}[.:]\d{2}$/);
+  });
+});
+
+describe("kode mati autosave narasi sudah keluar dari MonthlyReport (2026-12-28)", () => {
+  it("tidak lagi memuat wiring autosave maupun modal konfirmasi narasi", () => {
+    for (const token of [
+      "useNarrativeAutosave",
+      "narrativeAutosave",
+      "unsavedConfirmOpen",
+      "narrativeEdit",
+      "Narasi terakhir belum tersimpan",
+    ]) {
+      expect(monthlyReportSrc).not.toContain(token);
+    }
+  });
+
+  it("applyScopeChange langsung menjalankan invalidasi, keluar laporan, lalu apply", () => {
+    expect(monthlyReportSrc).toMatch(
+      /const applyScopeChange = \(apply: \(\) => void\) => \{\s*invalidateAiRequests\(\);\s*leaveEditingReport\(\);\s*apply\(\);\s*\};/,
+    );
   });
 });

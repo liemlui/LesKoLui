@@ -19,6 +19,16 @@ export function bulanTransaksi(payment: Pick<Payment, "paidAt" | "month">): stri
   return payment.paidAt?.slice(0, 7) ?? payment.month;
 }
 
+/**
+ * Tanggal kas ternormalisasi (YYYY-MM-DD) dari `paidAt`. `paidAt` bisa berupa
+ * tanggal biasa maupun timestamp ISO (mis. `2026-06-30T10:00:00.000Z`); keduanya
+ * dibandingkan sebagai tanggal kalender, bukan string mentah. Tanpa `paidAt`
+ * hasilnya `undefined` — pemanggil memakai fallback bulannya masing-masing.
+ */
+export function tanggalPembayaran(paidAt: string | undefined): string | undefined {
+  return paidAt ? paidAt.slice(0, 10) : undefined;
+}
+
 export interface KelompokPembayaranBulan {
   bulan: string;
   lunas: Payment[];

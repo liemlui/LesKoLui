@@ -975,6 +975,14 @@ export async function scheduleBatch(
 
 export type CancelMode = "this" | "future" | "all";
 
+/**
+ * Batalkan sesi seri sesuai cakupan — **keputusan pemilik 2026-12-11**
+ * (D21/D22): mode `future`/`all` menghapus baris `SCHEDULED` target, bukan
+ * menandai `CANCELLED`, dan menulis satu jejak audit untuk seluruh aksi.
+ * Bila salah satu sesi target dirujuk laporan apa pun (draft/confirmed),
+ * seluruh operasi ditolak tanpa penghapusan sebagian. Mode `this` tetap
+ * lewat `cancelSession`.
+ */
 export async function cancelSeriesSessions(
   session: { id: string; seriesId?: string; date: string },
   mode: CancelMode,
@@ -984,22 +992,34 @@ export async function cancelSeriesSessions(
     await cancelSession(session.id, statusReason);
     return;
   }
-  const all = await db.sessions
-    .filter((s) => s.seriesId === session.seriesId && s.status === "SCHEDULED")
-    .toArray();
-  const toCancel = mode === "all"
-    ? all
-    : all.filter((s) => s.date >= session.date);
-  const ids = toCancel.map((s) => s.id);
-  const now = timestamp();
-  await db.transaction("rw", db.sessions, async () => {
-    for (const id of ids) await db.sessions.update(id, {
-      status: "CANCELLED",
-      statusReason: statusReason?.trim() || undefined,
-      updatedAt: now,
-    });
+  const reason = statusReason?.trim();
+  let dihapus = 0;
+  await db.transaction("rw", db.sessions, db.reports, async () => {
+    const all = await db.sessions
+      .filter((s) => s.seriesId === session.seriesId && s.status === "SCHEDULED")
+      .toArray();
+    const toCancel = mode === "all"
+      ? all
+      : all.filter((s) => s.date >= session.date);
+    const ids = toCancel.map((s) => s.id);
+    if (ids.length === 0) return;
+    const reports = await db.reports.toArray();
+    const dirujuk = new Set<string>();
+    for (const r of reports) for (const sid of r.sessionIds ?? []) dirujuk.add(sid);
+    if (ids.some((id) => dirujuk.has(id))) {
+      throw new Error("Sesi sudah masuk laporan. Batalkan laporannya lebih dahulu.");
+    }
+    await db.sessions.bulkDelete(ids);
+    dihapus = ids.length;
   });
-  if (ids.length > 0) await logAudit("session.cancel", "session", session.id, statusReason?.trim() || `${ids.length} sesi seri dibatalkan`);
+  if (dihapus > 0) {
+    await logAudit(
+      "session.cancel",
+      "session",
+      `series:${session.seriesId}`,
+      `${dihapus} sesi seri dibatalkan${reason ? ` — ${reason}` : ""}`,
+    );
+  }
 }
 
 export async function listScheduledForStudent(studentId: string, fromDate?: string): Promise<Session[]> {
@@ -1054,6 +1074,7 @@ export async function updateSeriesSessions(
     : undefined;
   const perSessionBaru = muridBaru ? billingPolicyOf(muridBaru) === "session_count" : false;
   const now = timestamp();
+  const perubahan: { id: string; date: string; jejak: string }[] = [];
   await db.transaction("rw", db.sessions, async () => {
     for (const s of toUpdate) {
       const finalPatch: Partial<Session> = { ...patch, updatedAt: now };
@@ -1079,8 +1100,22 @@ export async function updateSeriesSessions(
         if (muridBaru) finalPatch.rateSnapshot = muridBaru.hourlyRate;
       }
       await db.sessions.update(s.id, finalPatch);
+      const jejak = ringkasanPerubahanSesi(s, finalPatch);
+      if (jejak) perubahan.push({ id: s.id, date: s.date, jejak });
     }
   });
+  // Jejak audit sesudah transaksi berhasil: satu entri agregat seri (pola yang
+  // sama dengan `cancelSeriesSessions`, D21/D22) berisi jumlah + ringkasan tiap
+  // sesi yang benar-benar berubah. Tanpa perubahan nyata tidak menulis entri kosong.
+  if (perubahan.length > 0) {
+    const rincian = perubahan.map((p) => `${p.date} (${p.id}): ${p.jejak}`).join(" | ");
+    await logAudit(
+      "session.update",
+      "session",
+      `series:${session.seriesId}`,
+      `${perubahan.length} sesi seri diubah · ${rincian}`,
+    );
+  }
 }
 
 // ── Conflicts ──────────────────────────────────────────────────────

@@ -64,8 +64,10 @@ test("foto sesi di laporan final dilewati; foto sesi non-final tetap diproses", 
 
   const hapus = page.getByRole("button", { name: /Hapus \d+ foto lama/ });
   await expect(hapus).toBeVisible({ timeout: 30_000 });
-  // Seed: 3 foto 2025 (tidak dirujuk laporan) + 2 foto Juni di laporan Andi.
-  await expect(hapus).toHaveText("Hapus 5 foto lama");
+  // Seed: 3 foto 2025 (tidak dirujuk laporan) + 4 foto Juni 2026 di laporan
+  // final Andi. Sejak 2026-12-28 keempat foto Juni itu juga > 6 bulan (cutoff
+  // bergeser mengikuti tanggal hari ini), jadi totalnya 7.
+  await expect(hapus).toHaveText("Hapus 7 foto lama");
   await hapus.click();
 
   const konfirmasi = page.getByRole("dialog", { name: /Hapus \d+ foto lama\?/ });
@@ -73,7 +75,7 @@ test("foto sesi di laporan final dilewati; foto sesi non-final tetap diproses", 
   await expect(konfirmasi).toContainText("dilewati");
   await konfirmasi.getByRole("button", { name: "Hapus permanen" }).click();
 
-  await expect(page.getByText(/3 foto lama dihapus · 2 dilewati karena laporan final/))
+  await expect(page.getByText(/3 foto lama dihapus · 4 dilewati karena laporan final/))
     .toBeVisible({ timeout: 30_000 });
 
   const foto = await page.evaluate(async () => {
@@ -93,6 +95,6 @@ test("foto sesi di laporan final dilewati; foto sesi non-final tetap diproses", 
 
   // Perkecil manual juga melewati sesi laporan final dan menyebut jumlahnya.
   await page.getByRole("button", { name: "Perkecil foto (tanpa menghapus)" }).click();
-  await expect(page.getByText(/Tidak ada foto yang bisa diperkecil lagi · 2 dilewati karena laporan final/))
+  await expect(page.getByText(/Tidak ada foto yang bisa diperkecil lagi · 4 dilewati karena laporan final/))
     .toBeVisible({ timeout: 30_000 });
 });

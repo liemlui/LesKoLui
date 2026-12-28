@@ -20,7 +20,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../db/db";
-import { createSession, listAuditLog, ringkasanPerubahanSesi, updateSession } from "../db/repos";
+import { createSession, listAuditLog, ringkasanPerubahanSesi, updateSeriesSessions, updateSession } from "../db/repos";
 import type { Session, Student } from "../db/types";
 
 const MURID: Student = {
@@ -136,5 +136,94 @@ describe("updateSession menulis jejak session.update", () => {
     const entri = (await listAuditLog(10)).find((item) => item.action === "session.update");
     expect(entri?.details).toBeTruthy();
     expect((entri?.details ?? "").length).toBeLessThan(200);
+  });
+});
+
+describe("updateSeriesSessions menulis jejak session.update", () => {
+  async function buatSeri(dates: string[]): Promise<{ seriesId: string; ids: string[] }> {
+    const seriesId = "seri-jejak";
+    const ids: string[] = [];
+    for (const date of dates) {
+      ids.push(await createSession({ ...sesiBaru(), date, seriesId }));
+    }
+    return { seriesId, ids };
+  }
+
+  it("mode all mengubah jam/durasi meninggalkan satu entri agregat untuk sesi terdampak", async () => {
+    const { seriesId, ids } = await buatSeri(["2026-12-01", "2026-12-02", "2026-12-04"]);
+    await db.auditLog.clear();
+
+    await updateSeriesSessions(
+      { id: ids[0], seriesId, date: "2026-12-01" },
+      { time: "16:30", durationHours: 2 },
+      "all",
+    );
+
+    const entri = (await listAuditLog(10)).filter((item) => item.action === "session.update");
+    expect(entri).toHaveLength(1);
+    expect(entri[0].entityId).toBe(`series:${seriesId}`);
+    expect(entri[0].details).toContain("3 sesi seri diubah");
+    expect(entri[0].details).toContain("time: 15:00 → 16:30");
+    expect(entri[0].details).toContain("durationHours: 1.5 → 2");
+
+    for (const id of ids) {
+      const s = await db.sessions.get(id);
+      expect(s?.time).toBe("16:30");
+      expect(s?.durationHours).toBe(2);
+    }
+  });
+
+  it("mode future hanya mencatat sesi pada/sejak tanggal acuan", async () => {
+    const { seriesId, ids } = await buatSeri(["2026-12-01", "2026-12-02", "2026-12-04"]);
+    await db.auditLog.clear();
+
+    await updateSeriesSessions(
+      { id: ids[1], seriesId, date: "2026-12-02" },
+      { time: "17:00" },
+      "future",
+    );
+
+    const entri = (await listAuditLog(10)).filter((item) => item.action === "session.update");
+    expect(entri).toHaveLength(1);
+    expect(entri[0].details).toContain("2 sesi seri diubah");
+    expect(entri[0].details).toContain("2026-12-02");
+    expect(entri[0].details).toContain("2026-12-04");
+    expect(entri[0].details).not.toContain("2026-12-01");
+
+    expect((await db.sessions.get(ids[0]))?.time).toBe("15:00");
+    expect((await db.sessions.get(ids[1]))?.time).toBe("17:00");
+    expect((await db.sessions.get(ids[2]))?.time).toBe("17:00");
+  });
+
+  it("patch tanpa perubahan tidak menulis entri kosong", async () => {
+    const { seriesId, ids } = await buatSeri(["2026-12-01", "2026-12-02"]);
+    await db.auditLog.clear();
+
+    await updateSeriesSessions(
+      { id: ids[0], seriesId, date: "2026-12-01" },
+      { time: "15:00", durationHours: 1.5 },
+      "all",
+    );
+
+    expect(await listAuditLog(10)).toHaveLength(0);
+  });
+
+  it("mode this tetap lewat updateSession dan hanya menghasilkan satu entri", async () => {
+    const { seriesId, ids } = await buatSeri(["2026-12-01", "2026-12-02"]);
+    await db.auditLog.clear();
+
+    await updateSeriesSessions(
+      { id: ids[0], seriesId, date: "2026-12-01" },
+      { time: "16:00" },
+      "this",
+    );
+
+    const entri = (await listAuditLog(10)).filter((item) => item.action === "session.update");
+    expect(entri).toHaveLength(1);
+    expect(entri[0].entityId).toBe(ids[0]);
+    expect(entri[0].details).toContain("time: 15:00 → 16:00");
+
+    expect((await db.sessions.get(ids[0]))?.time).toBe("16:00");
+    expect((await db.sessions.get(ids[1]))?.time).toBe("15:00");
   });
 });

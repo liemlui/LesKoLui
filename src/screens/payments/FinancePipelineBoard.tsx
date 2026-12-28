@@ -26,9 +26,9 @@ import { billingPolicyOf } from "../../db/types";
 import type { ReportDisplayStatus } from "../../db/types";
 import { formatRupiah, monthLabel } from "../../lib/format";
 import MaskedMoney from "../../components/ui/MaskedMoney";
-import type { PipelineNextAction, StudentPipelineRow } from "../../lib/financePipeline";
+import type { StudentPipelineRow } from "../../lib/financePipeline";
 import {
-  TAHAP_META, URUTAN_TAHAP, aksiPapan, tahapPapan, type TahapPapan,
+  TAHAP_META, URUTAN_TAHAP, aksiPapan, pilihPrioritasRingkas, tahapPapan, type TahapPapan,
 } from "./pipelineAction";
 
 interface Props {
@@ -227,18 +227,8 @@ export default function FinancePipelineBoard({
   const barisFokus = fokusEfektif ? (perTahap.get(fokusEfektif) ?? []) : [];
 
   // Mode ringkas: tiga prioritas teratas saja, untuk dipakai saat tidak sedang menagih.
-  const prioritasRingkas = useMemo(() => {
-    const urutanPrioritas: PipelineNextAction[] = ["send-wa", "mark-paid", "create-invoice", "confirm-report", "create-report", "share-report"];
-    return [...rows]
-      .filter((row) => row.nextAction !== null)
-      .sort((a, b) => {
-        const ia = urutanPrioritas.indexOf(a.nextAction);
-        const ib = urutanPrioritas.indexOf(b.nextAction);
-        if (ia !== ib) return ia - ib;
-        return b.unpaidAmount - a.unpaidAmount;
-      })
-      .slice(0, 3);
-  }, [rows]);
+  // Urutan prioritas ada di pipelineAction; "mark-paid" tidak pernah dihasilkan pipeline.
+  const prioritasRingkas = useMemo(() => pilihPrioritasRingkas(rows), [rows]);
 
   return (
     <section aria-labelledby="pipeline-title" className="rounded-2xl border border-[var(--border)] bg-[var(--surface-strong)] p-4 shadow-sm">

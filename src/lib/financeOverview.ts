@@ -128,6 +128,8 @@ export function buildFinanceOverview({
 
   const siapDitagih = rows.filter((row) => row.keadaan === "siap-ditagih");
   const jumlahBelumDitagih = siapDitagih.length;
+  const terkirim = terbuka.filter((row) => row.keadaan === "terkirim");
+  const draf = terbuka.filter((row) => row.keadaan === "draf");
   const laporanBelumDibagikan = reports.filter(isFinalReportUnshared).length;
 
   // ── Sorotan ──
@@ -202,10 +204,22 @@ export function buildFinanceOverview({
   if (jumlahBelumDitagih > 0) {
     kalimat.push(`${jumlahBelumDitagih} tagihan ${rupiahRingkas(nominalSiapDitagih)} siap diterbitkan`);
   }
+  if (terkirim.length > 0) {
+    const nominalTerkirim = terkirim.reduce((sum, row) => sum + row.amount, 0);
+    kalimat.push(
+      `${terkirim.length} tagihan ${rupiahRingkas(nominalTerkirim)} terkirim, belum jatuh tempo`,
+    );
+  }
+  if (draf.length > 0) {
+    kalimat.push(`${draf.length} laporan draf perlu difinalkan`);
+  }
   kalimat.push(`Pengeluaran ${rupiahRingkas(keluar)}`);
   kalimat.push(`Sisa kas ${rupiahRingkas(sisa)}`);
 
-  const ringkasLokal = lewat.length === 0 && jumlahBelumDitagih === 0
+  // Kalimat "tidak ada tagihan" hanya jujur bila memang tidak ada baris terbuka
+  // sama sekali — terkirim (belum jatuh tempo) dan draf (perlu difinalkan) juga
+  // terbuka dan dihitung di piutang.
+  const ringkasLokal = terbuka.length === 0
     ? ringkasDaftar([
       `${rupiahRingkas(masuk)} uang masuk bulan ini`,
       `Pengeluaran ${rupiahRingkas(keluar)}`,

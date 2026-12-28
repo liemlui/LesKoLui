@@ -4,7 +4,7 @@ import { buildStudentPipeline, type StudentPipelineRow } from "../lib/financePip
 import type { Session, Student } from "../db/types";
 import FinancePipelineBoard from "../screens/payments/FinancePipelineBoard";
 import {
-  TAHAP_META, URUTAN_TAHAP, aksiPapan, tahapPapan,
+  TAHAP_META, URUTAN_TAHAP, URUTAN_PRIORITAS_RINGKAS, aksiPapan, pilihPrioritasRingkas, tahapPapan,
 } from "../screens/payments/pipelineAction";
 
 function makeStudent(id: string, overrides: Partial<Student> = {}): Student {
@@ -121,6 +121,34 @@ describe("pemetaan papan pipeline untuk murid paket", () => {
     expect(URUTAN_TAHAP).toContain("antrean-paket");
     expect(URUTAN_TAHAP.indexOf("antrean-paket")).toBeLessThan(URUTAN_TAHAP.indexOf("laporan"));
     expect(URUTAN_TAHAP).toContain("siap-ditagih");
+  });
+});
+
+describe("urutan prioritas mode ringkas", () => {
+  it("mengunci urutan aksi yang mungkin dihasilkan pipeline", () => {
+    expect(URUTAN_PRIORITAS_RINGKAS).toEqual([
+      "send-wa", "create-invoice", "confirm-report", "create-report", "share-report",
+    ]);
+  });
+
+  it("memilih tiga prioritas teratas sesuai urutan tanpa aksi mati mark-paid", () => {
+    const rows = [
+      makeRow({ student: makeStudent("share"), nextAction: "share-report" }),
+      makeRow({ student: makeStudent("report"), nextAction: "create-report" }),
+      makeRow({ student: makeStudent("confirm"), nextAction: "confirm-report" }),
+      makeRow({ student: makeStudent("invoice"), nextAction: "create-invoice" }),
+      makeRow({ student: makeStudent("wa"), nextAction: "send-wa" }),
+      makeRow({ student: makeStudent("selesai"), nextAction: null }),
+    ];
+    expect(pilihPrioritasRingkas(rows).map((row) => row.student.id))
+      .toEqual(["wa", "invoice", "confirm"]);
+
+    const sisa = [
+      makeRow({ student: makeStudent("share"), nextAction: "share-report" }),
+      makeRow({ student: makeStudent("report"), nextAction: "create-report" }),
+    ];
+    expect(pilihPrioritasRingkas(sisa).map((row) => row.student.id))
+      .toEqual(["report", "share"]);
   });
 });
 

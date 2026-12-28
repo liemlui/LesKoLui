@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../db/db";
 import { createStudent } from "../db/repos/studentRepo";
 import {
-  scheduleSession, cancelSession, cancelSessions, listScheduledBetween,
-  purgeCancelledSessions, countCancelledSessions, markSessionDone,
+  scheduleSession, scheduleBatch, cancelSession, cancelSessions, cancelSeriesSessions,
+  listScheduledBetween, purgeCancelledSessions, countCancelledSessions, markSessionDone,
 } from "../db/repos/sessionRepo";
 import type { Student } from "../db/types";
 
@@ -97,6 +97,121 @@ describe("pembatalan masal", () => {
     const rows = await listScheduledBetween("2026-09-01", "2026-09-30");
     expect(rows.map((r) => r.date)).toEqual(["2026-09-01", "2026-09-10"]);
   });
+});
+
+describe("pembatalan sesi seri — baris dihapus sesuai cakupan (D21/D22)", () => {
+  async function siapkanSeri(sid: string, seriesId: string, dates: string[]) {
+    await scheduleBatch(
+      dates.map((date) => ({ studentId: sid, date, time: "15:00", durationHours: 1.5 })),
+      seriesId,
+    );
+    return db.sessions.filter((s) => s.seriesId === seriesId).sortBy("date");
+  }
+
+  it("mode future hanya menghapus sesi SCHEDULED seri pada dan sesudah tanggal acuan, dengan satu audit", async () => {
+    const sid = await createStudent(makeStudent());
+    const rows = await siapkanSeri(sid, "seri-future", ["2026-07-01", "2026-07-08", "2026-07-15"]);
+    await siapkanSeri(sid, "seri-lain", ["2026-07-08"]);
+    const auditSebelum = await db.auditLog.count();
+
+    await cancelSeriesSessions(
+      { id: rows[1].id, seriesId: "seri-future", date: rows[1].date },
+      "future",
+      "liburan",
+    );
+
+    expect(await db.sessions.get(rows[0].id)).toBeDefined();
+    expect(await db.sessions.get(rows[1].id)).toBeUndefined();
+    expect(await db.sessions.get(rows[2].id)).toBeUndefined();
+    expect(await db.sessions.where({ studentId: sid }).count()).toBe(2);
+    expect(await countCancelledSessions()).toBe(0);
+    const auditBaru = (await db.auditLog.toArray()).filter((a) => a.action === "session.cancel");
+    expect(await db.auditLog.count()).toBe(auditSebelum + 1);
+    expect(auditBaru).toHaveLength(1);
+    expect(auditBaru[0]).toMatchObject({
+      action: "session.cancel",
+      entityType: "session",
+      entityId: "series:seri-future",
+    });
+    expect(auditBaru[0].details).toContain("2 sesi seri dibatalkan");
+    expect(auditBaru[0].details).toContain("liburan");
+  });
+
+  it("mode all menghapus seluruh sesi SCHEDULED seri tanpa menyentuh seri lain", async () => {
+    const sid = await createStudent(makeStudent());
+    const rows = await siapkanSeri(sid, "seri-all", ["2026-08-01", "2026-08-08", "2026-08-15"]);
+    const lain = await siapkanSeri(sid, "seri-tetangga", ["2026-08-08"]);
+    const auditSebelum = await db.auditLog.count();
+
+    await cancelSeriesSessions(
+      { id: rows[1].id, seriesId: "seri-all", date: rows[1].date },
+      "all",
+      "pindah kota",
+    );
+
+    for (const row of rows) expect(await db.sessions.get(row.id)).toBeUndefined();
+    expect(await db.sessions.get(lain[0].id)).toBeDefined();
+    expect(await countCancelledSessions()).toBe(0);
+    const auditBaru = (await db.auditLog.toArray()).filter((a) => a.action === "session.cancel");
+    expect(await db.auditLog.count()).toBe(auditSebelum + 1);
+    expect(auditBaru).toHaveLength(1);
+    expect(auditBaru[0]).toMatchObject({
+      action: "session.cancel",
+      entityType: "session",
+      entityId: "series:seri-all",
+    });
+    expect(auditBaru[0].details).toContain("3 sesi seri dibatalkan");
+    expect(auditBaru[0].details).toContain("pindah kota");
+  });
+
+  it("mode this hanya menghapus satu sesi lewat cancelSession", async () => {
+    const sid = await createStudent(makeStudent());
+    const rows = await siapkanSeri(sid, "seri-this", ["2026-09-01", "2026-09-08", "2026-09-15"]);
+
+    await cancelSeriesSessions(
+      { id: rows[1].id, seriesId: "seri-this", date: rows[1].date },
+      "this",
+      "sakit",
+    );
+
+    expect(await db.sessions.get(rows[0].id)).toBeDefined();
+    expect(await db.sessions.get(rows[1].id)).toBeUndefined();
+    expect(await db.sessions.get(rows[2].id)).toBeDefined();
+    expect(await countCancelledSessions()).toBe(0);
+    const audit = await db.auditLog.toArray();
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({
+      action: "session.cancel",
+      entityType: "session",
+      entityId: rows[1].id,
+    });
+  });
+
+  it.each(["draft", "confirmed"] as const)(
+    "menolak seluruh mode future bila salah satu sesi target dirujuk laporan %s, tanpa menghapus apa pun",
+    async (status) => {
+      const sid = await createStudent(makeStudent());
+      const rows = await siapkanSeri(sid, "seri-lapor", ["2026-10-01", "2026-10-08", "2026-10-15"]);
+      await db.reports.add({
+        id: `r-seri-${status}`, studentId: sid, month: "2026-10", periodStart: "2026-10-01", periodEnd: "2026-10-31",
+        sessionIds: [rows[1].id], templateKey: { theme: "t", layout: "l" },
+        totalHours: 1.5, totalCost: RATE, status,
+        createdAt: "2026-10-08T00:00:00Z", updatedAt: "2026-10-08T00:00:00Z",
+      } as never);
+      const auditSebelum = await db.auditLog.count();
+
+      await expect(cancelSeriesSessions(
+        { id: rows[1].id, seriesId: "seri-lapor", date: rows[1].date },
+        "future",
+        "liburan",
+      )).rejects.toThrow("Sesi sudah masuk laporan. Batalkan laporannya lebih dahulu.");
+
+      for (const row of rows) expect(await db.sessions.get(row.id)).toBeDefined();
+      expect(await db.sessions.where({ studentId: sid }).count()).toBe(3);
+      expect(await countCancelledSessions()).toBe(0);
+      expect(await db.auditLog.count()).toBe(auditSebelum);
+    },
+  );
 });
 
 describe("pembersihan sesi batal lama", () => {

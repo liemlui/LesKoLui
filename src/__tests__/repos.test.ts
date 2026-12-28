@@ -791,6 +791,90 @@ describe("Financial summaries", () => {
     expect(after[0]).toMatchObject({ pendapatan: DEFAULT_RATE, piutang: 0, realisasi: 0 });
     expect(after[1]).toMatchObject({ pendapatan: DEFAULT_RATE, piutang: 0, realisasi: 2 * DEFAULT_RATE });
   });
+
+  it("menghitung paidAt timestamp ISO di hari terakhir bulan sebagai kas bulan itu", async () => {
+    const { upsertPayment, getCashSummary, getMonthlyIncomeVsExpense } = await import("../db/repos");
+    await upsertPayment({
+      studentId: "iso-last-day", month: "2026-06", totalCost: 250_000,
+      status: "PAID", paidAt: "2026-06-30T10:00:00.000Z", method: "transfer",
+    });
+    await upsertPayment({
+      studentId: "date-only", month: "2026-06", totalCost: 150_000,
+      status: "PAID", paidAt: "2026-06-15", method: "transfer",
+    });
+
+    const trend = await getMonthlyIncomeVsExpense(["2026-05", "2026-06", "2026-07"]);
+    const summary = await getCashSummary(["2026-05", "2026-06", "2026-07"]);
+
+    expect(trend.map((row) => row.income)).toEqual([0, 400_000, 0]);
+    expect(summary[1].realisasi).toBe(400_000);
+    expect(trend[1].income).toBe(summary[1].realisasi);
+  });
+
+  it("mempertahankan nominal di bulan invoice saat semua bobot sesi laporan nol", async () => {
+    const { getCashSummary } = await import("../db/repos");
+    const sid = crypto.randomUUID();
+    const sessionId = crypto.randomUUID();
+    const reportId = crypto.randomUUID();
+    await db.sessions.add({
+      id: sessionId, studentId: sid, date: "2026-06-10", durationHours: 1,
+      subjects: ["Math"], shortNote: "", status: "DONE",
+      rateSnapshot: 0, cost: 0,
+      createdAt: "2026-06-10T00:00:00.000Z", updatedAt: "2026-06-10T00:00:00.000Z",
+    });
+    await db.reports.add({
+      id: reportId, studentId: sid, month: "2026-06",
+      periodStart: "2026-06-01", periodEnd: "2026-06-30",
+      status: "confirmed", billingMode: "monthly", sessionIds: [sessionId],
+      templateKey: { themeId: "blue", layoutId: "cards" }, summaryText: "",
+      totalHours: 1, totalCost: 500_000, createdAt: "2026-06-30T00:00:00.000Z",
+    });
+    await db.payments.add({
+      id: crypto.randomUUID(), studentId: sid, month: "2026-06",
+      totalCost: 500_000, status: "UNPAID", source: "auto", reportId,
+    });
+
+    const summary = await getCashSummary(["2026-06"]);
+    expect(summary[0]).toMatchObject({ pendapatan: 500_000, piutang: 500_000, realisasi: 0 });
+
+    await db.payments.clear();
+    await db.payments.add({
+      id: crypto.randomUUID(), studentId: sid, month: "2026-06",
+      totalCost: 500_000, status: "PAID", source: "auto", reportId,
+      paidAt: "2026-06-20",
+    });
+    const paidSummary = await getCashSummary(["2026-06"]);
+    expect(paidSummary[0]).toMatchObject({ pendapatan: 500_000, piutang: 0, realisasi: 500_000 });
+  });
+
+  it("tetap mengalokasikan proporsional bila bobot sesi positif", async () => {
+    const { getCashSummary } = await import("../db/repos");
+    const sid = crypto.randomUUID();
+    const julyId = crypto.randomUUID();
+    const augustId = crypto.randomUUID();
+    const reportId = crypto.randomUUID();
+    const baseSession = {
+      studentId: sid, durationHours: 1, subjects: ["Math"], shortNote: "", status: "DONE" as const,
+      rateSnapshot: 100_000, createdAt: "2026-07-01T00:00:00.000Z", updatedAt: "2026-07-01T00:00:00.000Z",
+    };
+    await db.sessions.add({ ...baseSession, id: julyId, date: "2026-07-10", cost: 100_000 });
+    await db.sessions.add({ ...baseSession, id: augustId, date: "2026-08-10", cost: 200_000 });
+    await db.reports.add({
+      id: reportId, studentId: sid, month: "2026-08",
+      periodStart: "2026-07-01", periodEnd: "2026-08-31",
+      status: "confirmed", billingMode: "range", sessionIds: [julyId, augustId],
+      templateKey: { themeId: "blue", layoutId: "cards" }, summaryText: "",
+      totalHours: 2, totalCost: 300_000, createdAt: "2026-08-31T00:00:00.000Z",
+    });
+    await db.payments.add({
+      id: crypto.randomUUID(), studentId: sid, month: "2026-08",
+      totalCost: 300_000, status: "UNPAID", source: "auto", reportId,
+    });
+
+    const summary = await getCashSummary(["2026-07", "2026-08"]);
+    expect(summary[0]).toMatchObject({ pendapatan: 100_000, piutang: 100_000 });
+    expect(summary[1]).toMatchObject({ pendapatan: 200_000, piutang: 200_000 });
+  });
 });
 
 // ── FollowUp Tests ─────────────────────────────────────────────────

@@ -10,6 +10,7 @@ import { ToastProvider, useToastCtx } from "./components/ToastProvider";
 import ToastContainer from "./components/Toast";
 import { BackupIcon, CloudIcon, CloseIcon, OfflineIcon, ShieldIcon, WarningIcon } from "./components/icons";
 import { isQuotaError, isStorageNearFull } from "./lib/storageGuard";
+import { readLocalItem, writeLocalItem } from "./lib/safeStorage";
 import { Z } from "./lib/zIndex";
 
 // Lazy-load startup data after mount so the first paint only carries the app shell.
@@ -38,7 +39,7 @@ const NAG_SNOOZE_DAYS = 7;
 const STALE_BACKUP_DAYS = 14; // ambang peringatan keras "backup menua"
 const DRIVE_AUTO_KEY = "leskolui_drive_auto";
 const DRIVE_PASS_KEY = "leskolui_drive_pass";
-const driveAutoOn = () => localStorage.getItem(DRIVE_AUTO_KEY) === "1" && !!import.meta.env.VITE_GOOGLE_CLIENT_ID;
+const driveAutoOn = () => readLocalItem(DRIVE_AUTO_KEY) === "1" && !!import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 function Layout() {
   const navigate = useNavigate();
@@ -61,9 +62,9 @@ function Layout() {
   // Backup otomatis mingguan — tanya user
   const checkAutoBackup = useCallback(() => {
     // Sudah ditutup pengguna → hormati sampai batas snooze lewat (audit L-02).
-    const snoozeUntil = Number(localStorage.getItem(NAG_SNOOZE_KEY) || 0);
+    const snoozeUntil = Number(readLocalItem(NAG_SNOOZE_KEY) || 0);
     if (Date.now() < snoozeUntil) return;
-    const last = localStorage.getItem(AUTO_BACKUP_KEY);
+    const last = readLocalItem(AUTO_BACKUP_KEY);
     if (!last) { setBackupPrompt(true); return; }
     const daysSince = (Date.now() - Number(last)) / 86400000;
     if (daysSince >= AUTO_BACKUP_INTERVAL_DAYS) setBackupPrompt(true);
@@ -71,13 +72,13 @@ function Layout() {
 
   // Backup 1-tap ke Drive dari prompt mingguan (passphrase tersimpan di perangkat)
   const doReminderDriveBackup = useCallback(async () => {
-    const pass = localStorage.getItem(DRIVE_PASS_KEY) || "";
+    const pass = readLocalItem(DRIVE_PASS_KEY) || "";
     if (pass.length < 8) { setBackupPrompt(false); navigate("/settings"); return; }
     setDriveBusy(true);
     try {
       const mod = await import("./lib/driveBackup");
       await mod.performDriveBackup(pass);
-      localStorage.setItem(AUTO_BACKUP_KEY, String(Date.now()));
+      writeLocalItem(AUTO_BACKUP_KEY, String(Date.now()));
       setBackupPrompt(false);
       setFlash("Backup ke Drive berhasil ✓");
     } catch (e) {
@@ -131,12 +132,12 @@ function Layout() {
 
       const mod = await import("./lib/driveBackup");
       if (mod.isRelayConfigured() && navigator.onLine) {
-        const pass = localStorage.getItem(DRIVE_PASS_KEY) || "";
+        const pass = readLocalItem(DRIVE_PASS_KEY) || "";
         if (!due) return;                       // relay aktif & masih segar → aman
         if (pass.length >= 8) {
           try {
             await mod.performDriveBackup(pass);  // SENYAP, tanpa popup
-            localStorage.setItem(AUTO_BACKUP_KEY, String(Date.now()));
+            writeLocalItem(AUTO_BACKUP_KEY, String(Date.now()));
             setBackupPrompt(false);
             setFlash("Backup otomatis ke Drive ✓");
             return;
@@ -210,7 +211,6 @@ function Layout() {
   const onTaskScreen = location.pathname.startsWith("/capture");
 
   return (
-    <ErrorBoundary>
     <ToastProvider>
     <ToastOverlay />
     {/* pb ekstra saat banner backup tampil — agar konten terbawah tetap bisa
@@ -282,7 +282,7 @@ function Layout() {
               <button
                 onClick={() => {
                   const remindTomorrow = Date.now() - (AUTO_BACKUP_INTERVAL_DAYS - 1) * 86400000;
-                  localStorage.setItem(AUTO_BACKUP_KEY, String(remindTomorrow));
+                  writeLocalItem(AUTO_BACKUP_KEY, String(remindTomorrow));
                   setBackupPrompt(false);
                 }}
                 className="text-xs text-[var(--ink-warn)] px-2 py-1.5">Besok</button>
@@ -296,13 +296,13 @@ function Layout() {
                 </button>
               ) : (
                 <button
-                  onClick={() => { localStorage.setItem(AUTO_BACKUP_KEY, String(Date.now())); setBackupPrompt(false); navigate("/settings"); }}
+                  onClick={() => { writeLocalItem(AUTO_BACKUP_KEY, String(Date.now())); setBackupPrompt(false); navigate("/settings"); }}
                   className="bg-[var(--bg-warn-strong)] text-[var(--on-strong)] text-xs font-bold px-3 py-1.5 rounded-xl">Backup</button>
               )}
               {/* Tutup = tolak nag satu siklus mingguan (localStorage, tahan reload). */}
               <button
                 onClick={() => {
-                  localStorage.setItem(NAG_SNOOZE_KEY, String(Date.now() + NAG_SNOOZE_DAYS * 86400000));
+                  writeLocalItem(NAG_SNOOZE_KEY, String(Date.now() + NAG_SNOOZE_DAYS * 86400000));
                   setBackupPrompt(false);
                 }}
                 aria-label="Tutup pengingat backup"
@@ -332,7 +332,6 @@ function Layout() {
       <ChangelogModal />
     </div>
     </ToastProvider>
-    </ErrorBoundary>
   );
 }
 
@@ -368,7 +367,14 @@ function ScreenErrorFallback() {
 
 const router = createBrowserRouter([
   {
-    element: <Layout />,
+    // Batas galat global DI ATAS Layout: galat saat render/efek Layout sendiri
+    // tertangkap di sini, bukan hanya isi return-nya. Batas galat per layar
+    // tetap di dalam Layout supaya satu layar gagal tidak mematikan navigasi.
+    element: (
+      <ErrorBoundary>
+        <Layout />
+      </ErrorBoundary>
+    ),
     children: [
       { path: "/", element: <Home /> },
       { path: "/students", element: <Students /> },

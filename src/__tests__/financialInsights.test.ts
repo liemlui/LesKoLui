@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { calculateFinancialHistoryAverage } from "../lib/financialInsights";
+import { buildInsightContext, calculateFinancialHistoryAverage } from "../lib/financialInsights";
+import { isFinalReportUnshared } from "../lib/financeOverview";
+import ringkasanTabSrc from "../screens/payments/RingkasanTab.tsx?raw";
 
 describe("financial insight history", () => {
   it("uses real billable hours and session counts in the monthly average", () => {
@@ -50,5 +52,49 @@ describe("financial insight history", () => {
 
   it("returns no baseline when there are no previous months", () => {
     expect(calculateFinancialHistoryAverage([])).toBeUndefined();
+  });
+});
+
+describe("buildInsightContext unsharedFinalReports", () => {
+  const reports: {
+    studentId: string;
+    status?: "draft" | "confirmed";
+    pdfGeneratedAt?: string;
+    sharedAt?: string;
+  }[] = [
+    { studentId: "s1", status: "confirmed", sharedAt: "2026-06-20T00:00:00.000Z" },
+    { studentId: "s1", status: "confirmed", pdfGeneratedAt: "2026-06-20T00:00:00.000Z" },
+    { studentId: "s1", status: "confirmed" },
+    { studentId: "s1" },
+    { studentId: "s1", status: "draft" },
+  ];
+
+  it("menyelaraskan hitungan dengan isFinalReportUnshared (sharedAt dihitung sudah dibagikan)", () => {
+    const context = buildInsightContext({
+      payments: [],
+      reports,
+      students: [],
+      month: "2026-06",
+      today: "2026-06-30",
+    });
+
+    expect(context.unsharedFinalReports).toBe(reports.filter((r) => isFinalReportUnshared(r)).length);
+    expect(context.unsharedFinalReports).toBe(2);
+  });
+});
+
+describe("RingkasanTab konteks piutang & kas", () => {
+  it("menghitung umur tagihan dengan invoiceAgeDays, bukan bulan invoice + '-01'", () => {
+    expect(ringkasanTabSrc).toMatch(
+      /import\s*\{[^}]*\binvoiceAgeDays\b[^}]*\}\s*from\s*["']\.\.\/\.\.\/lib\/finance["']/,
+    );
+    expect(ringkasanTabSrc).toContain("invoiceAgeDays(r.payment, todayStr)");
+    expect(ringkasanTabSrc).not.toMatch(/\.month\s*\+\s*["']-01["']/);
+  });
+
+  it("metrik kas hari ini dan minggu ini memakai tanggal pembayaran ternormalisasi", () => {
+    expect(ringkasanTabSrc).toContain("tanggalPembayaran(p.paidAt) === todayStr");
+    expect(ringkasanTabSrc).not.toMatch(/p\.paidAt\s*===\s*todayStr/);
+    expect(ringkasanTabSrc).not.toMatch(/p\.paidAt\s*>=\s*currentWeek\[0\]/);
   });
 });

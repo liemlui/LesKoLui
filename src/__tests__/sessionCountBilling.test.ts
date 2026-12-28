@@ -378,7 +378,7 @@ describe("session-count billing", () => {
     expect((await db.reports.toArray())[0].sessionIds).toEqual(["race-1", "race-2"]);
   });
 
-  it("never adopts a standalone manual invoice into a session-count report", async () => {
+  it("rejects a default-month package invoice when an unlinked manual UNPAID exists, without writing anything", async () => {
     const { createManualPayment, createSessionCountInvoice, listPayments } = await import("../db/repos");
     await db.students.add(student("manual-coexist", "session_count", 2));
     await db.sessions.bulkAdd([
@@ -392,21 +392,147 @@ describe("session-count billing", () => {
       status: "UNPAID",
     });
 
-    const result = await createSessionCountInvoice("manual-coexist");
+    await expect(createSessionCountInvoice("manual-coexist")).rejects.toThrow(
+      /Sudah ada tagihan Murid manual-coexist untuk Juni 2026 yang belum tertaut laporan/,
+    );
+    expect(await db.reports.count()).toBe(0);
     const payments = (await listPayments("2026-06"))
       .filter((payment) => payment.studentId === "manual-coexist");
-    expect(payments).toHaveLength(2);
-    const manualPayment = payments.find((payment) => payment.id === manualPaymentId);
-    expect(manualPayment).toMatchObject({
+    expect(payments).toHaveLength(1);
+    expect(payments[0]).toMatchObject({
+      id: manualPaymentId,
       totalCost: 75_000,
       source: "manual",
     });
-    expect(manualPayment?.reportId).toBeUndefined();
-    expect(payments.find((payment) => payment.id === result.paymentId)).toMatchObject({
-      totalCost: 2 * RATE,
-      source: "auto",
-      reportId: result.reportId,
+    expect(payments[0].reportId).toBeUndefined();
+  });
+
+  it("rejects a default-month package invoice when an unlinked PAID invoice exists", async () => {
+    const { createManualPayment, createSessionCountInvoice } = await import("../db/repos");
+    await db.students.add(student("paid-default", "session_count", 2));
+    await db.sessions.bulkAdd([
+      session("paid-default-1", "paid-default", "2026-06-01"),
+      session("paid-default-2", "paid-default", "2026-06-30"),
+    ]);
+    const paidId = await createManualPayment({
+      studentId: "paid-default",
+      month: "2026-06",
+      totalCost: 150_000,
+      status: "PAID",
     });
+
+    await expect(createSessionCountInvoice("paid-default")).rejects.toThrow(
+      /Sudah ada tagihan Murid paid-default untuk Juni 2026 yang belum tertaut laporan/,
+    );
+    expect(await db.reports.count()).toBe(0);
+    expect(await db.payments.count()).toBe(1);
+    await expect(db.payments.get(paidId)).resolves.toMatchObject({ status: "PAID" });
+  });
+
+  it("rejects an unlinked legacy auto invoice in the default month", async () => {
+    const { createSessionCountInvoice } = await import("../db/repos");
+    await db.students.add(student("auto-default", "session_count", 2));
+    await db.sessions.bulkAdd([
+      session("auto-default-1", "auto-default", "2026-06-01"),
+      session("auto-default-2", "auto-default", "2026-06-30"),
+    ]);
+    const legacyAutoId = crypto.randomUUID();
+    await db.payments.add({
+      id: legacyAutoId,
+      studentId: "auto-default",
+      month: "2026-06",
+      totalCost: 90_000,
+      status: "UNPAID",
+      source: "auto",
+      createdAt: "2026-06-30T00:00:00.000Z",
+    });
+
+    await expect(createSessionCountInvoice("auto-default")).rejects.toThrow("belum tertaut laporan");
+    expect(await db.reports.count()).toBe(0);
+    expect(await db.payments.count()).toBe(1);
+    expect((await db.payments.get(legacyAutoId))?.reportId).toBeUndefined();
+  });
+
+  it("rejects an explicit month choice equal to the default month when an unlinked invoice exists", async () => {
+    const { createManualPayment, createSessionCountInvoice } = await import("../db/repos");
+    await db.students.add(student("same-default", "session_count", 2));
+    await db.sessions.bulkAdd([
+      session("same-default-1", "same-default", "2026-03-03"),
+      session("same-default-2", "same-default", "2026-03-10"),
+    ]);
+    await createManualPayment({
+      studentId: "same-default",
+      month: "2026-03",
+      totalCost: 80_000,
+      status: "UNPAID",
+    });
+
+    await expect(createSessionCountInvoice("same-default", { month: "2026-03" })).rejects.toThrow(
+      /Sudah ada tagihan Murid same-default untuk Maret 2026 yang belum tertaut laporan/,
+    );
+    expect(await db.reports.count()).toBe(0);
+    expect(await db.payments.count()).toBe(1);
+  });
+
+  it("allows a second valid package batch in the same month when the first is linked to its report", async () => {
+    const { createSessionCountInvoice } = await import("../db/repos");
+    await db.students.add(student("same-month-batches", "session_count", 2));
+    await db.sessions.bulkAdd([
+      session("same-month-batches-1", "same-month-batches", "2026-04-01"),
+      session("same-month-batches-2", "same-month-batches", "2026-04-08"),
+      session("same-month-batches-3", "same-month-batches", "2026-04-15"),
+      session("same-month-batches-4", "same-month-batches", "2026-04-22"),
+    ]);
+
+    const first = await createSessionCountInvoice("same-month-batches");
+    const second = await createSessionCountInvoice("same-month-batches");
+
+    expect(first.month).toBe("2026-04");
+    expect(second.month).toBe("2026-04");
+    expect(await db.reports.count()).toBe(2);
+    expect(await db.payments.count()).toBe(2);
+    await expect(db.payments.get(first.paymentId)).resolves.toMatchObject({
+      month: "2026-04",
+      reportId: first.reportId,
+    });
+    await expect(db.payments.get(second.paymentId)).resolves.toMatchObject({
+      month: "2026-04",
+      reportId: second.reportId,
+    });
+  });
+
+  it("rejects syncing a package report when an unlinked auto invoice occupies its month", async () => {
+    const { syncReportPayment } = await import("../db/repos");
+    await db.students.add(student("sync-block", "session_count", 2));
+    await db.sessions.bulkAdd([
+      session("sync-block-1", "sync-block", "2026-06-01"),
+      session("sync-block-2", "sync-block", "2026-06-02"),
+    ]);
+    const report = packageReport("sync-block-report", "sync-block", ["sync-block-1", "sync-block-2"], {
+      month: "2026-06",
+      periodStart: "2026-06-01",
+      periodEnd: "2026-06-02",
+      totalHours: 2,
+      totalCost: 2 * RATE,
+    });
+    await db.reports.add(report);
+    const legacyAutoId = crypto.randomUUID();
+    await db.payments.add({
+      id: legacyAutoId,
+      studentId: "sync-block",
+      month: "2026-06",
+      totalCost: 2 * RATE,
+      status: "UNPAID",
+      source: "auto",
+      createdAt: "2026-06-02T00:00:00.000Z",
+    });
+
+    await expect(syncReportPayment(report)).rejects.toThrow(
+      /Sudah ada tagihan Murid sync-block untuk Juni 2026 yang belum tertaut laporan/,
+    );
+    expect(await db.reports.count()).toBe(1);
+    expect(await db.payments.count()).toBe(1);
+    expect((await db.payments.get(legacyAutoId))?.reportId).toBeUndefined();
   });
 
   it("confirms the matching package draft instead of creating a duplicate report", async () => {

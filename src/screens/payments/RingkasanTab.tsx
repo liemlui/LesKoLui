@@ -26,7 +26,8 @@ import RatingIndicator from "../../components/charts/RatingIndicator";
 import { forecastNextMonth } from "../../lib/forecast";
 import { calculateFinancialHistoryAverage } from "../../lib/financialInsights";
 import { buildInsightContext } from "../../lib/financialInsights";
-import { formatIdrNumber, sumExpensesByCategory, EXPENSE_LABELS } from "../../lib/finance";
+import { tanggalPembayaran } from "../../lib/paymentHistory";
+import { formatIdrNumber, invoiceAgeDays, sumExpensesByCategory, EXPENSE_LABELS } from "../../lib/finance";
 import { formatRupiahRingkas } from "../../components/charts/grafikAngka";
 import { buildStudentPipeline } from "../../lib/financePipeline";
 import FinancePipelineBoard from "./FinancePipelineBoard";
@@ -179,11 +180,15 @@ export default function RingkasanTab({
   const isCurrentMonth = month === todayStr.slice(0, 7);
   const currentWeek = useMemo(() => weekDates(todayStr), [todayStr]);
   const todayRevenue = useMemo(
-    () => payments.filter((p) => p.status === "PAID" && p.paidAt === todayStr).reduce((sum, p) => sum + p.totalCost, 0),
+    () => payments.filter((p) => p.status === "PAID" && tanggalPembayaran(p.paidAt) === todayStr).reduce((sum, p) => sum + p.totalCost, 0),
     [payments, todayStr],
   );
   const weekRevenue = useMemo(
-    () => payments.filter((p) => p.status === "PAID" && !!p.paidAt && p.paidAt >= currentWeek[0] && p.paidAt <= currentWeek[6]).reduce((sum, p) => sum + p.totalCost, 0),
+    () => payments.filter((p) => {
+      if (p.status !== "PAID") return false;
+      const cashDate = tanggalPembayaran(p.paidAt);
+      return !!cashDate && cashDate >= currentWeek[0] && cashDate <= currentWeek[6];
+    }).reduce((sum, p) => sum + p.totalCost, 0),
     [payments, currentWeek],
   );
 
@@ -341,7 +346,7 @@ export default function RingkasanTab({
         },
         piutangDetail: piutangRows.map((r) => ({
           nama: r.student?.name ?? "(dihapus)", nominal: r.payment.totalCost,
-          umurHari: Math.round((Date.now() - new Date(r.payment.month + "-01").getTime()) / 86400000),
+          umurHari: invoiceAgeDays(r.payment, todayStr),
         })),
         murid: studentAnalytics.slice(0, 10).map((s) => {
           const stu = students.find((x) => x.id === s.id);

@@ -11,6 +11,7 @@ import {
   shouldShowInstallPrompt,
   writeInstallSnooze,
 } from "../lib/pwaInstall";
+import { readSessionItem, writeSessionItem } from "../lib/safeStorage";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -137,8 +138,12 @@ export function PwaPrompts() {
   const showInstall = shouldShowInstallPrompt({ hasPrompt: !!deferred, standalone, snoozed });
 
   const recoverChunk = () => {
-    if (sessionStorage.getItem("leskolui_chunk_reload")) return;
-    sessionStorage.setItem("leskolui_chunk_reload", "1");
+    try {
+      if (readSessionItem("leskolui_chunk_reload")) return;
+      writeSessionItem("leskolui_chunk_reload", "1");
+    } catch {
+      /* penyimpanan sesi diblokir: tetap muat ulang */
+    }
     window.location.reload();
   };
 

@@ -122,10 +122,28 @@ describe("validateBackupData students", () => {
       parentContact: { phone: "0800" }, hourlyRate: 100_000, active: true, enrolledAt: "2026-01-01",
       curriculum: "Cambridge Lower Secondary", grade: "Stage 7", school: "SMA Tunas",
       studentPhone: "0812", billingSessionCount: 8,
+      notes: "Suka les sore", pendingBillingPolicy: "manual",
     }];
     const result = validateBackupData(data, db.verno);
     expect(result.valid).toBe(true);
     expect(result.warnings.filter((w) => w.message.includes("Field ekstra"))).toEqual([]);
+  });
+
+  it("tidak memperingatkan notes dan pendingBillingPolicy (nilai sah monthly/manual) sebagai 'Field ekstra'", () => {
+    for (const pending of ["monthly", "manual"]) {
+      const data = emptyData();
+      data.students = [{
+        id: "s1", name: "Test", level: "MYP", subjects: [],
+        parentContact: { phone: "0800" }, hourlyRate: 100_000, active: true, enrolledAt: "2026-01-01",
+        notes: "Catatan murid", pendingBillingPolicy: pending,
+      }];
+      const result = validateBackupData(data, db.verno);
+      expect(result.valid).toBe(true);
+      expect(
+        result.warnings.filter((w) => w.message.includes("Field ekstra")),
+        `pendingBillingPolicy "${pending}" memunculkan peringatan palsu`,
+      ).toEqual([]);
+    }
   });
 
   it("warns about extra fields on student", () => {
@@ -270,6 +288,98 @@ describe("validateBackupData dates", () => {
     expect(result.errors.some((e) => e.message.includes("bulan harus 01-12"))).toBe(true);
   });
 });
+// ── Payment validation ───────────────────────────────────────────
+
+function paymentStudent() {
+  return {
+    id: "s1", name: "A", level: "MYP", subjects: [],
+    parentContact: { phone: "0800" }, hourlyRate: 1, active: true, enrolledAt: "2026-01-01",
+  };
+}
+
+function validPaymentRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "p1", studentId: "s1", month: "2026-06", totalCost: 150_000, status: "PAID",
+    source: "auto", paidAt: "2026-06-15", createdAt: "2026-06-01T08:00:00.000Z",
+    periodStart: "2026-06-01", periodEnd: "2026-06-30", reportId: "r1",
+    ...overrides,
+  };
+}
+
+function paymentDataWith(overrides: Record<string, unknown> = {}): BackupData {
+  const data = emptyData();
+  data.students = [paymentStudent()];
+  data.reports = [{
+    id: "r1", studentId: "s1", month: "2026-06", periodStart: "2026-06-01", periodEnd: "2026-06-30",
+    status: "confirmed", sessionIds: [], templateKey: { themeId: "blue", layoutId: "cards" },
+    summaryText: "", totalHours: 1, totalCost: 150_000, createdAt: "2026-06-30T00:00:00.000Z",
+  }];
+  data.payments = [validPaymentRow(overrides)];
+  return data;
+}
+
+describe("validateBackupData payments", () => {
+  it("menerima pembayaran sah lengkap dengan paidAt tanggal biasa", () => {
+    const result = validateBackupData(paymentDataWith(), db.verno);
+    expect(result.errors).toEqual([]);
+    expect(result.valid).toBe(true);
+  });
+
+  it("menerima paidAt berupa timestamp ISO", () => {
+    const result = validateBackupData(
+      paymentDataWith({ paidAt: "2026-06-30T10:00:00.000Z" }),
+      db.verno,
+    );
+    expect(result.errors.filter((e) => e.field === "paidAt")).toEqual([]);
+  });
+
+  it("menolak month yang tidak sah", () => {
+    for (const month of ["2026-13", "2026-1"]) {
+      const result = validateBackupData(paymentDataWith({ month }), db.verno);
+      expect(result.valid).toBe(false);
+      const error = result.errors.find((e) => e.table === "payments" && e.field === "month");
+      expect(error?.message).toContain("payments.p1.month");
+      expect(error?.message).toMatch(month === "2026-13" ? /01-12/ : /YYYY-MM/);
+    }
+  });
+
+  it("menolak paidAt yang bukan tanggal", () => {
+    const result = validateBackupData(paymentDataWith({ paidAt: "bukan-tanggal" }), db.verno);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.field === "paidAt" && e.message.includes("payments.p1.paidAt"))).toBe(true);
+  });
+
+  it("menolak createdAt yang bukan tanggal", () => {
+    const result = validateBackupData(paymentDataWith({ createdAt: "bukan-tanggal" }), db.verno);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.field === "createdAt" && e.message.includes("payments.p1.createdAt"))).toBe(true);
+  });
+
+  it("menolak periodStart/periodEnd terbalik", () => {
+    const result = validateBackupData(
+      paymentDataWith({ periodStart: "2026-06-30", periodEnd: "2026-06-01" }),
+      db.verno,
+    );
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.field === "periodStart" && e.message.includes("periodStart"))).toBe(true);
+  });
+
+  it("menolak periodStart/periodEnd yang bukan tanggal YYYY-MM-DD", () => {
+    const result = validateBackupData(
+      paymentDataWith({ periodStart: "2026-06-01T00:00:00.000Z" }),
+      db.verno,
+    );
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.field === "periodStart" && e.message.includes("YYYY-MM-DD"))).toBe(true);
+  });
+
+  it("menolak reportId kosong", () => {
+    const result = validateBackupData(paymentDataWith({ reportId: "" }), db.verno);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.field === "reportId" && e.message.includes("payments.p1.reportId"))).toBe(true);
+  });
+});
+
 // ── Cross-table relations ─────────────────────────────────────────
 
 describe("validateBackupData relations", () => {

@@ -275,6 +275,47 @@ describe("buildFinanceOverview — ringkasLokal", () => {
     expect(hasil.ringkasLokal).toContain("2 tagihan");
     expect(hasil.ringkasLokal).toContain("lewat jatuh tempo");
   });
+
+  it("rows hanya terkirim tidak memakai kalimat 'tidak ada tagihan' dan menyebut terkirim", () => {
+    const hasil = build({
+      rows: [makeRow({ key: "t", amount: 350_000, keadaan: "terkirim" })],
+    });
+
+    expect(hasil.ringkasLokal).not.toContain("Tidak ada tagihan yang menunggu");
+    expect(hasil.ringkasLokal).toContain("terkirim");
+    expect(hasil.ringkasLokal).toContain("belum jatuh tempo");
+    expect(hasil.piutang).toBe(350_000);
+    expect(hasil.jumlahBelumDitagih).toBe(0);
+  });
+
+  it("rows hanya draf tidak memakai kalimat 'tidak ada tagihan' dan menyebut laporan draf", () => {
+    const hasil = build({
+      rows: [makeRow({ key: "d", amount: 450_000, keadaan: "draf", asal: "laporan", tindakan: "finalkan" })],
+    });
+
+    expect(hasil.ringkasLokal).not.toContain("Tidak ada tagihan yang menunggu");
+    expect(hasil.ringkasLokal).toContain("laporan draf");
+    expect(hasil.ringkasLokal).toContain("difinalkan");
+    expect(hasil.piutang).toBe(450_000);
+    expect(hasil.jumlahBelumDitagih).toBe(0);
+  });
+
+  it("rows kosong atau semua lunas boleh tetap memakai kalimat 'tidak ada tagihan'", () => {
+    const kosong = build({ rows: [] });
+    expect(kosong.ringkasLokal).toContain("Tidak ada tagihan yang menunggu");
+    expect(kosong.piutang).toBe(0);
+    expect(kosong.jumlahBelumDitagih).toBe(0);
+
+    const lunas = build({
+      rows: [
+        makeRow({ key: "a", amount: 200_000, keadaan: "lunas" }),
+        makeRow({ key: "b", amount: 300_000, keadaan: "lunas" }),
+      ],
+    });
+    expect(lunas.ringkasLokal).toContain("Tidak ada tagihan yang menunggu");
+    expect(lunas.piutang).toBe(0);
+    expect(lunas.jumlahBelumDitagih).toBe(0);
+  });
 });
 
 describe("rupiahRingkas", () => {

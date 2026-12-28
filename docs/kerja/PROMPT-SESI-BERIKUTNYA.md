@@ -1,144 +1,245 @@
-# PROMPT - Cek tugas berikutnya dan mulai kerjakan
+# PROMPT — Sesi keputusan pemilik: F12 (sisa kunci setelah "Hapus Semua Data") & F7 (pipeline paket lintas bulan)
 
 > **Satu-satunya berkas prompt proyek ini.** Isi berkas ini diganti, bukan ditambah dengan
 > `PROMPT-*.md` baru. Bukan daftar pekerjaan; daftar tetap `PEKERJAAN.md`. Kalau ada pertentangan,
 > `ATURAN-AI.md` dan `PEKERJAAN.md` yang menang.
 >
-> **Untuk:** agen AI yang meneruskan pekerjaan. **Sifat:** inventaris sisa pekerjaan, pilih satu tugas
-> agen yang aman, lalu kerjakan sampai tuntas. **Tanggal acuan:** 2026-12-15.
-> **Versi berjalan:** 1.133.0. **Skema Dexie:** v16. **Rilis terakhir:** v1.133.0 (katalog IB + Lower Secondary Stage 7 lengkap, PK-113, D8, K15, backlog audit, e2e penuh; detail di `docs/RIWAYAT-RILIS.md`).
+> **Untuk:** agen AI sesi berikutnya. **Sifat:** sesi keputusan pemilik — **jangan mengubah kode
+> sebelum pemilik memilih opsi** di §3 dan §4; setelah dipilih, kerjakan hanya yang dipilih.
+> **Tanggal acuan:** 2026-12-28. **Versi berjalan:** 1.133.0. **Skema Dexie:** v16.
+> **HEAD acuan:** `3b3b417`. **Keadaan awal repo:** perubahan Batch 1–4 belum di-commit dan
+> berkas prompt ini — jangan di-revert.
 
 ---
 
 ## 1. Mandat
 
-1. **Cek keadaan repo** (`git status -sb`, `git log -1`, versi dari `package.json`) dan pastikan tidak ada pekerjaan lain yang sedang berjalan di working tree.
-2. **Inventaris sisa pekerjaan** dari `PEKERJAAN.md` bagian 4 dan 5 serta `SERAH-TERIMA.md` bagian 5, lalu kelompokkan menjadi:
-   - **(A) boleh dikerjakan agen sekarang** tanpa keputusan pemilik baru;
-   - **(B) butuh keputusan pemilik** (uang, perilaku pengguna, hapus data, atau membuka berkas terlarang);
-   - **(C) hanya pemilik** yang bisa membuktikan (mata di perangkat, data asli, kata sandi arsip).
-3. **Pilih satu tugas dari kelompok (A)** yang paling jelas alasannya dan tidak menambah fitur di luar daftar, lalu **kerjakan sampai tuntas** dengan bukti tes/gate.
-4. Kalau **tidak ada** tugas kelompok (A) yang aman dan terukur, **jangan mengarang pekerjaan**: laporkan daftar (B)/(C) dan berhenti.
+Audit 2026-12-28 sudah menutup seluruh temuan A-group (Batch 1–4). Tersisa **dua temuan yang
+sengaja ditahan karena butuh keputusan pemilik**:
 
-**Keluaran:** satu laporan akhir berisi inventaris sisa, tugas yang dipilih beserta alasan, perubahan, gate, bukti, keputusan yang diambil sendiri, dan batas kejujuran.
+- **F12** — kunci `localStorage` yang tersisa setelah "Hapus Semua Data" dan teks yang
+  mendampinginya (keputusan: kunci mana dibersihkan vs dipertahankan, dan apa yang dikatakan UI).
+- **F7** — papan pipeline murid paket lintas bulan yang bisa salah tahap karena
+  `src/lib/financePipeline.ts` menyaring laporan/tagihan dengan `month === <bulan terpilih>`
+  (keputusan: membuka berkas terlarang §3 secara terbatas, atau menerima sebagai batasan, atau
+  akal-akalan di lapisan lain).
 
----
+**Urutan kerja sesi ini:**
 
-## 2. Fakta yang mengikat
+1. Baca `docs/kerja/ATURAN-AI.md` (terutama §1, §3, §7, §9) lalu `PEKERJAAN.md` dan
+   `SERAH-TERIMA.md` §4.28 (Batch 4). Jalankan `git status -sb`, `git log -1`, baca versi dari
+   `package.json`.
+2. Sajikan ringkasan keputusan §3 dan §4 di bawah kepada pemilik **apa adanya** (boleh memakai
+   alat pertanyaan bila tersedia; bila tidak, tulis pertanyaan di jawaban lalu **berhenti** menunggu
+   jawaban). Jangan menebak pilihan pemilik.
+3. Bila pemilik sudah menjawab di sesi ini: kerjakan **hanya** opsi yang dipilih, dengan tes dan
+   gate. Bila pemilik belum menjawab/menolak: jangan ubah kode apa pun; laporkan status
+   "menunggu keputusan pemilik".
+4. Tanyakan juga izin opsional: (a) menjalankan `npm run e2e` / `npm run e2e:uiux` (butuh izin
+   sandbox penuh); (b) commit perubahan Batch 1–4 + sesi ini (tanpa `git add -A`; berkas ditambah
+   satu per satu). Kerjakan hanya yang diizinkan.
 
-| Hal | Kenyataan |
-|---|---|
-| Repo | `les-ko-lui/` di dalam `Private Tutor/`; akar workspace bukan repo git |
-| Stack | React + TypeScript + Vite, Dexie/IndexedDB **v16**, PWA, tanpa API data |
-| Versi | `1.132.0` dibaca dari `package.json` |
-| Rilis terakhir | commit `224c152` — `release: v1.132.0 - Kondisi tiga blok, simulasi 45 lulus, katalog PNG dirapikan` |
-| Keadaan kode | v1.132.0: K14 Opsi B terpasang di langkah Kondisi (tiga blok); simulasi 45 lulus; 57 PNG usang dihapus. Sebelumnya: PK-016–PK-019 selesai; cockpit PK-011–PK-015 selesai (v1.129.0); K8–K17 selesai (v1.130.0); integritas tagihan K1–K7 selesai (v1.127.0) |
-| Sandbox | suite/build butuh `$env:NODE_OPTIONS = "--require=../.dsh-vitest-shim.cjs"` dalam proses PowerShell yang sama, jalur relatif |
-| Perintah gate | `npx tsc -b` · `npx eslint .` · `npm run test:sandbox` · `npm run build` · `npm run check:docs` |
-| E2E | `npm run e2e` dan `npm run e2e:uiux` berbagi port 5174, berurutan, butuh izin sandbox penuh |
-| Data asli | **tidak boleh dipakai** untuk pengujian; gunakan fixture sintetis/salinan |
-| Kata sandi arsip | tidak tersedia; jangan menebak, menuliskan, atau memintanya |
-
-**Sebelum menyentuh berkas apa pun:** baca `docs/kerja/ATURAN-AI.md` (terutama §1, §3, §7, §9), lalu `git status -sb` dan `git log -1`. Perlakukan perubahan yang sudah ada sebagai pekerjaan sesi lain: jangan `reset`, `checkout`, atau menghapusnya.
-
----
-
-## 3. Yang sudah selesai - jangan diulang
-
-- **PK-016–PK-019 alur Laporan ↔ Tagihan ↔ Uang** (rilis v1.131.0, commit fitur `37de0dc`, `7e35589`, `128f464`, `9069be6`):
-  PK-016 satu pintu `issueReportInvoice` + dialog keputusan/tautan bersama; PK-017 papan pipeline murid paket membuka antrean paket tanpa mengubah `src/lib/financePipeline.ts`; PK-018 keadaan `draf` di `financeRows`/Uang/Beranda; PK-019 filter murid + sorot laporan dari `studentId`/`reportId` URL di tab Tagihan.
-- **Keputusan K18–K24 (2026-12-15, rilis v1.132.0):** K14 Opsi B terpasang (`KondisiStep`: Pengamatan skor · Konteks sesi · Pemahaman & tindak lanjut; D27 tetap, `ResponseStep` hanya kartu skor); K15 diukur dulu — sebaran alami belum dapat disimpulkan, rumus D27 tidak diubah; simulasi sintetis 45-A lulus (pindah murid seri "Sesi ini" lalu dicatat memakai tarif baru) dan pemilik menyatakan pengujian dianggap berhasil (revisi bila berulang); D5 tetap belum terverifikasi; Lower Secondary Science tetap katalog awal; 57 PNG usang dihapus, 98 PNG yang masih dihasilkan spec tetap dilacak; butir manual 45 ditutup atas pernyataan pemilik.
-- **Putaran 2026-12-15 (rilis v1.133.0):** PK-113 mendapat tes regresi repo total 0; D8 ditutup dengan antrean serial `src/dev/seedQueue.ts`; backlog audit tampilan 2026-10-01 ditutup setelah triase; K15 diukur atas ekspor 2026-08-23 (indikator P/N tidak tersedia, rumus D27 tetap); D5 diverifikasi terhadap kerangka resmi publik dan unit katalog IB ditambah (Biologi/Kimia/Fisika DP 2025, lima Bahasa B, TOK); seluruh 72 learning objective Lower Secondary Science Stage 7 dipasang; `e2e` penuh dijalankan. **Jangan diulang.**
-- **Rencana cockpit PK-011–PK-015** (`docs/arsip/RENCANA-COCKPIT.md`): semua item selesai dan dirilis v1.129.0.
-- **Keputusan K8–K17** selesai dan dirilis v1.130.0: PK-107/PK-104/PK-108/PK-109/PK-110 ditutup sesuai keputusan; pemilih sub-layar Keuangan permanen (K13); opsi pemetaan kondisi dan ukuran skor ditulis tanpa mengubah skor (K14–K15); atribusi topik Nasional dipisahkan (K16); katalog Cambridge 163/163 dengan sumber silabus resmi (K17).
-- **Gelombang 3 / K1–K7** (integritas tagihan, statusless, no-show, kunci uang audit, foto laporan final) selesai sebagai v1.127.0; **jangan mengubah keputusan K1–K7**.
-- **Audit laporan 2026-12-13**: 1A/2A, 3B, 4A, 5B, 6, 7, 8B ditutup sebagai v1.126.0.
-- **Pembersihan dokumen 2026-12-15**: status basi di `PEKERJAAN.md`, `AUDIT-2026-12-13-LAPORAN-TAGIHAN.md`, `SERAH-TERIMA.md`, `CHEATSHEET.md`, dan `README.md` sudah diselaraskan. PK-113 sudah tertutup pada kode; sisa PK-113 hanya tes regresi repo khusus total 0.
+**Keluaran:** laporan akhir berisi keputusan pemilik yang diterima, berkas yang berubah (bila ada),
+tes/gate, dan batas kejujuran.
 
 ---
 
-## 4. Inventaris sisa yang harus diperiksa ulang
+## 2. Keadaan awal & baseline
 
-Baris-baris ini adalah kandidat dari dokumen; **verifikasi dulu ke `PEKERJAAN.md` dan kode** karena sebagian baris lama bisa sudah ditutup di baris lain.
-
-**Kandidat (A) - bisa dikerjakan agen bila tidak menyentuh berkas terlarang:**
-
-**Tidak ada kandidat (A) yang tersisa dari daftar ini.** PK-113 (tes regresi laporan total 0), D8 (antrean serial pemuat data contoh), dan backlog audit tampilan 2026-10-01 sudah ditutup 2026-12-15. Kandidat (A) baru belum diinventarisasi; baca `PEKERJAAN.md` §4.
-
-**Butuh keputusan pemilik / tidak boleh dikerjakan tanpa izin baru:**
-
-- **PK-108 dan berkas terlarang lain di `ATURAN-AI.md` §3** — jangan disentuh tanpa keputusan baru.
-- Perubahan skema (tetap v16), penambahan pustaka, perubahan `playwright.config.ts`/`vite.config.ts`, mode gelap, CI, dan penjaga baru di luar alasan uang/data/regresi nyata.
-- **Panduan IB lengkap (berbayar)** — verifikasi D5 2026-12-15 berhenti di tingkat kerangka resmi publik (halaman kurikulum + Subject Brief); panduan lengkap Programme Resource Centre/IB Store tidak diakses. Jangan mengklaim setiap sub-topik/LO lengkap tanpa dokumen itu.
-- **Cambridge Lower Secondary Science Stage 8/9** — Stage 7 sudah lengkap 72 learning objective; Stage 8/9 belum dipasang. Menambahkannya membutuhkan pemilihan cakupan oleh pemilik.
-
-**Hanya pemilik / belum bisa dibuktikan mesin:**
-
-- Pemeriksaan mata di perangkat pemilik atas tampilan v1.132.0; pemilik menyatakan pengujian dianggap berhasil pada 2026-12-15 (K24) dan akan mengajukan revisi bila ada kekurangan. Keadaan daftar periksa diukur dengan `npm run check:docs`, bukan dihitung dari prosa.
-- Rekonsiliasi data asli (kata sandi arsip tidak tersedia); bukti runtime P8 (`moneyGate`) belum dijalankan.
-- `npm run e2e` penuh sudah dijalankan 2026-12-15 (hasil di §4.24 `SERAH-TERIMA.md`); `e2e:uiux` juga dijalankan. Perilaku perangkat pemilik tetap tidak dibuktikan mesin.
-- **K15 (P/N):** frekuensi pasangan (P, N) belum dapat diukur karena ekspor 2026-08-23 tidak memuat indikator kondisi; diperlukan ekspor/backup berindikator. Rumus D27 tetap dan tidak ada backfill.
-- WhatsApp nyata, PWA di perangkat, kamera, unduhan, cetak, kuota penyimpanan perangkat.
+- Repo: `les-ko-lui/` di dalam `Private Tutor/`; akar workspace bukan repo git.
+- HEAD: `3b3b417` (`release: v1.133.0 ...`). Versi `1.133.0`, skema Dexie `v16`.
+- Batch 1–4 sudah selesai di working tree dan lulus gate terakhir (Batch 4, log
+  `.design-audit/audit/2026-12-28/batch4-*.log`):
+  - `npx tsc -b` exit 0
+  - `npx eslint .` exit 0
+  - `npm run test:sandbox` **144 berkas / 1.949 tes lulus** (`batch4-suite.log`, 2026-12-28)
+  - `npm run build` exit 0
+  - `npm run check:docs` exit 0 (45 butir: ✅44 ⏭1; 80 md; 349 tautan; 0 rusak)
+  - `node scripts/check-docs.mjs` exit 0 (simulasi R2 lulus; `batch4-simulation.log`)
+  - Catatan: `.design-audit-suite.json` sengaja tetap berisi angka lama 1.896 (byte-identik);
+    baseline sah = **1.949** dari `batch4-suite.log`.
+- `npm run e2e` dan `npm run e2e:uiux` **belum dijalankan** dan butuh izin sandbox penuh.
+- Perubahan belum di-commit ada di working tree (Batch 1–4), termasuk berkas baru
+  `src/lib/safeStorage.ts` dan `src/__tests__/safeStorage.test.ts`.
+- Data asli tidak boleh dipakai; gunakan fixture sintetis. Kata sandi arsip tidak tersedia.
 
 ---
 
-## 5. Langkah kerja yang diminta
+## 3. Keputusan F12 — kunci `localStorage` setelah "Hapus Semua Data"
 
-1. **Cek awal:** `git status -sb`, `git log -1`, `node -p "require('./package.json').version"`.
-2. **Verifikasi ringan sebelum memilih tugas:** `npx tsc -b` dan `npm run check:docs` (jangan jalankan suite penuh tanpa alasan; angka di `.design-audit-suite.json` harus sesuai run nyata).
-3. **Pilih satu tugas kelompok (A)** dan tulis alasannya dalam satu kalimat. Bila tugas menyentuh berkas terlarang atau mengubah uang/perilaku/hapus data, pindahkan ke kelompok (B) dan pilih yang lain.
-4. **Kerjakan tugas itu sampai tuntas:** mulai dari tes fokus, jangan menambah fitur di luar tugas, jangan menambah pustaka, jangan menaikkan skema, jangan mengubah keputusan final. Buat goal dan todos sebelum menyentuh berkas; tutup goal setelah selesai.
-5. **Gate akhir sekali di akhir** (dari `les-ko-lui/`):
-   ```powershell
-   $env:NODE_OPTIONS = "--require=../.dsh-vitest-shim.cjs"
-   npx tsc -b
-   npx eslint .
-   npm run test:sandbox
-   npm run build
-   npm run check:docs
-   ```
-   Jalankan `npm run e2e` / `npm run e2e:uiux` hanya bila tersedia izin sandbox penuh dan relevan dengan tugas/permintaan pemilik; setelah `npm run e2e`, pulihkan gambar tangkapan layar yang ikut dilacak git.
-6. **Perbarui dokumen** yang benar-benar terdampak (`PEKERJAAN.md` baris riwayat, `SERAH-TERIMA.md`, atau `.design-audit-suite.json` setelah suite nyata). Jangan menomori ulang bagian dokumen. Dokumen selesai/usang dipindahkan ke `docs/arsip/` dengan banner + satu baris di `arsip/README.md`; jangan menghapus dokumen kontrak/arsip.
-7. **Commit hanya bila diminta atau bila pola sesi memintanya:** tambahkan berkas satu per satu (jangan `git add -A`), lalu laporkan. Hapus sisa eksekusi di akar repo/`docs/` sebelum menutup tugas; bukti yang masih dirujuk boleh tinggal di `.design-audit/audit/<tanggal>/`.
+**Fakta (hasil audit statis 2026-12-28, masih berlaku):**
+
+- `src/screens/settings/dangerZoneActions.ts:29` hanya menghapus
+  `leskolui_last_auto_backup_prompt` setelah membersihkan 12 tabel Dexie dan menulis audit reset.
+- Teks `src/screens/settings/DangerZoneSection.tsx:55–58` menyatakan yang tetap ada hanya berkas
+  backup (termasuk di Google Drive) dan kata sandi enkripsi backup yang mungkin tersimpan di
+  browser.
+- Kunci `localStorage` lain yang ada di kode dan **tidak** ikut dihapus:
+  - `leskolui_relay_secret` (`src/screens/settings/backupHandlers.ts`, `BackupSection.tsx`,
+    `src/lib/driveBackup.ts`)
+  - `leskolui_drive_auto` dan `leskolui_drive_pass` (`src/App.tsx`, `backupHandlers.ts`) — yang
+    kedua adalah kata sandi enkripsi backup (sudah disebut di teks)
+  - `leskolui:ai-pricing:v1` (`src/lib/aiPricingSource.ts:22`) dan `leskolui:ai-kurs:v1`
+    (`src/lib/aiKurs.ts:21`)
+  - `leskolui-last-seen-version` (`src/components/ChangelogModal.tsx:6`)
+  - `leskolui_nag_snooze_until` (`src/App.tsx:37`) dan `leskolui_install_snooze_until`
+    (`src/lib/pwaInstall.ts:15`)
+  - `attention_inbox_collapsed` (`src/screens/home/AttentionInbox.tsx:22`)
+  - `pin_lockout` (`src/lib/pinLockout.ts:3`)
+  - `leskolui_pin_reset_pending` (`src/lib/pinReset.ts:25`) — **wajib tetap ada** setelah reset
+    agar ajakan memasang PIN baru muncul (G3-10 butir 3); jangan dihapus.
+- `leskolui_chunk_reload` di `src/components/PwaPrompts.tsx` adalah `sessionStorage`, bukan
+  `localStorage`.
+
+**Pilihan untuk pemilik (minta satu):**
+
+- **F12-A (disarankan — bersihkan cache/rahasia aplikasi, simpan passphrase):** saat reset, hapus
+  `leskolui_relay_secret`, `leskolui_drive_auto`, `leskolui:ai-pricing:v1`,
+  `leskolui:ai-kurs:v1`, `leskolui-last-seen-version`, `leskolui_nag_snooze_until`,
+  `leskolui_install_snooze_until`, `attention_inbox_collapsed`, `pin_lockout` (plus yang sudah
+  dihapus); **pertahankan** `leskolui_drive_pass` dan `leskolui_pin_reset_pending`. Perbarui teks
+  `DangerZoneSection` agar akurat (sebut passphrase tetap ada, pengaturan backup Drive/relay
+  direset sehingga perlu diatur ulang bila ingin backup Drive lagi).
+- **F12-B (paling bersih):** seperti A, tetapi **hapus juga** `leskolui_drive_pass`; teks
+  diperbarui: setelah reset tidak ada kata sandi backup yang tersisa di browser (berkas backup di
+  Drive/unduhan tetap ada).
+- **F12-C (pertahankan semua, cukup jujurkan teks):** tidak menghapus kunci tambahan; perbarui teks
+  agar menyebut semua yang tetap ada (rahasia relay, pengaturan Drive + passphrase, cache
+  tarif/kurs AI, versi terlihat, snooze pengingat, status lipat kotak, kunci lockout PIN).
+- **F12-D:** tunda / tidak ubah sekarang.
+
+**Bila dipilih A/B/C — syarat implementasi:**
+
+- Tambahkan daftar kunci yang dibersihkan di dekat `dangerZoneActions.ts` (pakai helper storage
+  aman / try-catch; jangan melempar bila storage diblokir), lalu panggil di
+  `jalankanResetSemuaData()` sebelum/bersamaan `tandaiPinBelumDibuat()` — pastikan
+  `PIN_RESET_PENDING_KEY` tidak ikut terhapus.
+- Perbarui teks `DangerZoneSection.tsx` agar sama persis dengan perilaku.
+- **Tes:** perluas tes reset (mis. `src/__tests__/pinResetInvite.test.ts` atau tes reset yang ada;
+  memakai storage palsu bila perlu): kunci yang dipilih benar-benar hilang, kunci yang
+  dipertahankan tetap ada, `leskolui_pin_reset_pending` tetap ditulis, audit `data.reset` tetap
+  ada; jangan pakai data asli.
+- Jangan mengubah tabel yang dibersihkan (12 tabel) atau skema.
 
 ---
 
-## 6. Larangan
+## 4. Keputusan F7 — papan pipeline murid paket lintas bulan
 
-1. Jangan mengulang pekerjaan PK-016–PK-019, cockpit PK-011–PK-015, K8–K17, atau rilis yang sudah ada; jangan menaikkan versi untuk perubahan yang sudah ada di versi sebelumnya.
-2. Jangan mengubah keputusan final (B1–B4, D1–D29, K1–K17, 1A/2A/3B/4A/5B/6/7/8B).
-3. Jangan menyentuh `src/db/db.ts`, `src/lib/crypto.ts`, isi `formatRupiah()`, `src/lib/waBilling.ts`, `src/lib/invoicePresentation.ts` (kecuali D19), `src/lib/engagement.ts` (kecuali batas D26–D28), `src/lib/finance.ts`, `src/lib/financePipeline.ts`, `src/lib/csv.ts`, `src/template/`, `STEP_META`, prompt `aiClient.ts` di luar D12/D19/D29.
-4. Jangan menambah pustaka, mengubah `playwright.config.ts`/`playwright.uiux.config.ts`/`vite.config.ts` (kecuali D10), jumlah langkah wizard, mode gelap, atau CI.
-5. Jangan memakai data asli atau kata sandi arsip; gunakan fixture sintetis.
-6. Jangan memasang unique index atau menaikkan skema; skema tetap **v16**.
-7. Jangan menulis "void"; tidak ada status itu.
-8. Jangan `git add -A`, jangan reset total (D14), jangan membuat berkas `PROMPT-*.md` baru; prompt hanya di berkas ini.
-9. Jangan menyalin log panjang ke laporan; tunjuk path berkas log.
-10. Jangan mengklaim menjalankan sesuatu yang tidak dijalankan; tulis "belum terbukti".
+**Fakta (hasil audit statis 2026-12-28, masih berlaku):**
+
+- `src/lib/financePipeline.ts:100–103` (`buildStudentPipeline`) menyaring laporan dan tagihan
+  murid dengan `r.month === month` / `p.month === month`.
+- Untuk murid `session_count` dengan paket lintas bulan yang ditagih di bulan anchor berbeda
+  (mis. sesi Jan–Feb, laporan/invoice ber-`month` Jan), papan untuk Februari tidak melihat
+  laporan/tagihan itu; `paketDiAntrean`/`tahapPapan` (`src/screens/payments/pipelineAction.ts:59–70`)
+  lalu bisa menampilkan "Antrean paket" atau `create-report` padahal sesi sudah tertagih.
+- `src/lib/financePipeline.ts` termasuk berkas terlarang §3 (`ATURAN-AI.md:84`), jadi mengubahnya
+  butuh keputusan/pengecualian pemilik.
+- `listBillableSessionsForMonth` mengembalikan sesi billable berdasarkan tanggal sesi, dan papan
+  menerima `reports`/`payments` dari Ringkasan Keuangan (semua laporan/tagihan), jadi data yang
+  dibutuhkan untuk mengenali cakupan lintas bulan sudah tersedia di input.
+
+**Pilihan untuk pemilik (minta satu):**
+
+- **F7-A (disarankan — buka §3 secara terbatas):** izinkan perubahan **hanya** pada
+  `src/lib/financePipeline.ts` (`buildStudentPipeline`) untuk mengenali laporan yang
+  `sessionIds`-nya beririsan dengan sesi billable bulan terpilih (termasuk laporan
+  `session_count` lintas bulan), dan tagihan yang `reportId`-nya milik laporan itu atau `month`-nya
+  sama; perilaku murid bulanan/manual yang sudah ada tidak berubah. Tambahkan tes di
+  `src/__tests__/financePipeline.test.ts` untuk skenario paket lintas bulan (Jan–Feb, invoice Jan,
+  papan Februari) dan pastikan `financePipelineAction.test.tsx` tetap lulus. Tidak ada perubahan
+  skema/UI lain.
+- **F7-B (tanpa membuka §3):** terima sebagai batasan yang diketahui; catat di
+  `docs/kerja/SERAH-TERIMA.md` bagian batas (dan bila perlu baris di `PEKERJAAN.md`) tanpa
+  mengubah kode.
+- **F7-C (lapisan papan saja, tanpa §3):** kompensasi di `RingkasanTab.tsx`/`pipelineAction.ts`
+  (mis. memberi konteks cakupan paket ke papan) — perubahan lebih besar dan berisiko menyimpang
+  dari definisi `buildStudentPipeline`; hanya bila pemilik memilih ini secara eksplisit, jelaskan
+  konsekuensinya dulu.
+- **F7-D:** tunda / tidak ubah sekarang.
+
+**Bila dipilih A — syarat implementasi:**
+
+- Jangan menyentuh berkas terlarang §3 lainnya; hanya `financePipeline.ts` yang dibuka terbatas
+  untuk F7. Jangan mengubah keputusan D1–D29/K1–K28, skema, atau komponen UI kecuali perlu.
+- Tes harus membuktikan: papan Februari untuk paket Jan–Feb yang sudah berinvoice Jan tidak lagi
+  menawarkan `create-report`/"Antrean paket" untuk sesi yang sudah tercakup; murid bulanan/manual
+  dengan laporan/tagihan bulan terpilih tetap berperilaku sama; paket yang memang belum ditagih
+  tetap diarahkan ke antrean paket; `nextAction` lain (`send-wa`, `create-invoice`, `confirm-report`,
+  `share-report`) tidak berubah.
+
+---
+
+## 5. Batasan & larangan
+
+1. Sebelum pemilik memilih, **jangan mengubah kode/berkas apa pun** (kecuali bila hanya menulis
+   laporan sesi ini; lebih baik tidak menyentuh berkas bila menunggu).
+2. Jangan menyentuh berkas terlarang §3 selain pengecualian F7-A yang dipilih eksplisit oleh
+   pemilik: `src/db/db.ts`, `src/lib/crypto.ts`, isi `formatRupiah()`, `src/lib/waBilling.ts`,
+   `src/lib/invoicePresentation.ts`, `src/lib/engagement.ts` (kecuali D26–D28),
+   `src/lib/finance.ts`, `src/lib/financePipeline.ts`, `src/lib/csv.ts`, seluruh `src/template/`,
+   `STEP_META`, prompt `aiClient.ts` di luar D12/D19/D29.
+3. Jangan menambah pustaka, mengubah config (`playwright*.ts`, `vite.config.ts`), mode gelap/CI,
+   atau memakai data asli. Skema tetap **v16**; tanpa unique index/migrasi/backfill.
+4. Jangan `git add -A`, jangan reset total (D14), jangan membuat berkas `PROMPT-*.md` baru; prompt
+   hanya di berkas ini. Jangan mengubah `PROMPT-SESI-BERIKUTNYA.md` selain bila pemilik meminta
+   prompt baru.
+5. Jangan menaikkan versi/rilis (`package.json`, `src/lib/version.ts`, `docs/RIWAYAT-RILIS.md`)
+   kecuali diminta pemilik.
+6. Jangan commit/push kecuali pemilik memberi izin di sesi ini; bila commit: tambahkan berkas satu
+   per satu.
+7. Jangan menyalin log panjang ke percakapan; alihkan ke
+   `.design-audit/audit/<tanggal>/*.log` lalu laporkan ringkasan dan path-nya.
+8. Jangan mengklaim lulus/terbukti tanpa keluaran perintah; tulis "belum terbukti" bila belum.
+9. Bila alat goal/todo tersedia, pakai sebelum menyentuh berkas dan tutup setelah selesai; bila
+   tidak tersedia, catat sebagai batas.
+
+---
+
+## 6. Verifikasi & gate (hanya bila ada perubahan kode)
+
+Jalankan tes fokus lebih dulu, lalu gate lengkap sekali di akhir dari `les-ko-lui/` dalam proses
+PowerShell yang sama:
+
+```powershell
+$env:NODE_OPTIONS = "--require=../.dsh-vitest-shim.cjs"
+npm run test:sandbox -- src/__tests__/pinResetInvite.test.ts src/__tests__/financePipeline.test.ts src/__tests__/financePipelineAction.test.tsx
+npx tsc -b
+npx eslint .
+npm run test:sandbox
+npm run build
+npm run check:docs
+```
+
+(Sesuaikan nama berkas fokus dengan berkas tes yang benar-benar disentuh/ditambah. E2E hanya bila
+pemilik memberi izin sandbox penuh; setelah `npm run e2e` pulihkan PNG yang ikut dilacak git; bila
+tidak, tulis "belum dijalankan".)
+
+**Dokumen bila ada perubahan kode** (tanpa menomori ulang bagian): `PEKERJAAN.md` satu baris
+riwayat 2026-12-28 untuk Batch 5, `SERAH-TERIMA.md` kepala + §4.29 + satu baris riwayat §6
+(versi tetap 1.133.0). Bila hanya mencatat batasan F7-B, catat di `SERAH-TERIMA.md` bagian batas
+tanpa nomor bagian baru bila tidak perlu.
 
 ---
 
 ## 7. Batas kejujuran yang wajib disebut
 
-- Tampilan terbaru dan perubahan PK-016–PK-019/K8–K17 belum tentu sudah dilihat pemilik di perangkat.
-- Playwright membuktikan tampilan di peramban, bukan di perangkat pemilik.
-- `npm run e2e` penuh dan `e2e:uiux` sudah dijalankan 2026-12-15; hasilnya di §4.24 `SERAH-TERIMA.md`.
-- D5 diverifikasi hanya pada tingkat kerangka resmi publik; panduan IB lengkap berbayar tidak diakses.
-- K15: ekspor 2026-08-23 tidak memuat indikator P/N; keadilan D27 belum dapat disimpulkan dan rumus tidak diubah.
-- Rekonsiliasi data asli tidak dijalankan; kata sandi arsip tidak tersedia.
-- Snapshot lama tanpa rincian sesi hanya bisa diperiksa totalnya.
-- `check:docs` membaca catatan rilis/artefak suite, bukan jumlah tes terkini; angka tes diambil dari keluaran `npm run test:sandbox`.
-- PIN Keuangan adalah gerbang tampilan, bukan enkripsi database.
-- Status butir manual hanya ditutup atas pernyataan/pemeriksaan pemilik; `check:docs` menghitung tandanya, bukan menggantikan pemeriksaan mata.
+- Keputusan F12/F7 adalah keputusan pemilik; agen tidak boleh memilih sepihak, apalagi membuka
+  berkas terlarang §3 tanpa pengecualian eksplisit.
+- Temuan F12/F7 berasal dari audit statis 2026-12-28, bukan reproduksi runtime/browser.
+- `npm run e2e` / `npm run e2e:uiux` belum dijalankan untuk Batch 4 (dan sesi ini kecuali
+  diizinkan + dijalankan).
+- Perilaku perangkat pemilik (PWA, kamera, unduhan, cetak, WhatsApp, kuota) serta rekonsiliasi data
+  asli tetap di luar jangkauan mesin.
+- Perubahan Batch 1–4 masih di working tree yang sama dan belum di-commit.
 
 ---
 
 ## 8. Format laporan akhir
 
-1. **Inventaris sisa** - kelompok (A) agen / (B) butuh keputusan / (C) hanya pemilik.
-2. **Tugas yang dipilih** - satu paragraf alasan dan lingkup.
-3. **Apa yang berubah** - berkas dan perilaku.
-4. **Gate** - perintah dan hasil ringkas (lulus/gagal, jumlah tes, versi).
-5. **Yang belum terbukti** - daftar jujur.
-6. **Keputusan yang diambil sendiri** - satu baris alasan tiap keputusan.
-7. **Status** - selesai / menunggu keputusan pemilik / siap rilis.
+1. **Keputusan pemilik** — opsi F12 dan F7 yang dipilih (atau "belum dijawab").
+2. **Berkas & perubahan** — daftar berkas dan perilaku yang berubah (atau "tidak ada perubahan").
+3. **Bukti tes** — nama tes baru/diubah dan hasilnya (bila ada perubahan).
+4. **Gate** — perintah, exit code, jumlah tes/berkas, versi (bila ada perubahan).
+5. **Belum terbukti** — daftar jujur (termasuk e2e, batasan yang dipilih).
+6. **Status** — selesai / menunggu keputusan pemilik.

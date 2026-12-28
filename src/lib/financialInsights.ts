@@ -1,5 +1,5 @@
 import { daysToPayProxy, invoiceAgeDays } from "./finance";
-import type { PaymentStatus } from "../db/types";
+import { reportStatus, type PaymentStatus, type ReportStatus } from "../db/types";
 
 export interface FinancialHistoryMonth {
   potensi: number;
@@ -60,7 +60,7 @@ export interface InsightContext {
 
 export function buildInsightContext(args: {
   payments: readonly { studentId: string; totalCost: number; status: PaymentStatus; month: string; dueAt?: string; periodEnd?: string; paidAt?: string }[];
-  reports: readonly { studentId: string; status?: string; pdfGeneratedAt?: string }[];
+  reports: readonly { studentId: string; status?: ReportStatus; pdfGeneratedAt?: string; sharedAt?: string }[];
   students: readonly { id: string; name: string }[];
   month: string;
   today?: string;
@@ -72,7 +72,7 @@ export function buildInsightContext(args: {
   const collectionRate = totalBilled > 0 ? Math.round((invoicePaid / totalBilled) * 100) : undefined;
 
   const unsharedFinalReports = reports.filter(
-    (r) => r.status !== "draft" && !r.pdfGeneratedAt,
+    (r) => reportStatus(r) === "confirmed" && !r.pdfGeneratedAt && !r.sharedAt,
   ).length;
 
   // Aged piutang — hitung dari periodEnd atau fallback akhir bulan

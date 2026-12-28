@@ -54,7 +54,10 @@ export default function DangerZoneSection({ onRequirePin, onPurgeCancelled }: Da
         </p>
         <p className="text-xs text-[var(--ink-muted)]">
           Yang tetap ada: berkas backup yang sudah Anda unduh (termasuk yang di Google Drive) dan
-          kata sandi enkripsi backup yang mungkin tersimpan di browser ini.
+          kata sandi enkripsi backup yang mungkin tersimpan di browser ini. Pengaturan backup Drive
+          dan relay ikut direset (termasuk rahasia relay), begitu juga cache tarif/kurs AI, penanda
+          versi terlihat, penunda pengingat, status lipat kotak perhatian, dan kunci lockout PIN —
+          atur ulang backup Drive bila ingin memakainya lagi.
         </p>
 
         <button

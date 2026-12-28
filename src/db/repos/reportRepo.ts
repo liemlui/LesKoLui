@@ -184,6 +184,12 @@ export async function discardReport(id: string): Promise<void> {
   if (report && reportStatus(report) === "confirmed") {
     throw new Error("Laporan final tidak dapat dihapus. Batalkan tagihannya lalu buka kunci laporan.");
   }
+  const linked = await db.payments.where("reportId").equals(id).count();
+  if (linked > 0) {
+    throw new Error(
+      "Laporan draft masih punya tagihan tertaut. Batalkan atau lepaskan tagihannya lebih dulu sebelum menghapus laporan.",
+    );
+  }
   await db.reports.delete(id);
 }
 

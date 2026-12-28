@@ -97,10 +97,17 @@ export function buildStudentPipeline({
   for (const student of students) {
     const monthSessions = (sessionsByStudent.get(student.id) ?? [])
       .filter((s) => s.date.startsWith(month));
+    // F7 (keputusan pemilik 2026-12-28): laporan paket lintas bulan (mis. sesi
+    // Jan–Feb ditagih di Jan) tetap dikenali di papan Februari lewat irisan
+    // sessionIds dengan sesi billable bulan terpilih; tagihannya dikenali lewat
+    // reportId laporan itu atau month yang sama. Murid bulanan/manual tetap
+    // berperilaku seperti sebelumnya karena laporan mereka ber-month sesuai sesi.
+    const monthSessionIds = new Set(monthSessions.map((s) => s.id));
     const monthReports = (reportsByStudent.get(student.id) ?? [])
-      .filter((r) => r.month === month);
+      .filter((r) => r.month === month || r.sessionIds.some((id) => monthSessionIds.has(id)));
+    const monthReportIds = new Set(monthReports.map((r) => r.id));
     const monthPayments = (paymentsByStudent.get(student.id) ?? [])
-      .filter((p) => p.month === month);
+      .filter((p) => p.month === month || Boolean(p.reportId && monthReportIds.has(p.reportId)));
 
     const hasActivity =
       monthSessions.length > 0 || monthReports.length > 0 || monthPayments.length > 0;

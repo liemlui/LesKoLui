@@ -13,6 +13,7 @@ import { logAudit } from "./auditRepo";
 import { compareSessionsChronologically, isBillableSession } from "./sessionRepo";
 import { isValidCurrencyAmount } from "../../lib/money";
 import { defaultInvoiceDueAt, invoiceDueAt, isValidYmd } from "../../lib/finance";
+import { tanggalPembayaran } from "../../lib/paymentHistory";
 import { ensureReportExplicitlyConfirmed } from "./reportRepo";
 
 // Re-export types for convenience
@@ -42,6 +43,19 @@ async function getUnlinkedMonthPayment(
     .equals([studentId, month])
     .filter((payment) => !payment.reportId)
     .first();
+}
+
+/**
+ * Tagihan paket tidak boleh terbit diam-diam bila di bulan target sudah ada
+ * tagihan belum tertaut (manual, PAID, atau otomatis lama) untuk murid yang
+ * sama. Dua batch paket sah yang masing-masing sudah tertaut laporan tetap
+ * boleh berbagi bulan.
+ */
+function unlinkedMonthConflictError(studentName: string, month: string): Error {
+  return new Error(
+    `Sudah ada tagihan ${studentName} untuk ${monthLabel(month)} yang belum tertaut laporan. `
+    + "Pilih bulan lain, tautkan tagihan lama ke laporannya, atau batalkan tagihan lama lebih dulu.",
+  );
 }
 
 export type ManualPaymentInput = Omit<
@@ -253,6 +267,10 @@ async function syncReportPaymentRecord(
   // The compound index is not unique. Find the unlinked row explicitly instead
   // of accepting getPayment()'s first (possibly report-linked) match.
   const unlinkedMonthPayment = await getUnlinkedMonthPayment(report.studentId, report.month);
+  if (report.billingMode === "session_count" && unlinkedMonthPayment) {
+    const student = await db.students.get(report.studentId);
+    throw unlinkedMonthConflictError(student?.name ?? report.studentId, report.month);
+  }
   const fullMonth = report.billingMode !== "session_count"
     && report.periodStart === `${report.month}-01`
     && report.periodEnd === monthRange(report.month).end;
@@ -305,7 +323,7 @@ async function syncReportPaymentRecord(
 export async function syncReportPayment(
   report: ReportPaymentInput
 ): Promise<void> {
-  await db.transaction("rw", db.payments, async () => {
+  await db.transaction("rw", db.payments, db.students, async () => {
     const linked = await listPaymentsByReport(report.id);
     if (linked.length > 1) {
       throw new Error(
@@ -380,6 +398,9 @@ export async function issueReportInvoice(
   return db.transaction("rw", db.students, db.reports, db.payments, db.auditLog, async () => {
     let report = await db.reports.get(reportId);
     if (!report) throw new Error("Laporan tidak ditemukan");
+    if (reportStatus(report) === "draft") {
+      throw new Error("Laporan masih draft. Finalkan laporan sebelum menerbitkan tagihan.");
+    }
     if (report.billingMode === "session_count") {
       throw new Error("Tagihan paket diterbitkan dari Keuangan, bukan dari layar Laporan.");
     }
@@ -434,6 +455,9 @@ export async function linkUnlinkedInvoiceToReport(paymentId: string, reportId: s
     if (payment.reportId) throw new Error("Tagihan ini sudah terhubung ke laporan");
     let report = await db.reports.get(reportId);
     if (!report) throw new Error("Laporan tidak ditemukan");
+    if (reportStatus(report) === "draft") {
+      throw new Error("Laporan masih draft. Finalkan laporan sebelum menautkan tagihan.");
+    }
     if (payment.studentId !== report.studentId) {
       throw new Error("Tagihan dan laporan menunjuk murid yang berbeda");
     }
@@ -652,17 +676,11 @@ async function createSessionCountInvoiceAtomic(
     if (!billingMonthOptions(selected).includes(month)) {
       throw new Error(`Bulan ${monthLabel(month)} tidak tercakup dalam sesi paket ini`);
     }
-    if (options.month !== undefined && month !== defaultMonth) {
-      const existingMonthPayment = await db.payments
-        .where("[studentId+month]")
-        .equals([studentId, month])
-        .first();
-      if (existingMonthPayment) {
-        throw new Error(
-          `Sudah ada tagihan ${student.name} untuk ${monthLabel(month)}. `
-          + "Pilih bulan lain atau batalkan tagihan lama lebih dulu.",
-        );
-      }
+    // Cek bentrok berlaku untuk semua bulan tagihan — termasuk bulan default
+    // dan pilihan yang sama dengan default. Hanya tagihan belum tertaut yang
+    // memblokir; tagihan batch paket sah yang sudah punya reportId tidak.
+    if (await getUnlinkedMonthPayment(studentId, month)) {
+      throw unlinkedMonthConflictError(student.name, month);
     }
     const totalHours = selected.reduce((sum, session) => sum + session.durationHours, 0);
     const totalCost = selected.reduce((sum, session) => sum + session.cost, 0);
@@ -1665,7 +1683,14 @@ export function allocatePaymentToMonths(
       weights.set(month, (weights.get(month) ?? 0) + session.cost);
     }
     if (weights.size > 0) {
-      return proportionalAllocation(payment.totalCost, weights);
+      let totalWeight = 0;
+      for (const weight of weights.values()) totalWeight += weight;
+      if (totalWeight > 0) {
+        return proportionalAllocation(payment.totalCost, weights);
+      }
+      // Semua sesi berbiaya nol → tidak ada dasar proporsi. Nominal tetap
+      // dibukukan di bulan invoice (fallback di bawah), bukan hilang.
+      if (payment.totalCost <= 0) return new Map();
     }
   }
   const fallback = new Map<string, number>();
@@ -1822,7 +1847,7 @@ export async function getMonthlyIncomeVsExpense(
   const { end: eN } = monthRange(months[months.length - 1]);
   const payments = await db.payments.filter((p) => {
     if (p.status !== "PAID") return false;
-    const cashDate = p.paidAt ?? `${p.month}-01`;
+    const cashDate = tanggalPembayaran(p.paidAt) ?? `${p.month}-01`;
     return cashDate >= s1 && cashDate <= eN;
   }).toArray();
   const expenses = await db.expenses
@@ -1833,7 +1858,7 @@ export async function getMonthlyIncomeVsExpense(
     const { start, end } = monthRange(month);
     const income = payments
       .filter((p) => {
-        const cashDate = p.paidAt ?? `${p.month}-01`;
+        const cashDate = tanggalPembayaran(p.paidAt) ?? `${p.month}-01`;
         return cashDate >= start && cashDate <= end;
       })
       .reduce((sum, payment) => sum + payment.totalCost, 0);

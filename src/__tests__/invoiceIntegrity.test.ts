@@ -181,6 +181,46 @@ describe("penerbitan tagihan: keputusan tagihan manual/PAID belum terhubung", ()
     expect(actions).toContain("payment.issue");
   });
 
+  it("menolak menerbitkan tagihan dari laporan draft tanpa mutasi, penautan, atau audit", async () => {
+    const { report } = await seedReport({ status: "draft" });
+
+    await expect(issueReportInvoice(report.id)).rejects.toThrow("Laporan masih draft");
+
+    expect(await listPaymentsByReport(report.id)).toHaveLength(0);
+    expect(await db.payments.toArray()).toHaveLength(0);
+    expect(await db.auditLog.toArray()).toHaveLength(0);
+    expect((await db.reports.get(report.id))!.status).toBe("draft");
+  });
+
+  it("menolak menautkan tagihan lama ke laporan draft", async () => {
+    const { studentId, report } = await seedReport({ status: "draft" });
+    const manual: Payment = {
+      id: crypto.randomUUID(), studentId, month: "2026-06",
+      totalCost: 150_000, status: "UNPAID", source: "manual",
+    };
+    await db.payments.add(manual);
+
+    await expect(linkUnlinkedInvoiceToReport(manual.id, report.id)).rejects.toThrow("Laporan masih draft");
+
+    expect((await db.payments.get(manual.id))!.reportId).toBeUndefined();
+    expect(await db.auditLog.toArray()).toHaveLength(0);
+    expect((await db.reports.get(report.id))!.status).toBe("draft");
+  });
+
+  it("menautkan tagihan lama ke laporan statusless tetap mengubahnya menjadi final eksplisit", async () => {
+    const { studentId, report } = await seedReport();
+    const manual: Payment = {
+      id: crypto.randomUUID(), studentId, month: "2026-06",
+      totalCost: 150_000, status: "UNPAID", source: "manual",
+    };
+    await db.payments.add(manual);
+
+    await linkUnlinkedInvoiceToReport(manual.id, report.id);
+
+    expect((await db.payments.get(manual.id))!.reportId).toBe(report.id);
+    expect((await db.reports.get(report.id))!.status).toBe("confirmed");
+  });
+
   it("menautkan tagihan lama hanya mengubah reportId, bukan nominal/periode/status", async () => {
     const { studentId, report } = await seedReport({ status: "confirmed" });
     const manual: Payment = {

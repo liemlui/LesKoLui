@@ -14,7 +14,7 @@ import {
 const RATE = 137_000;
 const PERIOD = { periodStart: "2026-06-01", periodEnd: "2026-06-30" };
 
-async function seedReport() {
+async function seedReport(options: { status?: "draft" | "confirmed" } = {}) {
   const sid = await createStudent({
     name: "Guard Final",
     level: "MYP",
@@ -40,7 +40,7 @@ async function seedReport() {
     studentId: sid,
     month: "2026-06",
     ...PERIOD,
-    status: "confirmed",
+    status: options.status ?? "confirmed",
     billingMode: "monthly",
     sessionIds: [s1, s2],
     templateKey: { themeId: "blue", layoutId: "cards" },
@@ -89,6 +89,26 @@ describe("guard laporan/tagihan final (audit 2026-12-13)", () => {
     const { rid } = await seedReport();
     await expect(discardReport(rid)).rejects.toThrow("Laporan final tidak dapat dihapus");
     expect(await db.reports.get(rid)).toBeTruthy();
+  });
+
+  it("discardReport menolak laporan draft yang masih punya tagihan tertaut", async () => {
+    const { sid, rid } = await seedReport({ status: "draft" });
+    const paymentId = crypto.randomUUID();
+    await db.payments.add({
+      id: paymentId, studentId: sid, month: "2026-06",
+      totalCost: 100_000, status: "UNPAID", source: "auto", reportId: rid,
+    });
+
+    await expect(discardReport(rid)).rejects.toThrow("masih punya tagihan tertaut");
+
+    expect(await db.reports.get(rid)).toBeTruthy();
+    expect(await db.payments.get(paymentId)).toMatchObject({ reportId: rid });
+  });
+
+  it("discardReport tetap menghapus laporan draft tanpa tagihan", async () => {
+    const { rid } = await seedReport({ status: "draft" });
+    await discardReport(rid);
+    expect(await db.reports.get(rid)).toBeUndefined();
   });
 
   it("klik lunas kedua tidak memindahkan paidAt", async () => {

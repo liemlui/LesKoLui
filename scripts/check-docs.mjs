@@ -26,8 +26,10 @@
  *        sudah berada di `docs/arsip/` seolah masih di tempat lama. (Berkas arsip yang
  *        saling menautkan di dalam `arsip/` wajar.)
  *
- * Angka tes untuk R2 dibaca dari `test-results/` bila ada; kalau tidak ada, aturan R2
- * hanya memeriksa `versi_app`.
+ * Angka tes untuk R2 dibaca dari `.design-audit-suite.json` bila ada. Kalau tidak ada,
+ * R2 memeriksa `versi_app` dan menolak dokumen aktif yang mengklaim `test:` karena
+ * klaim itu tidak dapat diverifikasi; tanpa klaim `test:`, gate tetap lulus dengan
+ * peringatan eksplisit di stderr.
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, relative, dirname } from "node:path";
@@ -57,6 +59,10 @@ const SUITE_ARTIFACT_LAMA = "test-results/suite-summary.json";
 function readTestFacts() {
   const f = join(ROOT, SUITE_ARTIFACT);
   if (!existsSync(f)) {
+    console.error(
+      `check-docs: PERINGATAN — ${SUITE_ARTIFACT} tidak ditemukan; ` +
+      `R2 jumlah tes tidak dapat diverifikasi.`,
+    );
     // Jejak versi lama: kalau berkasnya ADA di lokasi lama namun tidak terbaca
     // (mis. BOM membuat JSON.parse gagal), itu kegagalan yang harus terlihat —
     // bukan "tidak ada artefak".
@@ -73,9 +79,15 @@ function readTestFacts() {
   try {
     const j = JSON.parse(readFileSync(f, "utf8"));
     if (typeof j.tests === "number" && typeof j.files === "number") return j;
-    console.error(`check-docs: PERINGATAN — ${SUITE_ARTIFACT} tidak memuat tests/files; R2 dilewati.`);
+    console.error(
+      `check-docs: PERINGATAN — ${SUITE_ARTIFACT} tidak memuat tests/files; ` +
+      `R2 jumlah tes tidak dapat diverifikasi.`,
+    );
   } catch (e) {
-    console.error(`check-docs: PERINGATAN — ${SUITE_ARTIFACT} gagal di-parse (${e.message}); R2 dilewati.`);
+    console.error(
+      `check-docs: PERINGATAN — ${SUITE_ARTIFACT} gagal di-parse (${e.message}); ` +
+      `R2 jumlah tes tidak dapat diverifikasi.`,
+    );
   }
   return null;
 }
@@ -130,15 +142,17 @@ for (const file of files) {
     push(file, startLine, "R2", `kepala dokumen mengaku versi_app ${ver[1]}, padahal package.json = ${APP_VERSION}`);
   }
 
-  if (TESTS) {
-    const t = block.match(/^\s*test\s*:\s*(\d{3,4})\s*(?:lulus)?\s*\/?\s*(\d{1,3})?\s*berkas/m);
-    if (t) {
-      const tests = Number(t[1]);
-      const berkas = t[2] ? Number(t[2]) : null;
-      if (tests !== TESTS.tests || (berkas !== null && berkas !== TESTS.files)) {
-        push(file, startLine, "R2",
-          `kepala dokumen menulis test ${tests}${berkas ? `/${berkas} berkas` : ""}, kenyataan ${TESTS.tests}/${TESTS.files}`);
-      }
+  const t = block.match(/^\s*test\s*:\s*(\d{3,4})\s*(?:lulus)?\s*(?:\/\s*(\d{1,3})?\s*berkas)?/m);
+  if (t) {
+    const tests = Number(t[1]);
+    const berkas = t[2] ? Number(t[2]) : null;
+    if (!TESTS) {
+      push(file, startLine, "R2",
+        `kepala dokumen menulis test ${tests}${berkas ? `/${berkas} berkas` : ""}, ` +
+        `tetapi ${SUITE_ARTIFACT} tidak tersedia sehingga jumlah tes tidak dapat diverifikasi`);
+    } else if (tests !== TESTS.tests || (berkas !== null && berkas !== TESTS.files)) {
+      push(file, startLine, "R2",
+        `kepala dokumen menulis test ${tests}${berkas ? `/${berkas} berkas` : ""}, kenyataan ${TESTS.tests}/${TESTS.files}`);
     }
   }
 }
@@ -171,12 +185,14 @@ for (const file of files) {
 
 // ── Laporan ────────────────────────────────────────────────────────────────
 if (violations.length === 0) {
-  const t = TESTS ? ` · suite terakhir ${TESTS.tests}/${TESTS.files}` : " · test-results/ belum ada (R2 tes dilewati)";
+  const t = TESTS
+    ? ` · suite terakhir ${TESTS.tests}/${TESTS.files}`
+    : ` · ${SUITE_ARTIFACT} belum ada (R2 jumlah tes tidak dapat diverifikasi)`;
   console.log(`check-docs: OK — ${APP_VERSION}${t} · ${files.length} berkas diperiksa · 0 pelanggaran.`);
   process.exit(0);
 }
 
-console.error(`check-docs: ${violations.length} pelanggaran (aplikasi ${APP_VERSION}${TESTS ? `, suite ${TESTS.tests}/${TESTS.files}` : ""})\n`);
+console.error(`check-docs: ${violations.length} pelanggaran (aplikasi ${APP_VERSION}${TESTS ? `, suite ${TESTS.tests}/${TESTS.files}` : `, ${SUITE_ARTIFACT} tidak tersedia`})\n`);
 for (const v of violations) {
   console.error(`  [${v.rule}] ${v.file}:${v.line} — ${v.message}`);
 }

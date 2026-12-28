@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bulanTransaksi, kelompokkanPerBulan, totalPembayaran } from "../lib/paymentHistory";
+import { bulanTransaksi, kelompokkanPerBulan, tanggalPembayaran, totalPembayaran } from "../lib/paymentHistory";
 import type { Payment } from "../db/types";
 
 function makePayment(id: string, overrides: Partial<Payment> = {}): Payment {
@@ -26,6 +26,20 @@ describe("bulanTransaksi", () => {
 
   it("memakai bulan invoice untuk transaksi lama yang belum lunas", () => {
     expect(bulanTransaksi(makePayment("p1", { month: "2026-07", status: "UNPAID" }))).toBe("2026-07");
+  });
+});
+
+describe("tanggalPembayaran", () => {
+  it("menormalkan timestamp ISO ke tanggal YYYY-MM-DD", () => {
+    expect(tanggalPembayaran("2026-06-30T10:00:00.000Z")).toBe("2026-06-30");
+  });
+
+  it("membiarkan tanggal YYYY-MM-DD biasa apa adanya", () => {
+    expect(tanggalPembayaran("2026-06-30")).toBe("2026-06-30");
+  });
+
+  it("mengembalikan undefined bila paidAt tidak ada", () => {
+    expect(tanggalPembayaran(undefined)).toBeUndefined();
   });
 });
 

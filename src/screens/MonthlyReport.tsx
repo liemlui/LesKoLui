@@ -43,7 +43,6 @@ import { TrashIcon } from "../components/icons";
 import { useSettingsQuery } from "../hooks/useSettingsQuery";
 import { useReportExport } from "./monthlyReport/useReportExport";
 import { useReportGeneration, LABEL_BAGIAN } from "./monthlyReport/useReportGeneration";
-import { useNarrativeAutosave } from "./monthlyReport/useNarrativeAutosave";
 import { useReportData } from "./monthlyReport/useReportData";
 import ReportPipelinePanel from "./monthlyReport/ReportPipelinePanel";
 import Breadcrumb from "../components/Breadcrumb";
@@ -126,9 +125,7 @@ export default function MonthlyReportPage() {
   const dismissedReportIdRef = useRef("");
   const appliedStudentBillingRef = useRef("");
 
-  // Narasi yang sedang disunting + penyimpanan otomatisnya (G3-05 butir 9).
   // Draf ringkasan/catatan guru/kutipan hidup di dalam ReportTextsPanel.
-  const [narrativeEdit, setNarrativeEdit] = useState<{ id: string; text: string } | null>(null);
   // Catatan: `forceNarratives` dihapus 2026-10-15 (D11) — "Isi Semua dengan AI"
   // tidak lagi menyentuh narasi sesi, jadi tidak ada lagi yang perlu dipaksa.
   // G3-04: satu jalur panggilan AI berbiaya. Modal biayanya datang dari hook ini.
@@ -159,9 +156,6 @@ export default function MonthlyReportPage() {
   const [openPlan,         setOpenPlan]         = useState(false);
   const [narrativePage,    setNarrativePage]    = useState(1);
   const [subjectFilter,    setSubjectFilter]    = useState<string>("");
-  // Perpindahan cakupan yang tertunda karena ada narasi belum tersimpan.
-  const pendingScopeChangeRef = useRef<(() => void) | null>(null);
-  const [unsavedConfirmOpen, setUnsavedConfirmOpen] = useState(false);
 
   const student  = useLiveQuery(() => (studentId ? getStudent(studentId) : undefined), [studentId]);
 
@@ -782,17 +776,6 @@ export default function MonthlyReportPage() {
     });
   };
 
-  // Penyimpanan narasi otomatis: status "sedang menyimpan" dan waktu tersimpan.
-  const storedNarrative = useMemo(
-    () => (narrativeEdit ? reportSessions.find((s) => s.id === narrativeEdit.id)?.narrative : undefined),
-    [narrativeEdit, reportSessions],
-  );
-  const narrativeAutosave = useNarrativeAutosave({
-    draft: narrativeEdit,
-    storedText: storedNarrative,
-    onSave: async (id, text) => { await updateSession(id, { narrative: text }); },
-  });
-
   // Every report scope owns its own preview, edit buffers, undo data, and AI
   // request. Changing student/month/mode/count cannot leak results from the
   // previous selection into the newly-visible report.
@@ -804,7 +787,6 @@ export default function MonthlyReportPage() {
     invalidateAiRequests();
     setMessage("");
     setPrevTexts(null);
-    setNarrativeEdit(null);
     resetReportInvoice();
     setSubjectFilter("");
     setNarrativePage(1);
@@ -928,29 +910,11 @@ export default function MonthlyReportPage() {
     replaceReportParam();
   };
 
-  /**
-   * Ganti cakupan laporan (murid/periode/mode/draft yang dibuka).
-   *
-   * G3-05 butir 9: kalau masih ada narasi yang belum tersimpan, perpindahan itu
-   * dikonfirmasi dulu — bukan diam-diam membuang ketikan terakhir. `apply` berisi
-   * perubahan yang tertunda supaya ia hanya dijalankan setelah jawabannya jelas.
-   */
+  /** Ganti cakupan laporan (murid/periode/mode/draft yang dibuka). */
   const applyScopeChange = (apply: () => void) => {
-    const proceed = () => { invalidateAiRequests(); leaveEditingReport(); apply(); };
-    if (narrativeAutosave.unsaved) {
-      pendingScopeChangeRef.current = proceed;
-      setUnsavedConfirmOpen(true);
-      return;
-    }
-    proceed();
-  };
-
-  const confirmUnsavedScopeChange = async () => {
-    await narrativeAutosave.flush();
-    setUnsavedConfirmOpen(false);
-    const action = pendingScopeChangeRef.current;
-    pendingScopeChangeRef.current = null;
-    action?.();
+    invalidateAiRequests();
+    leaveEditingReport();
+    apply();
   };
 
   const handleFinalize = async () => {
@@ -1517,16 +1481,6 @@ export default function MonthlyReportPage() {
 
       {/* G3-04: modal biaya dari satu jalur `useAiAction`, bukan dipasang di sini. */}
       {ai.modal}
-
-      {/* G3-05 butir 9: cakupan berpindah padahal narasi belum tersimpan. */}
-      <ConfirmSheet
-        open={unsavedConfirmOpen}
-        title="Narasi terakhir belum tersimpan"
-        message={"Ketikan terakhir pada narasi sesi belum tersimpan. Cakupan laporan akan berpindah ke murid/periode lain.\n\nPilih “Simpan & lanjut” untuk menyimpannya lebih dulu, atau “Batal” untuk tetap di sini."}
-        confirmLabel="Simpan & lanjut"
-        onCancel={() => { pendingScopeChangeRef.current = null; setUnsavedConfirmOpen(false); }}
-        onConfirm={() => void confirmUnsavedScopeChange()}
-      />
 
       {/* Keputusan saat ada tagihan manual/PAID belum terhubung (#6 lanjutan). */}
       <ReportInvoiceDecision

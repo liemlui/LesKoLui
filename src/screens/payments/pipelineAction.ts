@@ -24,6 +24,28 @@ export interface AksiPapan {
   href: string;
 }
 
+/**
+ * Urutan prioritas mode ringkas untuk aksi yang benar-benar dapat dihasilkan
+ * `buildStudentPipeline`. "mark-paid" sengaja tidak ada: tipenya masih
+ * dipertahankan di `src/lib/financePipeline.ts` (§3) dan pemetaannya di
+ * `AKSI`/`tahapPapan`, tetapi pipeline tidak pernah menghasilkannya.
+ */
+export const URUTAN_PRIORITAS_RINGKAS: readonly PipelineNextAction[] = [
+  "send-wa", "create-invoice", "confirm-report", "create-report", "share-report",
+];
+
+export function pilihPrioritasRingkas(rows: readonly StudentPipelineRow[]): StudentPipelineRow[] {
+  return [...rows]
+    .filter((row) => row.nextAction !== null)
+    .sort((a, b) => {
+      const ia = URUTAN_PRIORITAS_RINGKAS.indexOf(a.nextAction);
+      const ib = URUTAN_PRIORITAS_RINGKAS.indexOf(b.nextAction);
+      if (ia !== ib) return ia - ib;
+      return b.unpaidAmount - a.unpaidAmount;
+    })
+    .slice(0, 3);
+}
+
 export const TAHAP_META: Record<TahapPapan, { label: string; singkat: string }> = {
   "antrean-paket": { label: "Antrean paket", singkat: "Antrean paket" },
   "siap-ditagih": { label: "Siap ditagih", singkat: "Siap ditagih" },

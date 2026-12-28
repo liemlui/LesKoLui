@@ -189,6 +189,159 @@ describe("buildStudentPipeline", () => {
   });
 });
 
+describe("buildStudentPipeline — paket lintas bulan (F7-A, keputusan pemilik 2026-12-28)", () => {
+  const jan = makeSession("p", "2026-01-20", 100_000);
+  const feb = makeSession("p", "2026-02-10", 100_000);
+  const janReport = makeReport("p", {
+    id: "r-p-paket-jan",
+    month: "2026-01",
+    periodStart: "2026-01-01",
+    periodEnd: "2026-02-28",
+    status: "confirmed",
+    billingMode: "session_count",
+    sessionIds: [jan.id, feb.id],
+    totalHours: 2,
+    totalCost: 200_000,
+    createdAt: "2026-02-15",
+  });
+
+  it("papan Februari mengenali laporan & invoice Januari untuk paket Jan–Feb yang sudah tertagih", () => {
+    const rows = buildStudentPipeline({
+      students: [makeStudent("p", { billingPolicy: "session_count" })],
+      sessions: [feb],
+      reports: [janReport],
+      payments: [makePayment("p", {
+        id: "pay-jan",
+        month: "2026-01",
+        reportId: janReport.id,
+        totalCost: 200_000,
+        status: "PAID",
+        paidAt: "2026-01-25",
+      })],
+      month: "2026-02",
+    });
+    const row = rows[0];
+    // Laporan Januari dikenali lewat irisan sessionIds, invoice Januari lewat reportId.
+    expect(row.report?.id).toBe(janReport.id);
+    expect(row.hasConfirmedReport).toBe(true);
+    expect(row.sessionCount).toBe(1);
+    expect(row.nextAction).not.toBe("create-report");
+    expect(row.nextAction).toBe("share-report");
+    // Invoice Januari yang belum lunas memunculkan send-wa, bukan antrean paket.
+    const unpaidRows = buildStudentPipeline({
+      students: [makeStudent("p", { billingPolicy: "session_count" })],
+      sessions: [feb],
+      reports: [janReport],
+      payments: [makePayment("p", {
+        id: "pay-jan-unpaid",
+        month: "2026-01",
+        reportId: janReport.id,
+        totalCost: 200_000,
+        status: "UNPAID",
+      })],
+      month: "2026-02",
+    });
+    expect(unpaidRows[0].nextAction).toBe("send-wa");
+    expect(unpaidRows[0].invoiceStatus).toBe("unpaid");
+    expect(unpaidRows[0].unpaidAmount).toBe(200_000);
+  });
+
+  it("paket lintas bulan yang belum ditagih tetap di antrean paket (create-report)", () => {
+    const rows = buildStudentPipeline({
+      students: [makeStudent("p", { billingPolicy: "session_count" })],
+      sessions: [feb],
+      reports: [],
+      payments: [],
+      month: "2026-02",
+    });
+    expect(rows[0].sessionCount).toBe(1);
+    expect(rows[0].nextAction).toBe("create-report");
+  });
+
+  it("laporan lintas bulan bulanan/manual tanpa invoice tetap create-invoice seperti biasa", () => {
+    const febM = makeSession("m", "2026-02-10", 100_000);
+    const monthlyReport = makeReport("m", {
+      id: "r-m-jan",
+      month: "2026-01",
+      status: "confirmed",
+      billingMode: "monthly",
+      sessionIds: [makeSession("m", "2026-01-20", 100_000).id, febM.id],
+      totalCost: 200_000,
+    });
+    const rows = buildStudentPipeline({
+      students: [makeStudent("m", { billingPolicy: "monthly" })],
+      sessions: [febM],
+      reports: [monthlyReport],
+      payments: [],
+      month: "2026-02",
+    });
+    expect(rows[0].report?.id).toBe("r-m-jan");
+    expect(rows[0].nextAction).toBe("create-invoice");
+  });
+
+  it("draft lintas bulan meminta confirm-report, dan laporan dibagikan tetap tanpa aksi", () => {
+    const draftReport = makeReport("p", {
+      id: "r-p-draft",
+      month: "2026-01",
+      status: "draft",
+      billingMode: "session_count",
+      sessionIds: [jan.id, feb.id],
+      totalCost: 200_000,
+    });
+    const draftRows = buildStudentPipeline({
+      students: [makeStudent("p", { billingPolicy: "session_count" })],
+      sessions: [feb],
+      reports: [draftReport],
+      payments: [],
+      month: "2026-02",
+    });
+    expect(draftRows[0].nextAction).toBe("confirm-report");
+
+    const sharedRows = buildStudentPipeline({
+      students: [makeStudent("p", { billingPolicy: "session_count" })],
+      sessions: [feb],
+      reports: [{ ...janReport, pdfGeneratedAt: "2026-02-16T00:00:00.000Z" }],
+      payments: [makePayment("p", {
+        id: "pay-paid",
+        month: "2026-01",
+        reportId: janReport.id,
+        totalCost: 200_000,
+        status: "PAID",
+        paidAt: "2026-01-25",
+      })],
+      month: "2026-02",
+    });
+    expect(sharedRows[0].nextAction).toBeNull();
+  });
+
+  it("laporan bulan lain yang tidak beririsan dengan sesi bulan terpilih tidak ikut terbawa", () => {
+    const otherSession = makeSession("x", "2026-01-05", 100_000);
+    const otherReport = makeReport("x", {
+      id: "r-x-other",
+      month: "2026-01",
+      status: "confirmed",
+      sessionIds: [otherSession.id],
+      totalCost: 100_000,
+    });
+    const rows = buildStudentPipeline({
+      students: [makeStudent("x", { billingPolicy: "monthly" })],
+      sessions: [makeSession("x", "2026-02-10")],
+      reports: [otherReport],
+      payments: [makePayment("x", {
+        id: "pay-x-other",
+        month: "2026-01",
+        reportId: otherReport.id,
+        totalCost: 100_000,
+      })],
+      month: "2026-02",
+    });
+    // Laporan/tagihan Januari tidak beririsan dengan sesi Februari → tetap create-report.
+    expect(rows[0].report).toBeUndefined();
+    expect(rows[0].invoiceStatus).toBe("none");
+    expect(rows[0].nextAction).toBe("create-report");
+  });
+});
+
 describe("sortPipelineRows", () => {
   it("meletakkan baris butuh aksi lebih dulu, lalu piutang terbesar", () => {
     const idle = buildStudentPipeline({

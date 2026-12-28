@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   BACKUP_SETTINGS_PATH,
   PANDUAN_BACKUP_PATH,
@@ -9,8 +9,16 @@ import {
   tandaiPinBelumDibuat,
   tampilkanAjakanPin,
 } from "../lib/pinReset";
+import { db } from "../db/db";
+import { createStudent } from "../db/repos/studentRepo";
 import { RESET_TABLES } from "../screens/settings/dangerZoneRows";
+import {
+  RESET_LOCAL_STORAGE_KEYS,
+  bersihkanLocalStorageReset,
+  jalankanResetSemuaData,
+} from "../screens/settings/dangerZoneActions";
 import dangerZoneActionsSrc from "../screens/settings/dangerZoneActions.ts?raw";
+import dangerZoneSectionSrc from "../screens/settings/DangerZoneSection.tsx?raw";
 import appSrc from "../App.tsx?raw";
 import settingsSrc from "../screens/Settings.tsx?raw";
 import pinSectionSrc from "../screens/settings/PinSection.tsx?raw";
@@ -217,6 +225,109 @@ describe("sambungan penanda ke kode yang menjalankannya", () => {
     const tombolTutup = tombol.find((t) => t.includes("Tutup ajakan pasang PIN"));
     expect(tombolTutup).toBeDefined();
     expect(tombolTutup).toMatch(/\bw-11\b/);
+  });
+});
+
+describe("kunci localStorage setelah Hapus Semua Data (F12-A, keputusan pemilik 2026-12-28)", () => {
+  const descLocalAsli = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+
+  afterEach(() => {
+    if (descLocalAsli) Object.defineProperty(globalThis, "localStorage", descLocalAsli);
+    else delete (globalThis as Record<string, unknown>).localStorage;
+  });
+
+  function pasangLocalStorage(awal: Record<string, string> = {}) {
+    const s = fakeStorage(awal);
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: s });
+    return s;
+  }
+
+  it("daftar dibersihkan memuat kunci pilihan F12-A, tanpa passphrase dan penanda PIN", () => {
+    for (const kunci of [
+      "leskolui_last_auto_backup_prompt",
+      "leskolui_relay_secret",
+      "leskolui_drive_auto",
+      "leskolui:ai-pricing:v1",
+      "leskolui:ai-kurs:v1",
+      "leskolui-last-seen-version",
+      "leskolui_nag_snooze_until",
+      "leskolui_install_snooze_until",
+      "attention_inbox_collapsed",
+      "pin_lockout",
+    ]) {
+      expect(RESET_LOCAL_STORAGE_KEYS).toContain(kunci);
+    }
+    expect(RESET_LOCAL_STORAGE_KEYS).not.toContain("leskolui_drive_pass");
+    expect(RESET_LOCAL_STORAGE_KEYS).not.toContain(PIN_RESET_PENDING_KEY);
+  });
+
+  it("kunci terpilih hilang, passphrase dan penanda PIN tetap ada, storage diblokir tidak melempar", () => {
+    const awal: Record<string, string> = {
+      leskolui_drive_pass: "sandi-rahasia",
+      [PIN_RESET_PENDING_KEY]: "2026-12-28T00:00:00.000Z",
+    };
+    for (const kunci of RESET_LOCAL_STORAGE_KEYS) awal[kunci] = "nilai";
+    const s = pasangLocalStorage(awal);
+
+    expect(() => bersihkanLocalStorageReset()).not.toThrow();
+
+    const isi = s.isi();
+    for (const kunci of RESET_LOCAL_STORAGE_KEYS) expect(isi[kunci]).toBeUndefined();
+    expect(isi.leskolui_drive_pass).toBe("sandi-rahasia");
+    expect(isi[PIN_RESET_PENDING_KEY]).toBe("2026-12-28T00:00:00.000Z");
+
+    // Properti localStorage yang melempar (mode privat) bukan alasan reset gagal.
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get() { throw new Error("diblokir"); },
+    });
+    expect(() => bersihkanLocalStorageReset()).not.toThrow();
+  });
+
+  it("jalankanResetSemuaData menghapus kunci terpilih, mempertahankan passphrase, menulis penanda PIN dan audit reset", async () => {
+    const s = pasangLocalStorage({
+      leskolui_drive_pass: "sandi-rahasia",
+      leskolui_relay_secret: "rahasia-relay",
+      leskolui_drive_auto: "1",
+      "leskolui:ai-pricing:v1": "{}",
+      "leskolui:ai-kurs:v1": "{}",
+      "leskolui-last-seen-version": "v1.132.0",
+      leskolui_nag_snooze_until: "9999999999999",
+      leskolui_install_snooze_until: "9999999999999",
+      attention_inbox_collapsed: "1",
+      pin_lockout: "{}",
+      leskolui_last_auto_backup_prompt: "1",
+    });
+
+    await db.auditLog.clear();
+    await db.students.clear();
+    await createStudent({
+      name: "Murid Reset F12",
+      level: "MYP",
+      subjects: ["Math"],
+      parentContact: { phone: "0800" },
+      hourlyRate: 100_000,
+      active: true,
+      enrolledAt: "2026-01-01",
+    });
+
+    await jalankanResetSemuaData();
+
+    const isi = s.isi();
+    for (const kunci of RESET_LOCAL_STORAGE_KEYS) expect(isi[kunci]).toBeUndefined();
+    expect(isi.leskolui_drive_pass).toBe("sandi-rahasia");
+    expect(isi[PIN_RESET_PENDING_KEY]).toBeTruthy();
+    expect(await db.students.count()).toBe(0);
+    const audit = await db.auditLog.toArray();
+    expect(audit.some((a) => a.action === "data.reset")).toBe(true);
+  });
+
+  it("teks layar menyebut passphrase tetap ada dan pengaturan Drive/relay direset", () => {
+    const teks = stripComments(dangerZoneSectionSrc);
+    expect(teks).toContain("kata sandi enkripsi backup yang mungkin tersimpan di browser ini");
+    expect(teks).toContain("Pengaturan backup Drive");
+    expect(teks).toContain("rahasia relay");
+    expect(teks).toMatch(/atur ulang backup Drive/);
   });
 });
 
