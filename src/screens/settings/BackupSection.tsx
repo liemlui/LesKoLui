@@ -2,7 +2,8 @@ import { useState } from "react";
 import { MIN_PASS, generatePassphrase, passStrength } from "../../lib/passphrase";
 import { passphraseStoredChip, readPassphraseStored } from "../../lib/backupPassphrase";
 import { safeLocalStorage } from "../../lib/pwaInstall";
-import { recoveryButtonEnabled, recoveryTargetSummary } from "../../lib/recoveryPresentation";
+import { formatBytes, recoveryButtonEnabled, recoveryTargetSummary } from "../../lib/recoveryPresentation";
+import { listDriveCheckpoints } from "../../lib/driveBackupCheckpoints";
 import { downloadBlob } from "../../lib/download";
 import { todayWIB } from "../../lib/format";
 import { isDriveConfigured } from "./backupHandlers";
@@ -58,7 +59,11 @@ export interface BackupSectionProps {
    * komponen ini, sedangkan perutean PIN-nya ada di `Settings.tsx` — dan itulah
    * bentuk yang dulu membuat restore tidak pernah bisa diselesaikan.
    */
-  mintaPin: (aksi: "exportBackup" | "exportCsv" | "restore" | "backupDrive" | "restoreDrive", berkas?: File) => void;
+  mintaPin: (
+    aksi: "exportBackup" | "exportCsv" | "restore" | "backupDrive" | "restoreDrive",
+    berkas?: File,
+    driveFileId?: string,
+  ) => void;
   /** Notifikasi ringan. */
   toast: {
     info: (m: string) => void;
@@ -91,6 +96,8 @@ export default function BackupSection({
   const jalurSibuk = jalur.busy;
   const backupBerjalan = jalurSibuk.busy
     && (jalurSibuk.running === "backupFile" || jalurSibuk.running === "backupDrive");
+  const checkpointsDrive = listDriveCheckpoints(form.driveBackup);
+  const backupDriveTerbaru = checkpointsDrive[0]?.backupAt ?? form.driveBackup?.backupAt;
   const driveSiap = isDriveConfigured();
   /** Kata sandi sudah cukup panjang untuk dipakai backup. */
   const siapPakai = backupPass.length >= MIN_PASS;
@@ -329,9 +336,9 @@ export default function BackupSection({
           <div className="bg-[var(--bg-success)] rounded-xl p-3 space-y-2.5">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-[var(--ink-success)]">Google Drive</p>
-              {form.driveBackup?.backupAt && (
+              {backupDriveTerbaru && (
                 <p className="text-xs text-[var(--ink-muted)]">
-                  {new Date(form.driveBackup.backupAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
+                  {new Date(backupDriveTerbaru).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
                 </p>
               )}
             </div>
@@ -346,27 +353,76 @@ export default function BackupSection({
               }}>
               <CloudIcon size={13} className="mr-1 inline align-[-2px]" /><UploadIcon size={13} className="mr-1 inline align-[-2px]" /> Backup ke Drive
             </button>
-            <button
-              type="button"
-              className="w-full min-h-[44px] py-2 rounded-xl bg-[var(--bg-success)] text-[var(--ink-success)] text-sm font-medium transition-colors"
-              onClick={() => {
-                if (!backupPass) { toast.info("Isi Kata Sandi Enkripsi dulu!"); return; }
-                const dibuat = form.driveBackup?.backupAt
-                  ? new Date(form.driveBackup.backupAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
-                  : "tanggal tidak tercatat";
-                ajukan({
-                  judul: "Pulihkan dari Google Drive?",
-                  pesan: [
-                    `• Cadangan terakhir di Drive: ${dibuat}`,
-                    "• Semua murid, sesi, tagihan, dan laporan di perangkat ini akan DIGANTI.",
-                    "• Aplikasi menyimpan cadangan data lama (pre-restore) sebelum menggantinya.",
-                  ],
-                  labelLanjut: "Ya, pulihkan",
-                  danger: true,
-                }, () => mintaPin("restoreDrive"));
-              }}>
-              <CloudIcon size={13} className="mr-1 inline align-[-2px]" /><RefreshIcon size={13} className="mr-1 inline align-[-2px]" /> Restore dari Drive
-            </button>
+
+            {/* Checkpoint Drive: maks 3 versi bergilir, terbaru di atas. */}
+            {checkpointsDrive.length > 0 ? (
+              <div className="space-y-1.5" role="group" aria-label="Checkpoint backup Google Drive">
+                <p className="text-xs font-semibold text-[var(--ink-success)]">
+                  Checkpoint tersimpan ({checkpointsDrive.length} dari 3)
+                </p>
+                <ul className="space-y-1.5">
+                  {checkpointsDrive.map((cp, index) => {
+                    const dibuat = new Date(cp.backupAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+                    return (
+                      <li
+                        key={cp.fileId}
+                        className="flex items-center justify-between gap-2 rounded-lg bg-[var(--surface-strong)] px-2.5 py-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[var(--ink-success)]">
+                            {dibuat}{index === 0 ? " · terbaru" : ""}
+                          </p>
+                          <p className="text-[11px] text-[var(--ink-muted)]">
+                            {cp.sizeBytes !== undefined ? formatBytes(cp.sizeBytes) : "ukuran tidak tercatat"}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={jalurSibuk.busy}
+                          aria-label={`Pulihkan checkpoint ${dibuat}`}
+                          className="min-h-[36px] shrink-0 rounded-lg border border-[var(--border-success)] bg-[var(--bg-success)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-success)] transition-colors disabled:opacity-60"
+                          onClick={() => {
+                            if (!backupPass) { toast.info("Isi Kata Sandi Enkripsi dulu!"); return; }
+                            ajukan({
+                              judul: "Pulihkan checkpoint Google Drive?",
+                              pesan: [
+                                `• Checkpoint dipilih: ${dibuat}${cp.sizeBytes !== undefined ? ` (${formatBytes(cp.sizeBytes)})` : ""}`,
+                                "• Semua murid, sesi, tagihan, dan laporan di perangkat ini akan DIGANTI.",
+                                "• Aplikasi menyimpan cadangan data lama (pre-restore) sebelum menggantinya.",
+                              ],
+                              labelLanjut: "Ya, pulihkan",
+                              danger: true,
+                            }, () => mintaPin("restoreDrive", undefined, cp.fileId));
+                          }}
+                        >
+                          Pulihkan
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={jalurSibuk.busy}
+                className="w-full min-h-[44px] py-2 rounded-xl bg-[var(--bg-success)] text-[var(--ink-success)] text-sm font-medium transition-colors disabled:opacity-60"
+                onClick={() => {
+                  if (!backupPass) { toast.info("Isi Kata Sandi Enkripsi dulu!"); return; }
+                  ajukan({
+                    judul: "Pulihkan dari Google Drive?",
+                    pesan: [
+                      "• Cadangan terbaru akan dicari di Google Drive.",
+                      "• Semua murid, sesi, tagihan, dan laporan di perangkat ini akan DIGANTI.",
+                      "• Aplikasi menyimpan cadangan data lama (pre-restore) sebelum menggantinya.",
+                    ],
+                    labelLanjut: "Ya, pulihkan",
+                    danger: true,
+                  }, () => mintaPin("restoreDrive"));
+                }}>
+                <CloudIcon size={13} className="mr-1 inline align-[-2px]" /><RefreshIcon size={13} className="mr-1 inline align-[-2px]" /> Cari &amp; pulihkan dari Drive
+              </button>
+            )}
             <button
               type="button"
               disabled={jalur.verifying}
@@ -374,7 +430,9 @@ export default function BackupSection({
               onClick={() => void aksi.doVerifyDrive()}>
               {jalur.verifying ? "Memverifikasi..." : <><SearchIcon size={13} className="mr-1 inline align-[-2px]" /> Verifikasi backup Drive</>}
             </button>
-            <p className="text-xs text-[var(--ink-success)]">1 berkas ditimpa tiap backup — Drive menyimpan riwayat versi.</p>
+            <p className="text-xs text-[var(--ink-success)]">
+              Maksimal 3 checkpoint bergilir — backup baru menghapus checkpoint tertua.
+            </p>
 
             <label className="flex items-center gap-2.5 pt-2 border-t border-[var(--border-success)] cursor-pointer">
               <Toggle

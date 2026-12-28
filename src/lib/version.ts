@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.136.0",
+    date: "2026-12-28",
+    title: "Checkpoint backup Google Drive (maks 3 bergilir): daftar checkpoint dengan tombol Pulihkan per checkpoint, rotasi otomatis, dan kompatibilitas backup lama",
+    items: [
+      "**3 checkpoint Drive bergilir:** `uploadBackupCheckpoint` membuat file checkpoint baru setiap backup Drive, menyimpan daftar di `Settings.driveBackup.checkpoints`, lalu menghapus file tertua saat lebih dari 3. Backup lama berformat satu file (`{ fileId, backupAt }` tanpa daftar) tetap dibaca sebagai satu checkpoint dan ikut bergilir sampai tergeser; fileId/backupAt level atas tetap menunjuk checkpoint terbaru agar pembaca lama tetap bekerja. Bila penghapusan file lama gagal, backup baru tetap tersimpan dan checkpoint lama dilacak untuk dicoba lagi pada backup berikutnya.",
+      "**Daftar & pulihkan per checkpoint:** `Pengaturan › Backup dan Restore` menampilkan maksimal 3 checkpoint Drive terbaru (tanggal, ukuran, penanda terbaru) dengan tombol `Pulihkan` masing-masing; konfirmasi menyebut checkpoint terpilih lalu PIN Keuangan meneruskan `fileId` lewat `pinActions`/`Settings` sampai `doDriveRestore(fileId)`. Restore tanpa pilihan memakai checkpoint terbaru; verifikasi Drive memeriksa checkpoint terbaru; fallback pencarian Drive (`name contains 'leskolui-backup'`) dipakai bila daftar lokal kosong.",
+      "**Auto backup & kompatibilitas:** `performDriveBackup` dan handler Settings memakai rotasi yang sama; field `checkpoints` hanya metadata opsional di `Settings` sehingga skema Dexie tetap v16 tanpa migrasi/backfill, format file backup v2 tidak berubah, dan tidak ada pustaka/config baru.",
+      "**Pemeriksaan:** `npx tsc -b`, `npx eslint .`, `npm run test:sandbox` (148 berkas / 1.979 tes), `npm run build`, dan `npm run check:docs` lulus. Tes baru: `driveBackupCheckpoints.test.ts`, `driveBackupCheckpointUpload.test.ts`, `backupCheckpointContract.test.ts`, plus perluasan `backupHandlers.test.ts` dan `pinActions.test.ts`. Batas: tiga checkpoint memakai ruang Google Drive sekitar 3x ukuran backup; e2e dan pengujian langsung ke Google Drive asli belum dijalankan.",
+    ],
+  },
+  {
     version: "v1.135.0",
     date: "2026-12-28",
     title: "Backup berbilah kemajuan & lebih ringan: baca data → siapkan foto/tanda tangan → enkripsi → simpan/unggah, dengan jalur media native dan UI yang tidak membeku",

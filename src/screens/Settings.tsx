@@ -431,16 +431,20 @@ export default function SettingsPage() {
     }
   };
 
-  const requireFinancialPin = (action: PinAction, berkas?: File) => {
+  const requireFinancialPin = (action: PinAction, berkas?: File, driveFileId?: string) => {
     if (!form.financialPin) {
       toastCtx.info("Buat PIN Keuangan dulu sebelum menjalankan aksi ini.");
       return;
     }
     if (action === "restore") {
       // Berkas wajib untuk restore. Tanpa ini, permintaannya ditolak **sekarang**
-      // dengan pesan yang terbaca — bukan ditutup diam-diam sesudah PIN.
+      // dengan pesan yang terbaca - bukan ditutup diam-diam sesudah PIN.
       if (!berkas) { toastCtx.info("Pilih file .jles dulu!"); return; }
       setPinAction({ aksi: "restore", berkas });
+      return;
+    }
+    if (action === "restoreDrive") {
+      setPinAction({ aksi: "restoreDrive", fileId: driveFileId });
       return;
     }
     setPinAction({ aksi: action });
@@ -491,7 +495,7 @@ export default function SettingsPage() {
     restore: (berkas) => aksiBackup.doRestore(berkas),
     resetAll: () => doResetAll(),
     backupDrive: () => aksiBackup.doDriveBackup(),
-    restoreDrive: () => aksiBackup.doDriveRestore(),
+    restoreDrive: (fileId) => aksiBackup.doDriveRestore(fileId),
     exportCsv: () => aksiBackup.doExportCsv(),
     purgeCancelled: async () => {
       const n = await purgeCancelledSessions();
@@ -608,7 +612,7 @@ export default function SettingsPage() {
         aksi={aksiBackup}
         backupPass={backupPass}
         setBackupPass={setBackupPass}
-        mintaPin={(a, berkas) => requireFinancialPin(a, berkas)}
+        mintaPin={(a, berkas, driveFileId) => requireFinancialPin(a, berkas, driveFileId)}
         toast={toastCtx}
       />
 

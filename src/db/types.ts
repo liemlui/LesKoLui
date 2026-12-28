@@ -646,6 +646,14 @@ export interface InvoiceCancelSessionSnapshot {
   status: SessionStatus;
 }
 
+export interface DriveBackupCheckpoint {
+  fileId: string;
+  /** ISO waktu backup dibuat (juga dipakai untuk mengurutkan checkpoint). */
+  backupAt: string;
+  fileName?: string;
+  sizeBytes?: number;
+}
+
 export interface Settings {
   id: "app";
   tutorProfile: { name: string; phone: string; email?: string; address?: string };
@@ -671,7 +679,13 @@ export interface Settings {
   };
   templatePref: { excludedThemeIds?: string[]; customThemes?: import("../template/types").CustomTheme[] };
   bankAccounts?: { bca?: string; cimb?: string; bri?: string; mandiri?: string; bsi?: string; ewallet?: string; accountName?: string };
-  driveBackup?: { fileId: string; backupAt: string };
+  driveBackup?: {
+    /** Checkpoint terbaru; dipertahankan agar data lama tetap terbaca. */
+    fileId: string;
+    backupAt: string;
+    /** Maksimal 3 checkpoint Drive (terbaru lebih dulu). */
+    checkpoints?: DriveBackupCheckpoint[];
+  };
   lastBackupAt?: string; // waktu backup terakhir (File atau Drive) — ISO string
   /**
    * Waktu terakhir foto sesi lama diperkecil otomatis (ISO string).

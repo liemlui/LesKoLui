@@ -32,9 +32,23 @@ vi.mock("../lib/driveBackup", () => ({
   findDriveBackup: vi.fn(async () => ({ id: "file-1", modifiedTime: "2026-10-14T00:00:00.000Z" })),
   isDriveConfigured: vi.fn(() => true),
   testRelay: vi.fn(async () => undefined),
-  uploadBackupToDrive: vi.fn(async () => "file-baru"),
+  uploadBackupCheckpoint: vi.fn(async () => ({
+    driveBackup: {
+      fileId: "file-baru",
+      backupAt: "2026-10-14T10:00:00.000Z",
+      checkpoints: [{
+        fileId: "file-baru",
+        backupAt: "2026-10-14T10:00:00.000Z",
+        fileName: "leskolui-backup-2026-10-14T10-00-00-000Z.jles",
+        sizeBytes: 12,
+      }],
+    },
+    removed: [],
+    cleanupFailed: [],
+  })),
 }));
 vi.mock("../db/repos", () => ({
+  getSettings: vi.fn(async () => ({})),
   logAudit: vi.fn(async () => undefined),
   saveSettings: vi.fn(async () => undefined),
 }));
@@ -43,17 +57,18 @@ vi.mock("../lib/download", () => ({ downloadBlob: vi.fn() }));
 vi.mock("../lib/format", () => ({ todayWIB: () => "2026-10-14" }));
 
 import { exportBackup, importBackup, inspectBackup } from "../lib/backup";
-import { uploadBackupToDrive } from "../lib/driveBackup";
+import { downloadBackupFromDrive, uploadBackupCheckpoint } from "../lib/driveBackup";
 import { saveSettings } from "../db/repos";
 import { downloadBlob } from "../lib/download";
 
 const SANDI = "apel-baju-cabe-dadu-elang-fajar";
 
-function makeSettings(): Settings {
+function makeSettings(driveBackup?: Settings["driveBackup"]): Settings {
   return {
     id: "app", tutorProfile: { name: "Ko Lui", phone: "0812" }, defaultRate: 100_000, paymentInfo: "",
     subjects: ["Matematika"], ai: { enabled: true, apiKey: "key", model: "deepseek-chat" },
     bankAccounts: { bca: "123", accountName: "Ko Lui" },
+    driveBackup,
     lastBackupAt: "2026-09-01T00:00:00.000Z", templatePref: {},
   };
 }
@@ -71,14 +86,14 @@ function jalurPalsu(): JalurPemulihan {
   } as unknown as JalurPemulihan;
 }
 
-function buat(backupPass: string) {
+function buat(backupPass: string, driveBackup?: Settings["driveBackup"]) {
   const log: string[] = [];
   const jalur = jalurPalsu();
   const deps: BackupHandlersDeps = {
     jalur,
     backupPass,
     driveAuto: false,
-    form: makeSettings(),
+    form: makeSettings(driveBackup),
     setForm: vi.fn(),
     markBackupReminderCurrent: vi.fn(),
     toast: {
@@ -123,22 +138,64 @@ describe("backupHandlers — kata sandi yang diberikan HARUS yang dipakai (regre
     expect(jalur.selesai).toHaveBeenCalledTimes(1);
   });
 
-  it("Backup ke Drive: sandi panjang diteruskan, diunggah, dan fileId disimpan", async () => {
-    const { aksi, log, jalur } = buat(SANDI);
+  it("Backup ke Drive: sandi panjang diteruskan, checkpoint disimpan, dan progres berjalan", async () => {
+    const lama = {
+      fileId: "file-lama",
+      backupAt: "2026-10-14T00:00:00.000Z",
+      checkpoints: [{ fileId: "file-lama", backupAt: "2026-10-14T00:00:00.000Z" }],
+    };
+    const { aksi, log, jalur } = buat(SANDI, lama);
     await aksi.doDriveBackup();
 
     expect(exportBackup).toHaveBeenCalledWith(SANDI, expect.objectContaining({
       onProgress: expect.any(Function),
     }));
-    expect(uploadBackupToDrive).toHaveBeenCalledTimes(1);
+    expect(uploadBackupCheckpoint).toHaveBeenCalledTimes(1);
+    expect(uploadBackupCheckpoint).toHaveBeenCalledWith(expect.any(Blob), lama);
     expect(saveSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ driveBackup: expect.objectContaining({ fileId: "file-baru" }) }),
+      expect.objectContaining({
+        driveBackup: expect.objectContaining({
+          fileId: "file-baru",
+          backupAt: "2026-10-14T10:00:00.000Z",
+          checkpoints: expect.arrayContaining([expect.objectContaining({ fileId: "file-baru" })]),
+        }),
+        lastBackupAt: "2026-10-14T10:00:00.000Z",
+      }),
     );
     expect(log).toContain("ok:Backup ke Google Drive berhasil ✓");
     expect(jalur.mulai).toHaveBeenCalledWith("backupDrive");
     expect(jalur.tahapBackup).toHaveBeenCalledWith({ stage: "upload" });
     expect(jalur.tahapBackup).toHaveBeenCalledWith({ stage: "upload", fraction: 1 });
     expect(jalur.selesai).toHaveBeenCalledTimes(1);
+  });
+
+  it("Restore dari Drive: memakai checkpoint terbaru yang tersimpan bila tidak memilih", async () => {
+    const driveBackup = {
+      fileId: "cp-baru",
+      backupAt: "2026-10-14T10:00:00.000Z",
+      checkpoints: [
+        { fileId: "cp-baru", backupAt: "2026-10-14T10:00:00.000Z" },
+        { fileId: "cp-lama", backupAt: "2026-10-07T10:00:00.000Z" },
+      ],
+    };
+    const { aksi } = buat(SANDI, driveBackup);
+    await aksi.doDriveRestore();
+    expect(downloadBackupFromDrive).toHaveBeenCalledWith("cp-baru");
+  });
+
+  it("Restore dari Drive: dapat memulihkan checkpoint lama yang dipilih tutor", async () => {
+    const driveBackup = {
+      fileId: "cp-baru",
+      backupAt: "2026-10-14T10:00:00.000Z",
+      checkpoints: [
+        { fileId: "cp-baru", backupAt: "2026-10-14T10:00:00.000Z" },
+        { fileId: "cp-lama", backupAt: "2026-10-07T10:00:00.000Z" },
+      ],
+    };
+    const { aksi } = buat(SANDI, driveBackup);
+    await aksi.doDriveRestore("cp-lama");
+    expect(downloadBackupFromDrive).toHaveBeenCalledWith("cp-lama");
+    expect(importBackup).toHaveBeenCalledWith(expect.any(Blob), SANDI, expect.anything());
   });
 
   it("Restore dari File: sandi yang sama dipakai untuk mendekripsi berkas yang dipilih", async () => {
@@ -161,8 +218,23 @@ describe("backupHandlers — kata sandi yang diberikan HARUS yang dipakai (regre
     const { aksi, log } = buat(SANDI);
     await aksi.doVerifyDrive();
 
+    expect(downloadBackupFromDrive).toHaveBeenCalledWith("file-1");
     expect(inspectBackup).toHaveBeenCalledWith(expect.any(Blob), SANDI);
     expect(log.some((l) => l.startsWith("ok:Backup valid"))).toBe(true);
+  });
+
+  it("Verifikasi backup Drive memeriksa checkpoint terbaru yang tersimpan", async () => {
+    const driveBackup = {
+      fileId: "cp-baru",
+      backupAt: "2026-10-14T10:00:00.000Z",
+      checkpoints: [
+        { fileId: "cp-baru", backupAt: "2026-10-14T10:00:00.000Z" },
+        { fileId: "cp-lama", backupAt: "2026-10-07T10:00:00.000Z" },
+      ],
+    };
+    const { aksi } = buat(SANDI, driveBackup);
+    await aksi.doVerifyDrive();
+    expect(downloadBackupFromDrive).toHaveBeenCalledWith("cp-baru");
   });
 
   it("sandi tersimpan di perangkat saat auto backup dinyalakan", () => {

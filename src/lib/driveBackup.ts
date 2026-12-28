@@ -4,10 +4,17 @@
 
 import { exportBackup, type BackupProgress } from "./backup";
 import { getSettings, saveSettings } from "../db/repos";
+import type { DriveBackupCheckpoint, Settings } from "../db/types";
+import { MAX_DRIVE_CHECKPOINTS, rotateDriveCheckpoints } from "./driveBackupCheckpoints";
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 const SCOPE = "https://www.googleapis.com/auth/drive.file";
-const FILE_NAME = "leskolui-backup.jles";
+const LEGACY_FILE_NAME = "leskolui-backup.jles";
+const CHECKPOINT_PREFIX = "leskolui-backup";
+
+function namaCheckpointDrive(iso: string): string {
+  return `${CHECKPOINT_PREFIX}-${iso.replace(/[:.]/g, "-")}.jles`;
+}
 
 /** Fitur hanya aktif kalau OAuth Client ID sudah dikonfigurasi. */
 export function isDriveConfigured(): boolean {
@@ -128,7 +135,6 @@ function getToken(forceNew = false): Promise<string> {
 }
 
 // ── Drive REST helpers ──────────────────────────────────────────────
-class DriveNotFound extends Error {}
 
 /** Ubah status HTTP Drive jadi pesan Bahasa Indonesia yang jelas & actionable. */
 function driveErrorMessage(action: string, status: number): string {
@@ -153,8 +159,8 @@ async function driveFetch(url: string, init: RequestInit): Promise<Response> {
   return res;
 }
 
-async function createFile(blob: Blob): Promise<string> {
-  const metadata = { name: FILE_NAME, mimeType: "application/octet-stream" };
+async function createFile(blob: Blob, fileName = LEGACY_FILE_NAME): Promise<string> {
+  const metadata = { name: fileName, mimeType: "application/octet-stream" };
   const form = new FormData();
   form.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
   form.append("file", blob);
@@ -167,36 +173,67 @@ async function createFile(blob: Blob): Promise<string> {
   return json.id;
 }
 
-async function updateFile(fileId: string, blob: Blob): Promise<void> {
+async function deleteFile(fileId: string): Promise<void> {
   const res = await driveFetch(
-    `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`,
-    { method: "PATCH", body: blob },
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`,
+    { method: "DELETE" },
   );
-  if (res.status === 404) throw new DriveNotFound();
-  if (!res.ok) throw new Error(driveErrorMessage("Backup ke Drive", res.status));
+  if (res.status === 404) return; // sudah tidak ada di Drive — anggap bersih
+  if (!res.ok) throw new Error(driveErrorMessage("Hapus checkpoint lama", res.status));
+}
+
+export interface DriveBackupUploadResult {
+  driveBackup: NonNullable<Settings["driveBackup"]>;
+  /** Checkpoint yang sudah dihapus file Drive-nya. */
+  removed: DriveBackupCheckpoint[];
+  /** Checkpoint lama yang gagal dihapus karena gangguan jaringan/Drive. */
+  cleanupFailed: DriveBackupCheckpoint[];
 }
 
 /**
- * Upload backup ke Drive. Kalau `existingFileId` ada → overwrite file yang sama
- * (Drive simpan revisi). Kalau file sudah dihapus user (404) → buat ulang.
- * @returns fileId (disimpan caller untuk backup berikutnya).
+ * Simpan backup sebagai checkpoint Drive baru, lalu pangkas menjadi maksimal
+ * `MAX_DRIVE_CHECKPOINTS` (3) dengan menghapus file tertua. Bila penghapusan
+ * file lama gagal, checkpoint lama tetap disimpan di daftar agar dapat dicoba
+ * lagi pada backup berikutnya — backup baru tidak dibatalkan karenanya.
  */
-export async function uploadBackupToDrive(blob: Blob, existingFileId?: string): Promise<string> {
-  if (existingFileId) {
+export async function uploadBackupCheckpoint(
+  blob: Blob,
+  existing: Settings["driveBackup"],
+): Promise<DriveBackupUploadResult> {
+  const backupAt = new Date().toISOString();
+  const fileName = namaCheckpointDrive(backupAt);
+  const fileId = await createFile(blob, fileName);
+  const baru: DriveBackupCheckpoint = { fileId, backupAt, fileName, sizeBytes: blob.size };
+  const { next, removed } = rotateDriveCheckpoints(existing, baru, MAX_DRIVE_CHECKPOINTS);
+
+  const dihapus: DriveBackupCheckpoint[] = [];
+  const gagal: DriveBackupCheckpoint[] = [];
+  for (const cp of removed) {
     try {
-      await updateFile(existingFileId, blob);
-      return existingFileId;
+      await deleteFile(cp.fileId);
+      dihapus.push(cp);
     } catch (e) {
-      if (!(e instanceof DriveNotFound)) throw e;
-      // file hilang di Drive → lanjut buat baru
+      console.warn("Gagal menghapus checkpoint Drive lama:", e);
+      gagal.push(cp);
     }
   }
-  return createFile(blob);
+  const checkpoints = [...next, ...gagal].sort((a, b) =>
+    b.backupAt.localeCompare(a.backupAt) || b.fileId.localeCompare(a.fileId));
+  const terbaru = checkpoints[0];
+  return {
+    driveBackup: {
+      fileId: terbaru.fileId,
+      backupAt: terbaru.backupAt,
+      checkpoints,
+    },
+    removed: dihapus,
+    cleanupFailed: gagal,
+  };
 }
 
 /** Cari file backup di Drive berdasar nama (untuk restore di HP baru tanpa fileId lokal). */
 export async function findDriveBackup(): Promise<{ id: string; modifiedTime: string } | null> {
-  const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
+  const q = encodeURIComponent(`name contains '${CHECKPOINT_PREFIX}' and trashed=false`);
   const res = await driveFetch(
     `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,modifiedTime)&orderBy=modifiedTime desc&pageSize=1`,
     { method: "GET" },
@@ -228,10 +265,9 @@ export async function performDriveBackup(
   const blob = await exportBackup(passphrase, { onProgress });
   onProgress?.({ stage: "upload" });
   const settings = await getSettings();
-  const fileId = await uploadBackupToDrive(blob, settings.driveBackup?.fileId);
+  const { driveBackup } = await uploadBackupCheckpoint(blob, settings.driveBackup);
   onProgress?.({ stage: "upload", fraction: 1 });
-  const now = new Date().toISOString();
-  await saveSettings({ driveBackup: { fileId, backupAt: now }, lastBackupAt: now });
+  await saveSettings({ driveBackup, lastBackupAt: driveBackup.backupAt });
 }
 
 /** Tes konfigurasi relay: minta token baru lewat relay. Throw kalau gagal. */

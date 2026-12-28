@@ -50,6 +50,16 @@ describe("perutean aksi ber-PIN — setiap aksi benar-benar memanggil pengubahny
     expect(dipanggil[0].arg).toBe(BERKAS);
   });
 
+  it("'restoreDrive' meneruskan fileId checkpoint yang dipilih tutor", async () => {
+    const { handlers, dipanggil } = handlersSpy();
+    const state: PinActionState = { aksi: "restoreDrive", fileId: "cp-lama" };
+
+    await jalankanAksiPin(handlers, state);
+
+    expect(dipanggil).toHaveLength(1);
+    expect(dipanggil[0]).toEqual({ aksi: "restoreDrive", arg: "cp-lama" });
+  });
+
   it("setiap aksi lain memanggil pengubahnya sendiri, tepat sekali", async () => {
     for (const aksi of PIN_ACTION_KEYS) {
       const { handlers, dipanggil } = handlersSpy();

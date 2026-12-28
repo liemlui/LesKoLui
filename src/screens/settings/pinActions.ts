@@ -26,7 +26,8 @@ export interface PinActionArgs {
   restore: File;
   resetAll: undefined;
   backupDrive: undefined;
-  restoreDrive: undefined;
+  /** `fileId` checkpoint Drive yang dipilih; `undefined` = cari yang terbaru. */
+  restoreDrive: string | undefined;
   exportCsv: undefined;
   /** Bersihkan baris sesi batal lama (keputusan pemilik 2026-12-11). */
   purgeCancelled: undefined;
@@ -48,7 +49,8 @@ export const PIN_ACTION_KEYS = [
  */
 export type PinActionState =
   | { aksi: "restore"; berkas: File }
-  | { aksi: Exclude<PinAction, "restore"> };
+  | { aksi: "restoreDrive"; fileId?: string }
+  | { aksi: Exclude<PinAction, "restore" | "restoreDrive"> };
 
 /** Peta pengubah: satu entri per aksi, dan tipenya memaksa kelengkapannya. */
 export type PinActionHandlers = {
@@ -72,7 +74,7 @@ export async function jalankanAksiPin(
   if (state.aksi === "exportBackup") return handlers.exportBackup(undefined);
   if (state.aksi === "resetAll") return handlers.resetAll(undefined);
   if (state.aksi === "backupDrive") return handlers.backupDrive(undefined);
-  if (state.aksi === "restoreDrive") return handlers.restoreDrive(undefined);
+  if (state.aksi === "restoreDrive") return handlers.restoreDrive(state.fileId);
   if (state.aksi === "exportCsv") return handlers.exportCsv(undefined);
   if (state.aksi === "purgeCancelled") return handlers.purgeCancelled(undefined);
   // Dijangkau hanya bila ada aksi baru yang ditambahkan tanpa perutean.

@@ -1,9 +1,10 @@
 import { exportBackup, importBackup, inspectBackup } from "../../lib/backup";
-import { logAudit, saveSettings } from "../../db/repos";
+import { getSettings, logAudit, saveSettings } from "../../db/repos";
 import {
   downloadBackupFromDrive, findDriveBackup, isDriveConfigured,
-  testRelay, uploadBackupToDrive,
+  testRelay, uploadBackupCheckpoint,
 } from "../../lib/driveBackup";
+import { listDriveCheckpoints } from "../../lib/driveBackupCheckpoints";
 import { exportDataCsvBlob } from "../../lib/exportData";
 import { downloadBlob } from "../../lib/download";
 import { todayWIB } from "../../lib/format";
@@ -56,7 +57,8 @@ export interface BackupHandlers {
   doExportBackup: () => Promise<void>;
   doRestore: (berkas: File | undefined) => Promise<void>;
   doDriveBackup: () => Promise<void>;
-  doDriveRestore: () => Promise<void>;
+  /** `fileId` opsional: tanpa itu, pulihkan checkpoint terbaru yang tersimpan. */
+  doDriveRestore: (fileId?: string) => Promise<void>;
   doExportCsv: () => Promise<void>;
   doVerifyDrive: () => Promise<void>;
   cekBerkasBisaDibuka: (berkas: File | undefined) => Promise<void>;
@@ -112,12 +114,13 @@ export function buatBackupHandlers(deps: BackupHandlersDeps): BackupHandlers {
       toast.info("Backup ke Google Drive...");
       const blob = await exportBackup(backupPass, { onProgress: jalur.tahapBackup });
       jalur.tahapBackup({ stage: "upload" });
-      const fileId = await uploadBackupToDrive(blob, form.driveBackup?.fileId);
+      // Baca daftar checkpoint terbaru dari DB: backup otomatis di tab lain bisa
+      // saja sudah menambah checkpoint sesudah layar ini dibuka.
+      const terkini = await getSettings();
+      const { driveBackup } = await uploadBackupCheckpoint(blob, terkini.driveBackup ?? form.driveBackup);
       jalur.tahapBackup({ stage: "upload", fraction: 1 });
-      const now = new Date().toISOString();
-      const driveBackup = { fileId, backupAt: now };
-      await saveSettings({ driveBackup, lastBackupAt: now });
-      setForm((f) => (f ? { ...f, driveBackup, lastBackupAt: now } : f));
+      await saveSettings({ driveBackup, lastBackupAt: driveBackup.backupAt });
+      setForm((f) => (f ? { ...f, driveBackup, lastBackupAt: driveBackup.backupAt } : f));
       deps.markBackupReminderCurrent();
       toast.success("Backup ke Google Drive berhasil ✓");
     } finally {
@@ -125,10 +128,10 @@ export function buatBackupHandlers(deps: BackupHandlersDeps): BackupHandlers {
     }
   };
 
-  const doDriveRestore = async () => {
+  const doDriveRestore = async (fileIdPilihan?: string) => {
     if (!backupPass) { toast.info("Masukkan kata sandi backup!"); return; }
     toast.info("Mencari backup di Google Drive...");
-    let fileId = form.driveBackup?.fileId;
+    let fileId = fileIdPilihan ?? listDriveCheckpoints(form.driveBackup)[0]?.fileId;
     if (!fileId) {
       const found = await findDriveBackup();
       if (!found) { toast.info("Tidak ada backup di Google Drive."); return; }
@@ -164,13 +167,20 @@ export function buatBackupHandlers(deps: BackupHandlersDeps): BackupHandlers {
     if (!backupPass) { toast.info("Isi Kata Sandi Enkripsi dulu untuk verifikasi!"); return; }
     jalur.setVerifying(true);
     try {
-      const found = await findDriveBackup();
-      if (!found) { toast.info("Tidak ada backup di Google Drive."); return; }
-      const blob = await downloadBackupFromDrive(found.id);
+      const terbaru = listDriveCheckpoints(form.driveBackup)[0];
+      let fileId = terbaru?.fileId;
+      let waktu = terbaru?.backupAt;
+      if (!fileId) {
+        const found = await findDriveBackup();
+        if (!found) { toast.info("Tidak ada backup di Google Drive."); return; }
+        fileId = found.id;
+        waktu = found.modifiedTime;
+      }
+      const blob = await downloadBackupFromDrive(fileId);
       const summary = await inspectBackup(blob, backupPass);
       const nM = summary.tableCounts.students;
       const nS = summary.tableCounts.sessions;
-      const when = new Date(found.modifiedTime).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+      const when = new Date(waktu ?? "").toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
       toast.success(`Backup valid ✓ ${nM} murid, ${nS} sesi (${when})`);
     } catch (e) {
       toast.error("Verifikasi gagal: " + ((e as Error).message || "kata sandi salah / file rusak"));
