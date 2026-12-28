@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.135.0",
+    date: "2026-12-28",
+    title: "Backup berbilah kemajuan & lebih ringan: baca data → siapkan foto/tanda tangan → enkripsi → simpan/unggah, dengan jalur media native dan UI yang tidak membeku",
+    items: [
+      "**Bilah kemajuan backup nyata:** `Backup ke File`, `Backup ke Drive`, dan tombol backup pada prompt mingguan kini menampilkan tahap `Membaca data` → `Menyiapkan foto & tanda tangan` → `Mengenkripsi backup` → `Menyimpan`/`Mengunggah`, persen hanya saat terukur, persentase media (`X MB dari Y MB media`), dan bilah berdenyut tanpa angka palsu untuk tahap yang tidak dapat diukur. Selama proses tombol backup lain nonaktif dan keadaan sibuk selalu ditutup walau gagal.",
+      "**Ekspor backup lebih ringan:** konversi foto/tanda tangan/logo memakai `FileReader.readAsDataURL` native peramban bila tersedia (fallback JS tetap untuk lingkungan tes), referensi baris mentah dilepas per tabel setelah di-encode, dan proses memberi jeda ke main thread berkala agar UI dapat melukis kemajuan. Format backup v2 dan kompatibilitas restore tidak berubah.",
+      "**Kemajuan dilaporkan dari lapisan data:** `exportBackup(passphrase, { onProgress })` melaporkan tahap baca, encode media (dengan byte), dan enkripsi; `useJalurPemulihan` menyimpan `backupProgress` terpisah dari tahap restore; `recoveryPresentation` memetakan tahap ke persen dan label.",
+      "**Pemeriksaan:** `npx tsc -b`, `npx eslint .`, `npm run test:sandbox` (145 berkas / 1.966 tes), `npm run build`, dan `npm run check:docs` lulus. Batas: waktu backup tetap bertambah seiring jumlah foto/data; e2e dan pengukuran kecepatan di perangkat pemilik belum dijalankan; skema tetap v16, tanpa migrasi/backfill.",
+    ],
+  },
+  {
     version: "v1.134.0",
     date: "2026-12-28",
     title: "Audit 2026-12-28 Batch 1–5: pembatalan seri & bentrok tagihan paket (P1), storage/validasi backup/audit seri/ringkasan Keuangan (P2), tanggal kas/validasi pembayaran/alokasi nol/guard draft/konteks AI/kebersihan papan & autosave/penjaga R2 check:docs (P3), F12-A pembersihan localStorage reset, dan F7-A pipeline paket lintas bulan",

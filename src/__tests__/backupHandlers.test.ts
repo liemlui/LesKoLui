@@ -60,8 +60,9 @@ function makeSettings(): Settings {
 
 function jalurPalsu(): JalurPemulihan {
   return {
-    busy: { busy: false, stepLabel: null },
+    busy: { busy: false, running: null, othersDisabled: false, stepLabel: "" },
     mulai: vi.fn(), tahap: vi.fn(), selesai: vi.fn(),
+    backupProgress: null, tahapBackup: vi.fn(),
     verifying: false, setVerifying: vi.fn(),
     relayBusy: false, setRelayBusy: vi.fn(),
     peringatan: null,
@@ -72,8 +73,9 @@ function jalurPalsu(): JalurPemulihan {
 
 function buat(backupPass: string) {
   const log: string[] = [];
+  const jalur = jalurPalsu();
   const deps: BackupHandlersDeps = {
-    jalur: jalurPalsu(),
+    jalur,
     backupPass,
     driveAuto: false,
     form: makeSettings(),
@@ -88,7 +90,7 @@ function buat(backupPass: string) {
     minPass: MIN_PASS,
     muatUlang: vi.fn(),
   };
-  return { aksi: buatBackupHandlers(deps), log };
+  return { aksi: buatBackupHandlers(deps), log, jalur };
 }
 
 beforeEach(() => {
@@ -97,27 +99,46 @@ beforeEach(() => {
 
 describe("backupHandlers — kata sandi yang diberikan HARUS yang dipakai (regresi v1.99.0)", () => {
   it("Backup ke File: sandi panjang diteruskan ke exportBackup dan berkas diunduh", async () => {
-    const { aksi, log } = buat(SANDI);
+    const { aksi, log, jalur } = buat(SANDI);
     await aksi.doExportBackup();
 
     // Yang diuji bukan sekadar "tidak ada pesan error", tapi bahwa sandi yang
-    // diketik BENAR-BENAR sampai ke lapisan enkripsi.
-    expect(exportBackup).toHaveBeenCalledWith(SANDI);
+    // diketik BENAR-BENAR sampai ke lapisan enkripsi, sambil membawa callback kemajuan.
+    expect(exportBackup).toHaveBeenCalledWith(SANDI, expect.objectContaining({
+      onProgress: expect.any(Function),
+    }));
     expect(downloadBlob).toHaveBeenCalledTimes(1);
     expect(log).toContain("ok:Backup berhasil diunduh ✓");
     expect(log.some((l) => l.startsWith("info:"))).toBe(false);
+    expect(jalur.mulai).toHaveBeenCalledWith("backupFile");
+    expect(jalur.tahapBackup).toHaveBeenCalledWith({ stage: "save", fraction: 1 });
+    expect(jalur.selesai).toHaveBeenCalledTimes(1);
+  });
+
+  it("Backup ke File: kegagalan ekspor tetap menutup keadaan sibuk", async () => {
+    vi.mocked(exportBackup).mockRejectedValueOnce(new Error("simulasi gagal"));
+    const { aksi, jalur } = buat(SANDI);
+    await expect(aksi.doExportBackup()).rejects.toThrow("simulasi gagal");
+    expect(jalur.mulai).toHaveBeenCalledWith("backupFile");
+    expect(jalur.selesai).toHaveBeenCalledTimes(1);
   });
 
   it("Backup ke Drive: sandi panjang diteruskan, diunggah, dan fileId disimpan", async () => {
-    const { aksi, log } = buat(SANDI);
+    const { aksi, log, jalur } = buat(SANDI);
     await aksi.doDriveBackup();
 
-    expect(exportBackup).toHaveBeenCalledWith(SANDI);
+    expect(exportBackup).toHaveBeenCalledWith(SANDI, expect.objectContaining({
+      onProgress: expect.any(Function),
+    }));
     expect(uploadBackupToDrive).toHaveBeenCalledTimes(1);
     expect(saveSettings).toHaveBeenCalledWith(
       expect.objectContaining({ driveBackup: expect.objectContaining({ fileId: "file-baru" }) }),
     );
     expect(log).toContain("ok:Backup ke Google Drive berhasil ✓");
+    expect(jalur.mulai).toHaveBeenCalledWith("backupDrive");
+    expect(jalur.tahapBackup).toHaveBeenCalledWith({ stage: "upload" });
+    expect(jalur.tahapBackup).toHaveBeenCalledWith({ stage: "upload", fraction: 1 });
+    expect(jalur.selesai).toHaveBeenCalledTimes(1);
   });
 
   it("Restore dari File: sandi yang sama dipakai untuk mendekripsi berkas yang dipilih", async () => {
@@ -193,6 +214,8 @@ describe("backupHandlers — sandi kosong/terlalu pendek tetap ditolak dengan pe
     const { aksi } = buat("a".repeat(MIN_PASS));
     await aksi.doExportBackup();
 
-    expect(exportBackup).toHaveBeenCalledWith("a".repeat(MIN_PASS));
+    expect(exportBackup).toHaveBeenCalledWith("a".repeat(MIN_PASS), expect.objectContaining({
+      onProgress: expect.any(Function),
+    }));
   });
 });

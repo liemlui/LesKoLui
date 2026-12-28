@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db/db";
-import { BACKUP_TABLES, exportBackup, importBackup, inspectBackup } from "../lib/backup";
+import { BACKUP_TABLES, exportBackup, importBackup, inspectBackup, type BackupProgress } from "../lib/backup";
 import { decryptJson, encryptJson } from "../lib/crypto";
 import type {
   Expense, FollowUpItem, IaEeProject, MonthlyReport,
@@ -132,6 +132,64 @@ describe("backup / restore", () => {
 
     // auditLog adalah riwayat perangkat ini dan sengaja tidak diganti restore.
     await expect(db.auditLog.count()).resolves.toBe(1);
+  }, 30_000);
+
+  it("melaporkan kemajuan ekspor: baca → siapkan media → enkripsi", async () => {
+    await seedEveryBackupTable();
+    const events: BackupProgress[] = [];
+    const blob = await exportBackup(PASS, { onProgress: (p) => events.push(p) });
+    expect(blob.size).toBeGreaterThan(0);
+
+    const stages = events.map((e) => e.stage);
+    expect(stages[0]).toBe("read");
+    expect(stages).toContain("encode-media");
+    expect(stages[stages.length - 1]).toBe("encrypt");
+    expect(stages.indexOf("read")).toBeLessThan(stages.indexOf("encode-media"));
+
+    const encode = events.filter((e) => e.stage === "encode-media");
+    expect(encode.length).toBeGreaterThan(0);
+    expect(encode.some((e) => (e.totalBytes ?? 0) > 0)).toBe(true);
+    expect(encode[encode.length - 1]).toMatchObject({ fraction: 1 });
+    for (const e of events) {
+      if (e.fraction !== undefined) {
+        expect(e.fraction).toBeGreaterThanOrEqual(0);
+        expect(e.fraction).toBeLessThanOrEqual(1);
+      }
+    }
+  }, 30_000);
+
+  it("memakai FileReader untuk media bila tersedia dan menjaga format data URL", async () => {
+    await seedEveryBackupTable();
+    class FakeFileReader {
+      result: string | null = null;
+      error: Error | null = null;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      readAsDataURL(blob: Blob) {
+        void blob.arrayBuffer().then((buffer) => {
+          const bytes = new Uint8Array(buffer);
+          let binary = "";
+          for (const byte of bytes) binary += String.fromCharCode(byte);
+          const mime = blob.type || "application/octet-stream";
+          this.result = `data:${mime};base64,${btoa(binary)}`;
+          this.onload?.();
+        }, (error: unknown) => {
+          this.error = error as Error;
+          this.onerror?.();
+        });
+      }
+    }
+    vi.stubGlobal("FileReader", FakeFileReader);
+    try {
+      const source = await exportBackup(PASS);
+      const dump = await decryptJson(source, PASS) as {
+        data: Record<string, Array<Record<string, { __blob?: string }>>>;
+      };
+      expect(dump.data.students[0].photo?.__blob).toMatch(/^data:image\/jpeg;base64,/);
+      expect(dump.data.sessions[0].signature?.__blob).toMatch(/^data:image\/png;base64,/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   }, 30_000);
 
   it("rejects incomplete v2 data before changing current records", async () => {

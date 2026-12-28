@@ -79,6 +79,27 @@ export type ImportProgressStep =
   | "pre-restore-backup"
   | "write";
 
+/** Tahap backup yang bisa dilaporkan ke UI (dari baca data sampai unggah). */
+export type BackupProgressStage =
+  | "read"
+  | "encode-media"
+  | "encrypt"
+  | "save"
+  | "upload";
+
+export interface BackupProgress {
+  stage: BackupProgressStage;
+  /** Kemajuan 0..1 di tahap ini; `undefined` = belum/tidak dapat diukur. */
+  fraction?: number;
+  /** Untuk `encode-media`: byte media yang sudah diproses dari totalnya. */
+  processedBytes?: number;
+  totalBytes?: number;
+}
+
+export interface ExportBackupOptions {
+  onProgress?: (progress: BackupProgress) => void;
+}
+
 export type ImportBackupResult = {
   restored: BackupSummary;
   preRestore: BackupSummary;
@@ -322,7 +343,33 @@ function parseBackupDump(value: unknown): ParsedBackup {
   return { version, exportedAt, databaseVersion, data };
 }
 
+function blobToB64LewatFileReader(blob: Blob): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const hasil = typeof reader.result === "string" ? reader.result : "";
+      if (!hasil) {
+        reject(new Error("Gagal membaca foto/tanda tangan dari perangkat."));
+        return;
+      }
+      // Pertahankan bentuk lama untuk blob tanpa tipe: "data:;base64,..."
+      const awalanKosong = "data:application/octet-stream;base64,";
+      if (!blob.type && hasil.startsWith(awalanKosong)) {
+        resolve(`data:;base64,${hasil.slice(awalanKosong.length)}`);
+        return;
+      }
+      resolve(hasil);
+    };
+    reader.onerror = () => reject(reader.error ?? new Error("Gagal membaca foto/tanda tangan dari perangkat."));
+    reader.readAsDataURL(blob);
+  });
+}
+
 async function blobToB64(blob: Blob): Promise<string> {
+  // FileReader mengonversi Blob → base64 di lapisan native peramban (lebih cepat
+  // dan tidak memblokir UI untuk foto besar). Fallback JS dipakai di lingkungan
+  // tanpa FileReader (mis. tes Node).
+  if (typeof FileReader !== "undefined") return blobToB64LewatFileReader(blob);
   const bytes = new Uint8Array(await blob.arrayBuffer());
   // Hindari Array.from untuk foto besar: proses per blok agar tidak membuat array
   // per-byte tambahan di memori saat backup banyak foto.
@@ -371,27 +418,66 @@ async function decodeRow(row: BackupRow): Promise<BackupRow> {
   return out;
 }
 
-async function encodeRows(rows: BackupRow[]): Promise<BackupRow[]> {
-  const encoded: BackupRow[] = [];
-  for (const row of rows) encoded.push(await encodeRow(row));
-  return encoded;
-}
-
 async function decodeRows(rows: BackupRow[]): Promise<BackupRow[]> {
   const decoded: BackupRow[] = [];
   for (const row of rows) decoded.push(await decodeRow(row));
   return decoded;
 }
 
+function countBlobBytesInRow(row: BackupRow): number {
+  let total = 0;
+  for (const value of Object.values(row)) {
+    if (value instanceof Blob) total += value.size;
+  }
+  return total;
+}
+
+function countMediaBytes(rows: readonly BackupRow[]): number {
+  let total = 0;
+  for (const row of rows) total += countBlobBytesInRow(row);
+  return total;
+}
+
+/** Beri kesempatan peramban melukis ulang bilah kemajuan di antara batch kerja. */
+function yieldToMainThread(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function buatPelaporProgress(
+  onProgress?: (progress: BackupProgress) => void,
+): (progress: BackupProgress, force?: boolean) => void {
+  let lastAt = 0;
+  let lastStage: BackupProgressStage | null = null;
+  let lastPct = -1;
+  return (progress, force = false) => {
+    if (!onProgress) return;
+    const pct = progress.fraction === undefined ? -1 : Math.round(progress.fraction * 100);
+    const now = Date.now();
+    const gantiTahap = progress.stage !== lastStage;
+    if (!force && !gantiTahap && pct === lastPct) return;
+    if (!force && !gantiTahap && now - lastAt < 60) return;
+    lastAt = now;
+    lastStage = progress.stage;
+    lastPct = pct;
+    const fraction = progress.fraction === undefined
+      ? undefined
+      : Math.max(0, Math.min(1, progress.fraction));
+    onProgress(fraction === undefined ? progress : { ...progress, fraction });
+  };
+}
+
 /** Baca semua tabel dalam satu snapshot IndexedDB sebelum serialisasi media dimulai. */
-async function readSnapshot(): Promise<BackupData> {
+async function readSnapshot(onTableRead?: (fraction: number) => void): Promise<BackupData> {
   const tables = BACKUP_TABLES.map((table) => backupDb[table]);
   return db.transaction("r", tables, async () => {
-    const entries = await Promise.all(
-      BACKUP_TABLES.map(async (table) => [table, await backupDb[table].toArray()] as const),
-    );
     const snapshot = {} as BackupData;
-    for (const [table, rows] of entries) snapshot[table] = rows as unknown as BackupRow[];
+    let selesai = 0;
+    await Promise.all(BACKUP_TABLES.map(async (table) => {
+      const rows = await backupDb[table].toArray();
+      snapshot[table] = rows as unknown as BackupRow[];
+      selesai += 1;
+      onTableRead?.(selesai / BACKUP_TABLES.length);
+    }));
     return snapshot;
   });
 }
@@ -402,10 +488,55 @@ function summaryOf(parsed: ParsedBackup): BackupSummary {
   return { version: parsed.version, exportedAt: parsed.exportedAt, tableCounts, warnings: [] };
 }
 
-async function buildBackup(passphrase: string): Promise<{ blob: Blob; summary: BackupSummary }> {
-  const snapshot = await readSnapshot();
+async function buildBackup(
+  passphrase: string,
+  onProgress?: (progress: BackupProgress) => void,
+): Promise<{ blob: Blob; summary: BackupSummary }> {
+  const lapor = buatPelaporProgress(onProgress);
+  lapor({ stage: "read", fraction: 0 }, true);
+  const snapshot = await readSnapshot((fraction) => lapor({ stage: "read", fraction }));
+  lapor({ stage: "read", fraction: 1 }, true);
+
+  let totalRows = 0;
+  let totalBytes = 0;
+  for (const table of BACKUP_TABLES) {
+    totalRows += snapshot[table].length;
+    totalBytes += countMediaBytes(snapshot[table]);
+  }
+
   const data = {} as BackupData;
-  for (const table of BACKUP_TABLES) data[table] = await encodeRows(snapshot[table]);
+  let selesaiRows = 0;
+  let selesaiBytes = 0;
+  let terakhirYield = Date.now();
+  lapor({ stage: "encode-media", fraction: 0, processedBytes: 0, totalBytes }, true);
+
+  for (const table of BACKUP_TABLES) {
+    const rows = snapshot[table];
+    const encoded: BackupRow[] = [];
+    for (const row of rows) {
+      const rowBytes = countBlobBytesInRow(row);
+      encoded.push(await encodeRow(row));
+      selesaiRows += 1;
+      selesaiBytes += rowBytes;
+      const fraction = totalBytes > 0
+        ? selesaiBytes / totalBytes
+        : (totalRows > 0 ? selesaiRows / totalRows : 1);
+      lapor({ stage: "encode-media", fraction, processedBytes: selesaiBytes, totalBytes });
+      if (Date.now() - terakhirYield >= 16) {
+        await yieldToMainThread();
+        terakhirYield = Date.now();
+      }
+    }
+    data[table] = encoded;
+    // Lepas referensi baris mentah per tabel supaya Blob yang sudah dibaca bisa
+    // dibebaskan GC sebelum tabel berikutnya diproses (puncak memori lebih rendah
+    // saat backup berisi banyak foto).
+    snapshot[table] = [];
+  }
+  lapor(
+    { stage: "encode-media", fraction: 1, processedBytes: selesaiBytes, totalBytes },
+    true,
+  );
 
   const exportedAt = new Date().toISOString();
   const tableCounts = {} as Record<BackupTable, number>;
@@ -416,8 +547,11 @@ async function buildBackup(passphrase: string): Promise<{ blob: Blob; summary: B
     schema: { databaseVersion: db.verno, tableCounts },
     data,
   };
+  lapor({ stage: "encrypt" }, true);
+  const blob = await encryptJson(dump, passphrase);
+  lapor({ stage: "encrypt", fraction: 1 }, true);
   return {
-    blob: await encryptJson(dump, passphrase),
+    blob,
     summary: { version: BACKUP_VERSION, exportedAt, tableCounts, warnings: [] },
   };
 }
@@ -459,8 +593,11 @@ export async function inspectBackup(file: Blob, passphrase: string): Promise<Bac
   return { ...summaryOf(parsed), warnings };
 }
 
-export async function exportBackup(passphrase: string): Promise<Blob> {
-  return (await buildBackup(passphrase)).blob;
+export async function exportBackup(
+  passphrase: string,
+  options: ExportBackupOptions = {},
+): Promise<Blob> {
+  return (await buildBackup(passphrase, options.onProgress)).blob;
 }
 
 export async function importBackup(

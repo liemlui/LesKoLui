@@ -71,13 +71,19 @@ export function buatBackupHandlers(deps: BackupHandlersDeps): BackupHandlers {
   const doExportBackup = async () => {
     if (!backupPass) { toast.info("Masukkan kata sandi backup!"); return; }
     if (backupPass.length < minPass) { toast.info(`Kata sandi minimal ${minPass} karakter!`); return; }
-    const blob = await exportBackup(backupPass);
-    downloadBlob(blob, `leskolui-backup-${todayWIB()}.jles`);
-    const lastBackupAt = new Date().toISOString();
-    await saveSettings({ lastBackupAt });
-    setForm((f) => (f ? { ...f, lastBackupAt } : f));
-    deps.markBackupReminderCurrent();
-    toast.success("Backup berhasil diunduh ✓");
+    jalur.mulai("backupFile");
+    try {
+      const blob = await exportBackup(backupPass, { onProgress: jalur.tahapBackup });
+      jalur.tahapBackup({ stage: "save", fraction: 1 });
+      downloadBlob(blob, `leskolui-backup-${todayWIB()}.jles`);
+      const lastBackupAt = new Date().toISOString();
+      await saveSettings({ lastBackupAt });
+      setForm((f) => (f ? { ...f, lastBackupAt } : f));
+      deps.markBackupReminderCurrent();
+      toast.success("Backup berhasil diunduh ✓");
+    } finally {
+      jalur.selesai();
+    }
   };
 
   const doRestore = async (berkas: File | undefined) => {
@@ -101,15 +107,22 @@ export function buatBackupHandlers(deps: BackupHandlersDeps): BackupHandlers {
 
   const doDriveBackup = async () => {
     if (!backupPass || backupPass.length < minPass) { toast.info(`Kata sandi enkripsi minimal ${minPass} karakter!`); return; }
-    toast.info("Backup ke Google Drive...");
-    const blob = await exportBackup(backupPass);
-    const fileId = await uploadBackupToDrive(blob, form.driveBackup?.fileId);
-    const now = new Date().toISOString();
-    const driveBackup = { fileId, backupAt: now };
-    await saveSettings({ driveBackup, lastBackupAt: now });
-    setForm((f) => (f ? { ...f, driveBackup, lastBackupAt: now } : f));
-    deps.markBackupReminderCurrent();
-    toast.success("Backup ke Google Drive berhasil ✓");
+    jalur.mulai("backupDrive");
+    try {
+      toast.info("Backup ke Google Drive...");
+      const blob = await exportBackup(backupPass, { onProgress: jalur.tahapBackup });
+      jalur.tahapBackup({ stage: "upload" });
+      const fileId = await uploadBackupToDrive(blob, form.driveBackup?.fileId);
+      jalur.tahapBackup({ stage: "upload", fraction: 1 });
+      const now = new Date().toISOString();
+      const driveBackup = { fileId, backupAt: now };
+      await saveSettings({ driveBackup, lastBackupAt: now });
+      setForm((f) => (f ? { ...f, driveBackup, lastBackupAt: now } : f));
+      deps.markBackupReminderCurrent();
+      toast.success("Backup ke Google Drive berhasil ✓");
+    } finally {
+      jalur.selesai();
+    }
   };
 
   const doDriveRestore = async () => {

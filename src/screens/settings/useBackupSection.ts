@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import type { ImportProgressStep } from "../../lib/backup";
+import type { BackupProgress, ImportProgressStep } from "../../lib/backup";
 import { recoveryBusyState, type RecoveryAction, type RecoveryBusyState } from "../../lib/recoveryPresentation";
 
 /**
@@ -29,6 +29,9 @@ export interface JalurPemulihan {
   busy: RecoveryBusyState;
   mulai: (jalur: RecoveryAction) => void;
   tahap: (tahap: ImportProgressStep) => void;
+  /** Kemajuan khusus backup File/Drive; `null` di luar jalur backup. */
+  backupProgress: BackupProgress | null;
+  tahapBackup: (progress: BackupProgress | null) => void;
   selesai: () => void;
   /** Verifikasi berkas Drive punya keadaan sibuknya sendiri (tidak menulis). */
   verifying: boolean;
@@ -50,14 +53,20 @@ export interface JalurPemulihan {
 export function useJalurPemulihan(): JalurPemulihan {
   const [running, setRunning] = useState<RecoveryAction | null>(null);
   const [tahapKini, setTahapKini] = useState<ImportProgressStep | null>(null);
+  const [backupProgress, setBackupProgress] = useState<BackupProgress | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [relayBusy, setRelayBusy] = useState(false);
   const [peringatan, setPeringatan] = useState<string[] | null>(null);
   const penunggu = useRef<((lanjut: boolean) => void) | null>(null);
 
-  const mulai = useCallback((jalur: RecoveryAction) => { setRunning(jalur); setTahapKini(null); }, []);
+  const mulai = useCallback((jalur: RecoveryAction) => {
+    setRunning(jalur); setTahapKini(null); setBackupProgress(null);
+  }, []);
   const tahap = useCallback((t: ImportProgressStep) => setTahapKini(t), []);
-  const selesai = useCallback(() => { setRunning(null); setTahapKini(null); }, []);
+  const tahapBackup = useCallback((progress: BackupProgress | null) => setBackupProgress(progress), []);
+  const selesai = useCallback(() => {
+    setRunning(null); setTahapKini(null); setBackupProgress(null);
+  }, []);
 
   const tanyaPeringatan = useCallback((warnings: Array<{ table: string; rowId: string | number; field: string; message: string }>) => {
     setPeringatan(warnings.map((w) => `${w.table}.${w.rowId}.${w.field}: ${w.message}`));
@@ -72,8 +81,8 @@ export function useJalurPemulihan(): JalurPemulihan {
   }, []);
 
   return {
-    busy: recoveryBusyState(running, tahapKini),
-    mulai, tahap, selesai,
+    busy: recoveryBusyState(running, tahapKini, backupProgress),
+    mulai, tahap, backupProgress, tahapBackup, selesai,
     verifying, setVerifying,
     relayBusy, setRelayBusy,
     peringatan,

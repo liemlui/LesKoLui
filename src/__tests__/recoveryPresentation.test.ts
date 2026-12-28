@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { ImportProgressStep } from "../lib/backup";
+import type { BackupProgressStage, ImportProgressStep } from "../lib/backup";
 import {
+  BACKUP_STEP_LABEL,
   RECOVERY_STEP_LABEL,
   RESET_CONFIRM_WORD,
   RESTORE_CONFIRM_WORD,
+  backupProgressPercent,
   confirmButtonEnabled,
   confirmWordMatches,
   formatBytes,
@@ -30,7 +32,35 @@ describe("RECOVERY_STEP_LABEL (G3-09 butir 5)", () => {
   });
 });
 
-describe("recoveryBusyState — satu keadaan sibuk untuk empat tombol (G3-09 butir 5)", () => {
+describe("BACKUP_STEP_LABEL & backupProgressPercent", () => {
+  it("mempunyai kalimat untuk setiap tahap backup", () => {
+    const stages: BackupProgressStage[] = ["read", "encode-media", "encrypt", "save", "upload"];
+    for (const s of stages) {
+      expect(BACKUP_STEP_LABEL[s], `kalimat kosong untuk tahap ${s}`).toBeTruthy();
+      expect(BACKUP_STEP_LABEL[s].trim()).not.toBe("");
+    }
+  });
+
+  it("memetakan kemajuan terukur ke persen dan membiarkan tahap tak terukur indeterminate", () => {
+    expect(backupProgressPercent(null)).toBeUndefined();
+    expect(backupProgressPercent({ stage: "read", fraction: 0.5 })).toBe(4);
+    expect(backupProgressPercent({ stage: "encode-media", fraction: 0 })).toBe(8);
+    expect(backupProgressPercent({ stage: "encode-media", fraction: 0.5 })).toBe(38);
+    expect(backupProgressPercent({ stage: "encode-media", fraction: 1 })).toBe(68);
+    expect(backupProgressPercent({ stage: "encrypt" })).toBeUndefined();
+    expect(backupProgressPercent({ stage: "encrypt", fraction: 1 })).toBeUndefined();
+    expect(backupProgressPercent({ stage: "upload", fraction: 0.5 })).toBe(90);
+    expect(backupProgressPercent({ stage: "save", fraction: 1 })).toBe(100);
+  });
+
+  it("recoveryBusyState memakai label tahap backup saat backup berjalan", () => {
+    const s = recoveryBusyState("backupFile", null, { stage: "encode-media", fraction: 0.4 });
+    expect(s.busy).toBe(true);
+    expect(s.stepLabel).toBe(BACKUP_STEP_LABEL["encode-media"]);
+  });
+});
+
+describe("recoveryBusyState - satu keadaan sibuk untuk empat tombol (G3-09 butir 5)", () => {
   it("tidak ada jalur berjalan: tidak sibuk dan tidak ada kalimat tahap", () => {
     const s = recoveryBusyState(null, null);
     expect(s).toEqual({ busy: false, running: null, othersDisabled: false, stepLabel: "" });

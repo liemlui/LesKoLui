@@ -2,7 +2,7 @@
 // Menimpa 1 file tetap (Drive simpan revision history). Butuh env VITE_GOOGLE_CLIENT_ID.
 // Google Identity Services (GIS) dimuat on-demand; tak ada dependency npm tambahan.
 
-import { exportBackup } from "./backup";
+import { exportBackup, type BackupProgress } from "./backup";
 import { getSettings, saveSettings } from "../db/repos";
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
@@ -220,11 +220,16 @@ export async function downloadBackupFromDrive(fileId: string): Promise<Blob> {
  * Backup penuh ke Drive: export terenkripsi → upload/overwrite → simpan fileId+waktu.
  * Token diambil lebih dulu agar popup OAuth dekat dengan gesture klik (anti popup-block).
  */
-export async function performDriveBackup(passphrase: string): Promise<void> {
+export async function performDriveBackup(
+  passphrase: string,
+  onProgress?: (progress: BackupProgress) => void,
+): Promise<void> {
   await getToken();
-  const blob = await exportBackup(passphrase);
+  const blob = await exportBackup(passphrase, { onProgress });
+  onProgress?.({ stage: "upload" });
   const settings = await getSettings();
   const fileId = await uploadBackupToDrive(blob, settings.driveBackup?.fileId);
+  onProgress?.({ stage: "upload", fraction: 1 });
   const now = new Date().toISOString();
   await saveSettings({ driveBackup: { fileId, backupAt: now }, lastBackupAt: now });
 }

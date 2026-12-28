@@ -19,7 +19,7 @@
  * Modul ini **tidak menyentuh** IndexedDB, React, maupun DOM.
  */
 
-import type { ImportProgressStep } from "./backup";
+import type { BackupProgress, BackupProgressStage, ImportProgressStep } from "./backup";
 
 /**
  * Kalimat tahap restore untuk SEMUA jalur (berkas, Drive, verifikasi, reset).
@@ -35,6 +35,42 @@ export const RECOVERY_STEP_LABEL: Record<ImportProgressStep, string> = {
   "pre-restore-backup": "Membuat cadangan data lama (pre-restore)...",
   "write": "Menulis data ke perangkat...",
 };
+
+/**
+ * Kalimat tahap backup (file maupun Drive). Dipakai bilah kemajuan saat tutor
+ * menekan "Backup ke File"/"Backup ke Drive" — sebelumnya jalur backup tidak
+ * pernah masuk keadaan sibuk sehingga tombol tampak diam dan bisa ditekan dua
+ * kali selama proses panjang.
+ */
+export const BACKUP_STEP_LABEL: Record<BackupProgressStage, string> = {
+  "read": "Membaca data dari perangkat...",
+  "encode-media": "Menyiapkan foto & tanda tangan...",
+  "encrypt": "Mengenkripsi backup...",
+  "save": "Menyimpan berkas backup...",
+  "upload": "Mengunggah backup ke Google Drive...",
+};
+
+/**
+ * Persen keseluruhan (0..100) untuk bilah kemajuan backup, atau `undefined` bila
+ * tahap itu tidak dapat diukur (mis. enkripsi WebCrypto yang tidak memberi
+ * laporan antara, atau unggah Drive tanpa laporan byte).
+ */
+export function backupProgressPercent(progress: BackupProgress | null): number | undefined {
+  if (!progress || progress.fraction === undefined) return undefined;
+  const f = Math.max(0, Math.min(1, progress.fraction));
+  switch (progress.stage) {
+    case "read":
+      return Math.round(f * 8);
+    case "encode-media":
+      return Math.round(8 + f * 60);
+    case "encrypt":
+      return undefined;
+    case "save":
+      return 100;
+    case "upload":
+      return Math.round(80 + f * 20);
+  }
+}
 
 /** Kata yang wajib diketik tutor sebelum data apa pun ditimpa/dihapus. */
 export const RESTORE_CONFIRM_WORD = "PULIHKAN";
@@ -77,15 +113,21 @@ export interface RecoveryBusyState {
 export function recoveryBusyState(
   running: RecoveryAction | null,
   step: ImportProgressStep | null,
+  backupProgress: BackupProgress | null = null,
 ): RecoveryBusyState {
   if (!running) {
     return { busy: false, running: null, othersDisabled: false, stepLabel: "" };
   }
+  const jalurBackup = running === "backupFile" || running === "backupDrive";
+  const labelBackup = jalurBackup && backupProgress
+    ? BACKUP_STEP_LABEL[backupProgress.stage]
+    : null;
   return {
     busy: true,
     running,
     othersDisabled: true,
-    stepLabel: step ? RECOVERY_STEP_LABEL[step] : "Menyiapkan...",
+    stepLabel: labelBackup
+      ?? (step ? RECOVERY_STEP_LABEL[step] : "Menyiapkan..."),
   };
 }
 

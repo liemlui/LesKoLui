@@ -11,6 +11,7 @@ import StorageUsage from "./StorageUsage";
 import PhotoMaintenance from "./PhotoMaintenance";
 import ConfirmActionModal, { type ConfirmDialogState } from "./ConfirmActionModal";
 import Toggle from "../../components/Toggle";
+import BackupProgressBar from "../../components/BackupProgressBar";
 import {
   BackupIcon, ChartIcon, CloudIcon, DownloadIcon, RefreshIcon, SearchIcon, UploadIcon,
 } from "../../components/icons";
@@ -88,6 +89,8 @@ export default function BackupSection({
   const ajukan = (state: ConfirmDialogState, lanjut: () => void) => setKonfirmasi({ state, aksi: lanjut });
 
   const jalurSibuk = jalur.busy;
+  const backupBerjalan = jalurSibuk.busy
+    && (jalurSibuk.running === "backupFile" || jalurSibuk.running === "backupDrive");
   const driveSiap = isDriveConfigured();
   /** Kata sandi sudah cukup panjang untuk dipakai backup. */
   const siapPakai = backupPass.length >= MIN_PASS;
@@ -443,9 +446,13 @@ export default function BackupSection({
             menutup halaman di tengah proses. SATU salinan saja — sebelumnya blok ini
             tertulis dua kali di bagian yang sama. */}
         {jalurSibuk.busy && jalurSibuk.stepLabel && (
-          <p role="status" aria-live="polite" className="rounded-lg bg-[var(--brand-tint-strong)] px-2.5 py-2 text-xs font-medium text-[var(--ink-brand)]">
-            {jalurSibuk.stepLabel} Jangan tutup halaman ini.
-          </p>
+          backupBerjalan && jalur.backupProgress ? (
+            <BackupProgressBar progress={jalur.backupProgress} label={jalurSibuk.stepLabel} />
+          ) : (
+            <p role="status" aria-live="polite" className="rounded-lg bg-[var(--brand-tint-strong)] px-2.5 py-2 text-xs font-medium text-[var(--ink-brand)]">
+              {jalurSibuk.stepLabel} Jangan tutup halaman ini.
+            </p>
+          )
         )}
 
         {/* Peringatan validasi impor: impor TERTAHAN sampai tutor memutuskan. */}

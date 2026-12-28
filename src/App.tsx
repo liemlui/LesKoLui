@@ -8,9 +8,11 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import Skeleton from "./components/Skeleton";
 import { ToastProvider, useToastCtx } from "./components/ToastProvider";
 import ToastContainer from "./components/Toast";
+import BackupProgressBar from "./components/BackupProgressBar";
 import { BackupIcon, CloudIcon, CloseIcon, OfflineIcon, ShieldIcon, WarningIcon } from "./components/icons";
 import { isQuotaError, isStorageNearFull } from "./lib/storageGuard";
 import { readLocalItem, writeLocalItem } from "./lib/safeStorage";
+import type { BackupProgress } from "./lib/backup";
 import { Z } from "./lib/zIndex";
 
 // Lazy-load startup data after mount so the first paint only carries the app shell.
@@ -46,6 +48,7 @@ function Layout() {
   const [offline, setOffline] = useState(!navigator.onLine);
   const [backupPrompt, setBackupPrompt] = useState(false);
   const [driveBusy, setDriveBusy] = useState(false);
+  const [driveProgress, setDriveProgress] = useState<BackupProgress | null>(null);
   const [flash, setFlash] = useState("");
   const [storageWarn, setStorageWarn] = useState(false);
   const [staleBackup, setStaleBackup] = useState<{ days: number | null } | null>(null);
@@ -75,9 +78,10 @@ function Layout() {
     const pass = readLocalItem(DRIVE_PASS_KEY) || "";
     if (pass.length < 8) { setBackupPrompt(false); navigate("/settings"); return; }
     setDriveBusy(true);
+    setDriveProgress(null);
     try {
       const mod = await import("./lib/driveBackup");
-      await mod.performDriveBackup(pass);
+      await mod.performDriveBackup(pass, (progress) => setDriveProgress(progress));
       writeLocalItem(AUTO_BACKUP_KEY, String(Date.now()));
       setBackupPrompt(false);
       setFlash("Backup ke Drive berhasil ✓");
@@ -85,6 +89,7 @@ function Layout() {
       setFlash("Backup Drive gagal: " + ((e as Error).message || "coba lagi di Pengaturan"));
     } finally {
       setDriveBusy(false);
+      setDriveProgress(null);
     }
   }, [navigate]);
 
@@ -268,48 +273,57 @@ function Layout() {
           Changelog z-90) — nag tidak boleh menghalangi tombol modal. */}
       {backupPrompt && !staleBackup && !storageWarn && !onTaskScreen && !dialogOpen && (
         <div data-nag className={`fixed inset-x-0 ${Z.nag} px-4`} style={{ bottom: "calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 0.75rem + var(--task-bar-h, 0px))" }}>
-          <div className="max-w-md mx-auto bg-[var(--bg-warn)] border border-[var(--border-warn)] rounded-2xl pl-4 pr-2 py-3 shadow-xl flex items-center justify-between gap-2">
-            <div className="flex items-start gap-2">
-              <BackupIcon size={18} className="mt-0.5 shrink-0 text-[var(--ink-warn)]" />
-              <div>
-                <p className="text-sm font-semibold text-[var(--ink-warn)]">Saatnya backup mingguan</p>
-                <p className="text-xs text-[var(--ink-warn)] mt-0.5">
-                  {driveAutoOn() ? "Backup terenkripsi langsung ke Google Drive" : "Lindungi datamu dengan file backup terenkripsi"}
-                </p>
+          <div className="max-w-md mx-auto bg-[var(--bg-warn)] border border-[var(--border-warn)] rounded-2xl pl-4 pr-2 py-3 shadow-xl flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-start gap-2">
+                <BackupIcon size={18} className="mt-0.5 shrink-0 text-[var(--ink-warn)]" />
+                <div>
+                  <p className="text-sm font-semibold text-[var(--ink-warn)]">Saatnya backup mingguan</p>
+                  <p className="text-xs text-[var(--ink-warn)] mt-0.5">
+                    {driveAutoOn() ? "Backup terenkripsi langsung ke Google Drive" : "Lindungi datamu dengan file backup terenkripsi"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1 flex-shrink-0">
+                <button
+                  onClick={() => {
+                    const remindTomorrow = Date.now() - (AUTO_BACKUP_INTERVAL_DAYS - 1) * 86400000;
+                    writeLocalItem(AUTO_BACKUP_KEY, String(remindTomorrow));
+                    setBackupPrompt(false);
+                  }}
+                  className="text-xs text-[var(--ink-warn)] px-2 py-1.5">Besok</button>
+                {driveAutoOn() ? (
+                  <button
+                    disabled={driveBusy}
+                    onClick={doReminderDriveBackup}
+                    className="bg-[var(--bg-success-strong)] text-[var(--on-strong)] text-xs font-bold px-3 py-1.5 rounded-xl disabled:opacity-60 inline-flex items-center gap-1.5">
+                    <CloudIcon size={14} />
+                    {driveBusy ? "..." : "Backup ke Drive"}
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => { writeLocalItem(AUTO_BACKUP_KEY, String(Date.now())); setBackupPrompt(false); navigate("/settings"); }}
+                    className="bg-[var(--bg-warn-strong)] text-[var(--on-strong)] text-xs font-bold px-3 py-1.5 rounded-xl">Backup</button>
+                )}
+                {/* Tutup = tolak nag satu siklus mingguan (localStorage, tahan reload). */}
+                <button
+                  onClick={() => {
+                    writeLocalItem(NAG_SNOOZE_KEY, String(Date.now() + NAG_SNOOZE_DAYS * 86400000));
+                    setBackupPrompt(false);
+                  }}
+                  aria-label="Tutup pengingat backup"
+                  className="h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-xl text-[var(--ink-warn)] hover:bg-[var(--bg-warn)] transition-colors">
+                  <CloseIcon size={16} />
+                </button>
               </div>
             </div>
-            <div className="flex items-center gap-1 flex-shrink-0">
-              <button
-                onClick={() => {
-                  const remindTomorrow = Date.now() - (AUTO_BACKUP_INTERVAL_DAYS - 1) * 86400000;
-                  writeLocalItem(AUTO_BACKUP_KEY, String(remindTomorrow));
-                  setBackupPrompt(false);
-                }}
-                className="text-xs text-[var(--ink-warn)] px-2 py-1.5">Besok</button>
-              {driveAutoOn() ? (
-                <button
-                  disabled={driveBusy}
-                  onClick={doReminderDriveBackup}
-                  className="bg-[var(--bg-success-strong)] text-[var(--on-strong)] text-xs font-bold px-3 py-1.5 rounded-xl disabled:opacity-60 inline-flex items-center gap-1.5">
-                  <CloudIcon size={14} />
-                  {driveBusy ? "..." : "Backup ke Drive"}
-                </button>
-              ) : (
-                <button
-                  onClick={() => { writeLocalItem(AUTO_BACKUP_KEY, String(Date.now())); setBackupPrompt(false); navigate("/settings"); }}
-                  className="bg-[var(--bg-warn-strong)] text-[var(--on-strong)] text-xs font-bold px-3 py-1.5 rounded-xl">Backup</button>
-              )}
-              {/* Tutup = tolak nag satu siklus mingguan (localStorage, tahan reload). */}
-              <button
-                onClick={() => {
-                  writeLocalItem(NAG_SNOOZE_KEY, String(Date.now() + NAG_SNOOZE_DAYS * 86400000));
-                  setBackupPrompt(false);
-                }}
-                aria-label="Tutup pengingat backup"
-                className="h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-xl text-[var(--ink-warn)] hover:bg-[var(--bg-warn)] transition-colors">
-                <CloseIcon size={16} />
-              </button>
-            </div>
+            {driveBusy && (
+              <BackupProgressBar
+                progress={driveProgress ?? { stage: "read", fraction: 0 }}
+                label={driveProgress ? undefined : "Menyiapkan backup..."}
+                compact
+              />
+            )}
           </div>
         </div>
       )}
