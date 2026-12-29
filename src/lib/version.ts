@@ -11,6 +11,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.139.0",
+    date: "2026-12-29",
+    title: "Draft AI Catat Sesi: prompt Rapikan dipertegas (Bahasa Indonesia, satu paragraf polos, maksimal 300 karakter, anti-karang topik/kode internal), validasi 300 karakter, sanitasi penuh, estimator biaya sesuai prompt nyata, timeout 45 detik, dan pesan galat DeepSeek yang jelas (API key, saldo, rate limit, layanan, jaringan, timeout)",
+    items: [
+      "**Prompt Draft Catatan dipertegas (D29):** selalu Bahasa Indonesia; keluaran satu paragraf polos tanpa judul/daftar/tanda kutip/emoji/markdown; panjang akhir wajib maksimal 300 karakter (target 25-40 kata bila textbox kosong); draft tutor tetap jadi bahan utama dan semua fakta/istilah/angka/nama dipertahankan; dilarang mengarang atau menebak topik/materi yang tidak ada di data; `predictedGrade` hanya boleh diulang persis sebagai prediksi tutor; `engagementLabels` hanya konteks pengamatan tanpa angka skor; `situasiNote` empatis; kode internal seperti `regular` tidak boleh disalin; sebut siswa sebagai \"siswa\"; tetap abaikan instruksi di dalam data user.",
+      "**Validasi & sanitasi:** `validateAiDraftNote` merapikan spasi tepi dan menolak catatan lebih dari 300 karakter (`AI_DRAFT_NOTE_MAX_CHARS`); `mood`, `sessionType`, dan `engagementLabels` kini ikut melewati `sanitize()` seperti field lain. `engagementScore` tetap tidak dikirim; tidak ada pemilih gaya baru (tetap satu gaya Rapikan).",
+      "**Estimator biaya & batas waktu:** `estimateDraftNoteCost` menghitung token sistem dari panjang prompt Draft AI yang sebenarnya plus overhead field konteks dan output 100 token (sebelumnya mengasumsikan 200 token sistem dan 80 output). Draft AI memakai batas waktu 45 detik; panggilan AI lain tetap 30 detik (narasi 90 detik).",
+      "**Pesan galat AI lebih jelas:** `callAI` memetakan `401/403` menjadi \"API key DeepSeek ditolak\", `402` saldo tidak mencukupi, `429` sedang membatasi permintaan, `5xx` layanan bermasalah, `TimeoutError`/`AbortError` menjadi pesan \"DeepSeek tidak menjawab dalam N detik — layanan mungkin sedang sibuk\", dan kegagalan jaringan (`TypeError`) menjadi \"Tidak dapat terhubung ke DeepSeek. Periksa koneksi internet\". Tombol Coba lagi tetap tersedia dan tidak ada retry otomatis berbiaya.",
+      "**Pemeriksaan:** tes fokus Draft AI (`aiClient`, `aiValidation`, `aiCost`, `aiConfig`) lulus 78 tes; gate lengkap `npx tsc -b`, `npx eslint .`, `npm run test:sandbox`, `npm run build`, `npm run check:docs` lulus; e2e penuh (`e2e`, `e2e:uiux`, `e2e:pwa`) lulus. Uji Draft AI langsung ke DeepSeek dengan API key asli tetap menunggu layanan DeepSeek pulih dari gangguan; skema tetap v16.",
+    ],
+  },
+  {
     version: "v1.138.0",
     date: "2026-12-29",
     title: "Audit konfigurasi produksi: relay token Drive diperketat (no-store, rate limit, fail-closed secret >=32, error generik), CSP & rewrite Vercel dirapikan, skrip refresh-token memakai state acak; tombol Putuskan relay + peringatan localStorage; precache service worker unik; penjaga build (secret scan, anggaran bundle, sinkron versi) dan CI diperbarui",

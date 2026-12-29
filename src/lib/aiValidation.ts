@@ -81,10 +81,15 @@ export function validateAiReportSummary(value: unknown) {
   return value as { summary: string; teacherNote?: string; quote?: string; nextMonthPlan?: unknown };
 }
 
+export const AI_DRAFT_NOTE_MAX_CHARS = 300;
+
 export function validateAiDraftNote(value: unknown) {
   const source = object(value, "root");
-  string(source.note, "note");
-  return value as { note: string };
+  const note = string(source.note, "note")!.trim();
+  if (note.length > AI_DRAFT_NOTE_MAX_CHARS) {
+    throw new AiValidationError(`note maksimal ${AI_DRAFT_NOTE_MAX_CHARS} karakter.`);
+  }
+  return { note };
 }
 
 export function validateAiPolishedWa(value: unknown) {

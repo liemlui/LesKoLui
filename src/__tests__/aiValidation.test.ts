@@ -56,6 +56,12 @@ describe("AI response validation", () => {
     expect(() => validateAiDraftNote({ note: " " })).toThrow(AiValidationError);
   });
 
+  it("trims the draft note and rejects more than 300 characters", () => {
+    expect(validateAiDraftNote({ note: "  Catatan rapi.  " })).toEqual({ note: "Catatan rapi." });
+    expect(validateAiDraftNote({ note: "x".repeat(300) })).toEqual({ note: "x".repeat(300) });
+    expect(() => validateAiDraftNote({ note: "x".repeat(301) })).toThrow(/maksimal 300 karakter/);
+  });
+
   it.each([null, [], "text", 42, {}])("rejects invalid root for every AI feature %j", (value) => {
     for (const parse of SINGLE_FIELD_PARSERS) {
       expect(() => parse(value)).toThrow(AiValidationError);
