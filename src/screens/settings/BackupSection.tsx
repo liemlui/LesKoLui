@@ -341,7 +341,7 @@ export default function BackupSection({
                   value={relaySecret}
                   onChange={(e) => { setRelaySecret(e.target.value); aksi.saveRelaySecret(e.target.value); }}
                 />
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     disabled={jalur.relayBusy || !relaySecret}
@@ -349,8 +349,24 @@ export default function BackupSection({
                     className="inline-flex min-h-[44px] items-center text-xs px-3 py-1.5 rounded-xl bg-[var(--bg-success)] text-[var(--ink-success)] font-medium disabled:opacity-50">
                     {jalur.relayBusy ? "Menguji..." : "Tes relay"}
                   </button>
+                  <button
+                    type="button"
+                    disabled={jalur.relayBusy || (!relaySecret && !driveAuto)}
+                    onClick={() => {
+                      aksi.putuskanRelay();
+                      setRelaySecret("");
+                      setDriveAuto(false);
+                      setSandiTersimpan(readPassphraseStored(safeLocalStorage()));
+                    }}
+                    className="inline-flex min-h-[44px] items-center text-xs px-3 py-1.5 rounded-xl border border-[var(--border-danger)] bg-[var(--surface-strong)] text-[var(--ink-danger)] font-medium disabled:opacity-50">
+                    Putuskan relay
+                  </button>
                   <span className="text-xs text-[var(--ink-muted)]">{relaySecret ? "Aktif — backup tanpa popup" : "Nonaktif (pakai 1-tap)"}</span>
                 </div>
+                <p className="text-xs text-[var(--ink-warn)] bg-[var(--bg-warn)] rounded-lg px-2 py-1.5">
+                  Secret relay disimpan di localStorage perangkat ini — siapa pun yang memegang perangkat tanpa terkunci bisa memakainya.
+                  Tekan <b>Putuskan relay</b> untuk menghapusnya (beserta auto backup dan kata sandi tersimpan). Izin Google tidak dicabut otomatis; cabut di myaccount.google.com bila perlu.
+                </p>
                 <p className="text-xs text-[var(--ink-muted)]">Butuh setup server 1x. Lihat docs/02-PANDUAN-BACKUP-DRIVE-SENYAP.md.</p>
               </div>
             </div>

@@ -20,7 +20,10 @@ export default defineConfig({
     VitePWA({
       // Update diterapkan setelah form/draf diberi kesempatan flush.
       registerType: "prompt",
-      includeAssets: ["favicon.svg", "icon-192.png", "icon-512.png"],
+      // Ikon & favicon sudah tercakup globPatterns (png/svg di dist) — jangan
+      // didaftarkan lagi lewat includeAssets/includeManifestIcons agar entri
+      // precache tidak dobel.
+      includeManifestIcons: false,
       manifest: {
         id: "/",
         name: "Les Ko Lui",

@@ -1,13 +1,15 @@
 {
   "name": "les-ko-lui",
   "private": true,
-  "version": "1.137.0",
+  "version": "1.138.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/verify-production-build.mjs && node scripts/verify-bundle-budget.mjs && node scripts/check-version-sync.mjs",
     "lint": "eslint .",
     "check:docs": "node scripts/check-docs-checklist.selftest.mjs && node scripts/check-docs-checklist.mjs && node scripts/check-md-links.mjs && node scripts/check-docs.mjs",
+    "check:build": "node scripts/verify-production-build.mjs && node scripts/verify-bundle-budget.mjs && node scripts/check-version-sync.mjs",
+    "check:version": "node scripts/check-version-sync.mjs",
     "measure": "node scripts/measure.mjs",
     "test": "vitest run",
     "test:sandbox": "vitest run --pool=threads --maxWorkers=2",

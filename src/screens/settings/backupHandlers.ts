@@ -64,6 +64,8 @@ export interface BackupHandlers {
   cekBerkasBisaDibuka: (berkas: File | undefined) => Promise<void>;
   saveRelaySecret: (v: string) => void;
   doTestRelay: () => Promise<void>;
+  /** Hapus secret relay + setelan auto/passphrase di perangkat dan buang cache token. */
+  putuskanRelay: () => void;
   toggleDriveAuto: (v: boolean) => void;
 }
 
@@ -238,6 +240,28 @@ export function buatBackupHandlers(deps: BackupHandlersDeps): BackupHandlers {
   };
 
   /**
+   * Putuskan relay dari perangkat ini: hapus secret relay, matikan auto backup
+   * (beserta kata sandi yang tersimpan untuknya), dan buang access-token yang
+   * masih di-cache. Izin/grant Google di akun TIDAK dicabut otomatis oleh aksi
+   * lokal ini — tutor perlu mencabutnya sendiri di myaccount.google.com.
+   */
+  const putuskanRelay = () => {
+    try {
+      localStorage.removeItem(RELAY_SECRET_KEY);
+      localStorage.removeItem(DRIVE_AUTO_KEY);
+      localStorage.removeItem(DRIVE_PASS_KEY);
+    } catch (e: unknown) {
+      console.warn("putuskanRelay failed:", e);
+    }
+    clearDriveTokenCache();
+    deps.onDriveAutoChange?.(false);
+    toast.info(
+      "Relay diputus: secret relay, auto backup, dan kata sandi tersimpan di perangkat ini dihapus. " +
+      "Izin Google tidak dicabut otomatis — cabut di myaccount.google.com bila perlu.",
+    );
+  };
+
+  /**
    * Nyalakan/matikan backup otomatis Drive.
    *
    * Menyalakannya **menyimpan kata sandi enkripsi di perangkat ini** supaya backup
@@ -269,7 +293,7 @@ export function buatBackupHandlers(deps: BackupHandlersDeps): BackupHandlers {
   return {
     doExportBackup, doRestore, doDriveBackup, doDriveRestore,
     doExportCsv, doVerifyDrive, cekBerkasBisaDibuka,
-    saveRelaySecret, doTestRelay, toggleDriveAuto,
+    saveRelaySecret, doTestRelay, putuskanRelay, toggleDriveAuto,
   };
 }
 

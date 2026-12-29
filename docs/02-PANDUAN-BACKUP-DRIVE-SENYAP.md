@@ -89,6 +89,9 @@ backup akan jalan **otomatis tanpa popup** saat app dibuka & sudah lewat 7 hari.
 - Secret relay tersimpan di perangkat (localStorage) - sama threat-model solo
   (pastikan layar HP terkunci). Lihat waiver H-2 di `arsip/AUDIT-CHECKLIST.md`.
   Mengubah/mengosongkan secret relay membuang cache access-token di memori.
+- Tombol **Putuskan relay** di Pengaturan menghapus secret relay, mematikan auto backup,
+  menghapus kata sandi enkripsi tersimpan, dan membuang cache access-token. Izin/grant
+  Google di akun tidak dicabut otomatis - cabut di myaccount.google.com bila perlu.
 
 ## Fase 2 — true background (app tertutup)
 Service Worker `periodicSync`: SW bangun berkala, baca IndexedDB, ambil token via relay,

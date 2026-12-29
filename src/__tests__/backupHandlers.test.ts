@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Settings } from "../db/types";
 import { buatBackupHandlers, type BackupHandlersDeps } from "../screens/settings/backupHandlers";
 import type { JalurPemulihan } from "../screens/settings/useBackupSection";
@@ -58,7 +58,7 @@ vi.mock("../lib/download", () => ({ downloadBlob: vi.fn() }));
 vi.mock("../lib/format", () => ({ todayWIB: () => "2026-10-14" }));
 
 import { exportBackup, importBackup, inspectBackup } from "../lib/backup";
-import { downloadBackupFromDrive, uploadBackupCheckpoint } from "../lib/driveBackup";
+import { clearDriveTokenCache, downloadBackupFromDrive, uploadBackupCheckpoint } from "../lib/driveBackup";
 import { saveSettings } from "../db/repos";
 import { downloadBlob } from "../lib/download";
 
@@ -106,12 +106,28 @@ function buat(backupPass: string, driveBackup?: Settings["driveBackup"]) {
     minPass: MIN_PASS,
     muatUlang: vi.fn(),
   };
-  return { aksi: buatBackupHandlers(deps), log, jalur };
+  return { aksi: buatBackupHandlers(deps), log, jalur, deps };
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function fakeLocalStorage(initial: Record<string, string> = {}) {
+  const map = new Map(Object.entries(initial));
+  return {
+    map,
+    storage: {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => { map.set(k, v); },
+      removeItem: (k: string) => { map.delete(k); },
+    },
+  };
+}
 
 describe("backupHandlers — kata sandi yang diberikan HARUS yang dipakai (regresi v1.99.0)", () => {
   it("Backup ke File: sandi panjang diteruskan ke exportBackup dan berkas diunduh", async () => {
@@ -290,5 +306,42 @@ describe("backupHandlers — sandi kosong/terlalu pendek tetap ditolak dengan pe
     expect(exportBackup).toHaveBeenCalledWith("a".repeat(MIN_PASS), expect.objectContaining({
       onProgress: expect.any(Function),
     }));
+  });
+});
+
+describe("backupHandlers - putuskan relay", () => {
+  it("menghapus secret relay, auto backup, dan passphrase tersimpan lalu membuang cache token", () => {
+    const { map, storage } = fakeLocalStorage({
+      leskolui_relay_secret: "rahasia-relay-uji",
+      leskolui_drive_auto: "1",
+      leskolui_drive_pass: "apel-baju-cabe-dadu-elang-fajar",
+      "kunci-lain": "tetap",
+    });
+    vi.stubGlobal("localStorage", storage);
+    const { aksi, log, deps } = buat(SANDI);
+
+    aksi.putuskanRelay();
+
+    expect(map.has("leskolui_relay_secret")).toBe(false);
+    expect(map.has("leskolui_drive_auto")).toBe(false);
+    expect(map.has("leskolui_drive_pass")).toBe(false);
+    expect(map.get("kunci-lain")).toBe("tetap");
+    expect(clearDriveTokenCache).toHaveBeenCalledTimes(1);
+    expect(deps.onDriveAutoChange).toHaveBeenCalledWith(false);
+    expect(log.some((l) => l.includes("Izin Google tidak dicabut otomatis"))).toBe(true);
+  });
+
+  it("storage diblokir tidak melempar dan cache token tetap dibuang", () => {
+    const storageDiblokir = {
+      getItem: () => null,
+      setItem: () => { throw new Error("diblokir"); },
+      removeItem: () => { throw new Error("diblokir"); },
+    };
+    vi.stubGlobal("localStorage", storageDiblokir);
+    const { aksi, deps } = buat(SANDI);
+
+    expect(() => aksi.putuskanRelay()).not.toThrow();
+    expect(clearDriveTokenCache).toHaveBeenCalledTimes(1);
+    expect(deps.onDriveAutoChange).toHaveBeenCalledWith(false);
   });
 });

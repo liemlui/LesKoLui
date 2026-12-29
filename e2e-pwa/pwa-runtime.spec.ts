@@ -86,25 +86,30 @@ async function confirmWithPin(page: Page, title: string, confirmLabel: string) {
 }
 
 /**
- * Jawab dialog **peringatan validasi impor** bila muncul.
+ * Tunggu restore selesai: toast "Restore berhasil" ATAU dialog peringatan
+ * validasi impor bila muncul.
  *
- * **Kenapa ini wajib, dan kenapa bukan pelonggaran asersi.** Impor berhenti di
- * dialog ini sampai tutor memutuskan — disengaja, supaya data yang tidak lolos
- * pemeriksaan tidak masuk diam-diam. Pada backup yang dibuat tes ini, peringatannya
- * adalah *"Field ekstra pada students.…: curriculum"*: field yang ditambahkan
- * pemilik pada profil murid dan **memang ikut tersimpan di backup**. Peringatan itu
- * benar sebagai pemberitahuan, tetapi impornya tetap harus dilanjutkan.
- *
- * Sebelum ini, tesnya menunggu "Restore berhasil" tanpa pernah menekan tombolnya —
- * sehingga hasilnya **timeout 120 detik** dan terlihat seolah restore-nya rusak.
+ * **Kenapa bukan menunggu dialog peringatan lebih dulu.** Sejak D24 field
+ * `curriculum` tidak lagi memicu peringatan, jadi backup buatan tes ini lolos
+ * tanpa dialog. Menunggu dialog yang tidak muncul membuat helper membuang
+ * 15 detik, sementara restore selesai dan halaman sudah reload (toast 1,5 dtk
+ * hilang) — terlihat seolah restore gagal padahal berhasil. Bila suatu saat
+ * peringatan benar-benar muncul, impor tetap berhenti sampai tutor menekan
+ * "Lanjutkan impor" seperti sebelumnya.
  */
-async function jawabPeringatanValidasi(page: Page) {
-  const dialog = page.getByRole("dialog", { name: /peringatan validasi/i });
-  const muncul = await dialog.waitFor({ state: "visible", timeout: 15_000 }).then(() => true).catch(() => false);
-  if (!muncul) return false;
-  await dialog.getByRole("button", { name: "Lanjutkan impor" }).click();
-  await expect(dialog).toBeHidden({ timeout: 30_000 });
-  return true;
+async function tungguRestoreSelesai(page: Page) {
+  const sukses = page.getByText(/Restore berhasil/);
+  const peringatan = page.getByRole("dialog", { name: /peringatan validasi/i });
+  const hasil = await Promise.race([
+    sukses.waitFor({ state: "visible", timeout: 180_000 }).then(() => "sukses").catch(() => "timeout"),
+    peringatan.waitFor({ state: "visible", timeout: 180_000 }).then(() => "peringatan").catch(() => "timeout"),
+  ]);
+  expect(hasil, "restore harus selesai atau meminta jawaban peringatan validasi").not.toBe("timeout");
+  if (hasil === "peringatan") {
+    await peringatan.getByRole("button", { name: "Lanjutkan impor" }).click();
+    await expect(peringatan).toBeHidden({ timeout: 30_000 });
+    await expect(sukses).toBeVisible({ timeout: 120_000 });
+  }
 }
 
 test("build produksi: service worker mengontrol halaman & app tetap terbuka saat offline", async ({ page, context }) => {
@@ -160,24 +165,22 @@ test("build produksi: restore dari file .jles mengganti seluruh data di runtime"
   await page.getByRole("button", { name: /Restore dari File/ }).click();
 
   /**
-   * G3-09 butir 7: konfirmasi restore bukan lagi `confirm()` bawaan peramban,
-   * melainkan dialog internal yang menyebut berkas dan ukurannya. Dialog itu
-   * muncul SEBELUM PIN, dan itu memang urutan yang diminta.
+   * G3-09 butir 7 + v1.137: konfirmasi restore memakai dialog internal
+   * "Yakin pulihkan data dari backup?" yang menyebut sumber/ukuran backup dan
+   * mewajibkan mengetik PULIHKAN sebelum tombol aktif. Dialog itu muncul
+   * SEBELUM PIN, dan itu memang urutan yang diminta.
    */
-  const ringkasan = page.getByRole("dialog", { name: "Pulihkan dari berkas ini?" });
+  const ringkasan = page.getByRole("dialog", { name: "Yakin pulihkan data dari backup?" });
   await expect(ringkasan).toBeVisible({ timeout: 20_000 });
-  await expect(ringkasan.getByText(/Ukuran berkas/)).toBeVisible();
-  await ringkasan.getByRole("button", { name: "Ya, pulihkan" }).click();
+  await expect(ringkasan.getByText(/Sumber backup:.*backup-e2e\.jles/)).toBeVisible();
+  await ringkasan.locator("#confirm-action-word").fill("PULIHKAN");
+  await ringkasan.getByRole("button", { name: "Pulihkan & ganti data" }).click();
 
   await confirmWithPin(page, "Konfirmasi Restore", "Restore");
 
-  // Impor berhenti di dialog peringatan validasi bila ada isian yang tidak lolos
-  // pemeriksaan (di sini: field `curriculum` tambahan pada murid). Tutor yang
-  // memutuskan — jadi tesnya juga harus memutuskan, bukan menunggu diam.
-  await jawabPeringatanValidasi(page);
-
   // Restore mengunduh cadangan pra-restore, lalu memuat ulang halaman otomatis.
-  await expect(page.getByText(/Restore berhasil/)).toBeVisible({ timeout: 120_000 });
+  // Bila ada peringatan validasi impor, dialog itu dijawab lebih dulu.
+  await tungguRestoreSelesai(page);
   await page.waitForURL(/\/settings/, { timeout: 60_000 });
 
   await page.goto("/students");
