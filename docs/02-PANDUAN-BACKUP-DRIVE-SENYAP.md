@@ -60,12 +60,13 @@ Project → Settings → Environment Variables (Production):
 | `GOOGLE_CLIENT_ID` | dari langkah 1 |
 | `GOOGLE_CLIENT_SECRET` | dari langkah 1 |
 | `GOOGLE_REFRESH_TOKEN` | dari langkah 2 |
-| `BACKUP_API_SECRET` | string acak panjang buatanmu (mis. hasil `openssl rand -hex 24`) |
+| `BACKUP_API_SECRET` | string acak **minimal 32 karakter** (mis. hasil `openssl rand -hex 24`) |
 
 > `VITE_GOOGLE_CLIENT_ID` (yang sudah ada untuk fitur 1-tap) tetap dibiarkan.
 
-Redeploy agar env terbaca. Endpoint `/api/drive/token` aktif. (Sebelum env lengkap,
-endpoint balas **503** dan fitur mati — aman.)
+Redeploy agar env terbaca. Endpoint `/api/drive/token` aktif. (Sebelum env lengkap
+atau bila `BACKUP_API_SECRET` kurang dari 32 karakter, endpoint balas **503** dan fitur
+mati - aman.)
 
 ### 4. Aktifkan di app
 Settings → Backup & Restore → Google Drive → **⚡ Backup senyap (relay)**:
@@ -76,11 +77,18 @@ backup akan jalan **otomatis tanpa popup** saat app dibuka & sudah lewat 7 hari.
 ---
 
 ## Keamanan
-- Endpoint dilindungi header `x-backup-secret` (CORS browser tak cukup karena pemanggil
-  non-browser bisa membaca respons).
+- Endpoint dilindungi header `x-backup-secret` (dibandingkan constant-time; CORS browser
+  tak cukup karena pemanggil non-browser bisa membaca respons), rate limit 30 request/menit
+  per IP (`429` + `Retry-After`), dan `Cache-Control: no-store` di semua respons.
+- `BACKUP_API_SECRET` wajib minimal 32 karakter acak; bila lebih pendek endpoint menolak
+  dengan `503` (fail-closed). Disarankan juga memasang rate limit edge/Vercel Firewall.
+- Script `scripts/get-refresh-token.mjs` memakai parameter `state` acak yang diverifikasi,
+  hanya mendengarkan `127.0.0.1`, menangani callback `error`, dan tidak menulis refresh
+  token ke berkas/log repo.
 - `refresh_token` & `client_secret` **hanya** di server (env), tak pernah ke klien.
-- Secret relay tersimpan di perangkat (localStorage) — sama threat-model solo
+- Secret relay tersimpan di perangkat (localStorage) - sama threat-model solo
   (pastikan layar HP terkunci). Lihat waiver H-2 di `arsip/AUDIT-CHECKLIST.md`.
+  Mengubah/mengosongkan secret relay membuang cache access-token di memori.
 
 ## Fase 2 — true background (app tertutup)
 Service Worker `periodicSync`: SW bangun berkala, baca IndexedDB, ambil token via relay,

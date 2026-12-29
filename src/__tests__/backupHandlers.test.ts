@@ -28,6 +28,7 @@ vi.mock("../lib/backup", () => ({
   })),
 }));
 vi.mock("../lib/driveBackup", () => ({
+  clearDriveTokenCache: vi.fn(),
   downloadBackupFromDrive: vi.fn(async () => new Blob(["dari-drive"])),
   findDriveBackup: vi.fn(async () => ({ id: "file-1", modifiedTime: "2026-10-14T00:00:00.000Z" })),
   isDriveConfigured: vi.fn(() => true),

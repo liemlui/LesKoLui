@@ -61,6 +61,11 @@ function loadGis(): Promise<void> {
 // Token akses Google (cache di memori, expire ~1 jam). Dipakai relay & GIS.
 let cachedToken: { value: string; expiresAt: number } | undefined;
 
+/** Buang cache access-token di memori (mis. saat secret relay diubah/dihapus). */
+export function clearDriveTokenCache(): void {
+  cachedToken = undefined;
+}
+
 /** Ubah error dari Google Identity Services jadi pesan Bahasa Indonesia yang actionable. */
 function driveAuthErrorMessage(typeOrError: string | undefined): string {
   if (!typeOrError) return "Gagal mendapat token Google.";
@@ -91,14 +96,25 @@ async function getRelayToken(): Promise<string> {
   const res = await fetch(`${location.origin}/api/drive/token`, {
     method: "POST",
     headers: { "x-backup-secret": secret },
+    cache: "no-store",
   });
   if (!res.ok) {
     const msg = res.status === 503 ? "Relay backup belum dikonfigurasi di server (env)."
       : res.status === 401 ? "Secret relay salah."
+      : res.status === 429 ? "Terlalu banyak percobaan relay. Coba lagi sebentar lagi."
       : `Relay backup gagal (${res.status}).`;
     throw new Error(msg);
   }
-  const data = (await res.json()) as { access_token?: string; expires_in?: number };
+  const contentType = res.headers?.get?.("content-type") ?? "";
+  if (contentType && !contentType.toLowerCase().includes("json")) {
+    throw new Error("Relay backup tidak tersedia di host ini (balasan bukan JSON). Periksa konfigurasi Vercel.");
+  }
+  let data: { access_token?: string; expires_in?: number };
+  try {
+    data = (await res.json()) as { access_token?: string; expires_in?: number };
+  } catch {
+    throw new Error("Balasan relay backup tidak dapat dibaca (bukan JSON). Periksa konfigurasi Vercel.");
+  }
   if (!data.access_token) throw new Error("Relay tidak mengembalikan token.");
   cachedToken = { value: data.access_token, expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000 };
   return data.access_token;

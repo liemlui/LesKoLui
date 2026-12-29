@@ -1,7 +1,7 @@
 import { exportBackup, importBackup, inspectBackup } from "../../lib/backup";
 import { getSettings, logAudit, saveSettings } from "../../db/repos";
 import {
-  downloadBackupFromDrive, findDriveBackup, isDriveConfigured,
+  clearDriveTokenCache, downloadBackupFromDrive, findDriveBackup, isDriveConfigured,
   testRelay, uploadBackupCheckpoint,
 } from "../../lib/driveBackup";
 import { listDriveCheckpoints } from "../../lib/driveBackupCheckpoints";
@@ -221,6 +221,8 @@ export function buatBackupHandlers(deps: BackupHandlersDeps): BackupHandlers {
     } catch (e: unknown) {
       console.warn("saveRelaySecret failed:", e);
     }
+    // Token yang di-cache berasal dari secret lama; buang agar tidak dipakai lagi.
+    clearDriveTokenCache();
   };
 
   const doTestRelay = async () => {

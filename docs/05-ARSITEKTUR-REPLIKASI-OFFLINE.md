@@ -116,9 +116,9 @@ Hal krusial yang diatur header (vercel.json:7-33):
 `api/drive/token.js` (hanya 1 endpoint di seluruh app — prinsip minimal):
 
 - **Fungsi**: tukar `refresh_token` → `access_token` Google Drive, agar backup bisa jalan **senyap tanpa popup**.
-- **Aman-default**: env belum lengkap → `503` (fitur mati, tidak ada efek samping).
-- **POST-only** (selain method → 405).
-- **Otentikasi**: header `x-backup-secret` dibandingkan **constant-time** (SHA-256 hash kedua sisi + `timingSafeEqual`) — komentar di kode: *"CORS browser tak cukup karena pemanggil non-browser bisa baca respons"*.
+- **Aman-default**: env belum lengkap atau `BACKUP_API_SECRET` < 32 karakter → `503` (fitur mati, tidak ada efek samping).
+- **POST-only** (selain method → 405); **rate limit** 30 request/menit per IP → `429` + `Retry-After`; semua respons `Cache-Control: no-store`.
+- **Otentikasi**: header `x-backup-secret` dibandingkan **constant-time** (SHA-256 hash kedua sisi + `timingSafeEqual`) — komentar di kode: *"CORS browser tak cukup karena pemanggil non-browser bisa baca respons"*. Error ke pemanggil generik (detail Google/internal hanya di log server).
 - **Prinsip data**: server **tidak pernah melihat data backup** — hanya menukar token; respons hanya `{ access_token, expires_in }`, refresh-token & client-secret tidak pernah keluar server.
 - Env yang dibutuhkan: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `BACKUP_API_SECRET` (set di Vercel → Settings → Environment Variables; detail di `docs/02-PANDUAN-BACKUP-DRIVE-SENYAP.md`).
 
@@ -132,7 +132,7 @@ Hal krusial yang diatur header (vercel.json:7-33):
 | `GOOGLE_CLIENT_ID` | secret (server) | Google OAuth Client ID | Relay token |
 | `GOOGLE_CLIENT_SECRET` | secret (server) | Client secret | Relay token |
 | `GOOGLE_REFRESH_TOKEN` | secret (server) | refresh token (lihat §3.4) | Relay token |
-| `BACKUP_API_SECRET` | secret (server) | string acak panjang (`openssl rand -hex 24`) | Pengaman endpoint relay |
+| `BACKUP_API_SECRET` | secret (server) | string acak minimal 32 karakter (`openssl rand -hex 24`) | Pengaman endpoint relay |
 
 Aturan:
 - **`VITE_*` = publik** (masuk bundle), **non-VITE = server-only** — jangan pernah campur.
@@ -141,7 +141,7 @@ Aturan:
 
 ### 3.4 Script pendukung
 
-- `scripts/get-refresh-token.mjs` — OAuth flow sekali di komputer lokal: buka URL → izinkan → refresh-token tercetak di terminal → salin ke env Vercel. Redirect URI `http://localhost:4567/callback`, scope `drive.file`, `access_type=offline&prompt=consent` (wajib `consent` agar refresh-token dikembalikan).
+- `scripts/get-refresh-token.mjs` — OAuth flow sekali di komputer lokal: buka URL → izinkan → refresh-token tercetak di terminal → salin ke env Vercel. Redirect URI `http://localhost:4567/callback`, scope `drive.file`, `access_type=offline&prompt=consent`, parameter `state` acak yang diverifikasi, hanya mendengarkan `127.0.0.1`, dan menangani callback `error` (wajib `consent` agar refresh-token dikembalikan).
 - `scripts/generate-icons.mjs` — generate icon PWA (192/512/maskable) dari satu sumber.
 
 ---

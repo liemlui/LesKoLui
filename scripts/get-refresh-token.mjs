@@ -11,16 +11,38 @@
 // refresh-token tercetak di terminal → salin ke Vercel env GOOGLE_REFRESH_TOKEN.
 
 import http from "node:http";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 const PORT = 4567;
+const HOST = "127.0.0.1";
 const REDIRECT_URI = `http://localhost:${PORT}/callback`;
 const SCOPE = "https://www.googleapis.com/auth/drive.file";
 
 if (!CLIENT_ID || !CLIENT_SECRET) {
   console.error("Set GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET dulu (lihat komentar di atas).");
   process.exit(1);
+}
+
+const state = randomBytes(32).toString("hex");
+const stateBuffer = Buffer.from(state, "utf8");
+
+function stateCocok(diterima) {
+  if (typeof diterima !== "string") return false;
+  const calon = Buffer.from(diterima, "utf8");
+  return calon.length === stateBuffer.length && timingSafeEqual(calon, stateBuffer);
+}
+
+function pesanErrorOAuth(error) {
+  if (error === "access_denied") return "Akses ditolak pengguna.";
+  if (error === "redirect_uri_mismatch") {
+    return "redirect_uri_mismatch: daftarkan persis http://localhost:4567/callback di Authorized redirect URIs OAuth client.";
+  }
+  if (error === "invalid_client") {
+    return "invalid_client: GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET tidak cocok dengan OAuth client di Google Cloud Console.";
+  }
+  return `OAuth gagal: ${error}`;
 }
 
 const authUrl =
@@ -32,14 +54,34 @@ const authUrl =
     scope: SCOPE,
     access_type: "offline",
     prompt: "consent", // pastikan refresh_token dikembalikan
+    state,
   }).toString();
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://localhost:${PORT}`);
+  const url = new URL(req.url, `http://${HOST}:${PORT}`);
   if (url.pathname !== "/callback") { res.writeHead(404).end(); return; }
 
+  const error = url.searchParams.get("error");
+  if (error) {
+    res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end(pesanErrorOAuth(error));
+    console.error(pesanErrorOAuth(error));
+    return;
+  }
+
+  if (!stateCocok(url.searchParams.get("state"))) {
+    res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("State OAuth tidak cocok. Jalankan ulang skrip dan buka URL terbaru.");
+    console.error("State OAuth tidak cocok; authorization code tidak ditukar.");
+    return;
+  }
+
   const code = url.searchParams.get("code");
-  if (!code) { res.writeHead(400).end("Tidak ada authorization code."); return; }
+  if (!code) {
+    res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Tidak ada authorization code.");
+    return;
+  }
 
   try {
     const r = await fetch("https://oauth2.googleapis.com/token", {
@@ -53,11 +95,17 @@ const server = http.createServer(async (req, res) => {
         grant_type: "authorization_code",
       }),
     });
-    const data = await r.json();
-    if (!data.refresh_token) {
-      res.writeHead(500).end("Tidak ada refresh_token. Pastikan prompt=consent & coba cabut akses lama di myaccount.google.com.");
-      console.error("Respons:", data);
-      process.exit(1);
+    let data;
+    try {
+      data = await r.json();
+    } catch {
+      data = undefined;
+    }
+    if (!data?.refresh_token) {
+      res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Tidak ada refresh_token. Pastikan prompt=consent & coba cabut akses lama di myaccount.google.com.");
+      console.error("Gagal mendapat refresh_token:", data?.error || `HTTP ${r.status}`);
+      return;
     }
     res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
     res.end("Berhasil! Refresh token tercetak di terminal. Tutup tab ini.");
@@ -66,13 +114,14 @@ const server = http.createServer(async (req, res) => {
     server.close();
     process.exit(0);
   } catch (e) {
-    res.writeHead(500).end("Gagal menukar token.");
-    console.error(e);
-    process.exit(1);
+    res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Gagal menukar token.");
+    console.error("Gagal menukar token:", e && e.message ? e.message : e);
+    return;
   }
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, HOST, () => {
   console.log("\nBuka URL ini di browser, lalu izinkan akses:\n\n" + authUrl + "\n");
-  console.log(`Menunggu callback di ${REDIRECT_URI} ...`);
+  console.log(`Menunggu callback di ${REDIRECT_URI} (mendengarkan di ${HOST}:${PORT}) ...`);
 });
