@@ -509,6 +509,32 @@ describe("invoice laporan (L3)", () => {
     expect(await listInvoiceCancellations()).toHaveLength(0);
   });
 
+  it("pemulihan ditolak bila laporan sudah dibuka kunci menjadi draft", async () => {
+    const { report } = await seedReportInvoice("draftguard");
+    const paymentId = await soleInvoiceForReport(report.id);
+    await cancelReportInvoice(paymentId);
+    const [cancellation] = await listInvoiceCancellations();
+
+    await db.reports.update(report.id, { status: "draft" });
+
+    await expect(restoreCancelledInvoice(cancellation.snapshotId))
+      .rejects.toThrow("laporan untuk tagihan ini sudah tidak final");
+    await expect(db.payments.get(paymentId)).resolves.toBeUndefined();
+  });
+
+  it("pemulihan ditolak bila periode laporan sudah berubah", async () => {
+    const { report } = await seedReportInvoice("periodguard");
+    const paymentId = await soleInvoiceForReport(report.id);
+    await cancelReportInvoice(paymentId);
+    const [cancellation] = await listInvoiceCancellations();
+
+    await db.reports.update(report.id, { periodStart: "2026-04-01" });
+
+    await expect(restoreCancelledInvoice(cancellation.snapshotId))
+      .rejects.toThrow("periode atau total laporan sudah berubah");
+    await expect(db.payments.get(paymentId)).resolves.toBeUndefined();
+  });
+
   it("materialkan status laporan legacy saat tagihannya dibatalkan", async () => {
     const { report } = await seedReportInvoice("legacy");
     const paymentId = await soleInvoiceForReport(report.id);
@@ -612,6 +638,22 @@ describe("tagihan manual (L4)", () => {
     expect(result).toEqual({ status: "restored", kind: "manual" });
     expect(await db.payments.get(paymentId)).toEqual(before);
     expect(await listInvoiceCancellations()).toHaveLength(0);
+  });
+
+  it("tidak menawarkan dan menolak pemulihan tagihan manual bila muridnya sudah dihapus", async () => {
+    await db.students.add(student("man-hapus", "manual", undefined));
+    const paymentId = await createManualPayment({
+      studentId: "man-hapus", month: "2026-04", totalCost: 90_000, status: "UNPAID",
+    });
+    await deleteManualPayment(paymentId);
+    await db.students.delete("man-hapus");
+
+    expect(await listInvoiceCancellations()).toHaveLength(0);
+    const snapshot = (await db.auditLog.toArray()).find((entry) => entry.action === "payment.cancel");
+    expect(snapshot).toBeTruthy();
+    await expect(restoreCancelledInvoice(snapshot!.id, { confirmOrphan: true }))
+      .rejects.toThrow("murid tagihan ini sudah dihapus");
+    expect(await db.payments.get(paymentId)).toBeUndefined();
   });
 
   it("menolak hapus untuk tagihan lunas dan tagihan yang terbit dari laporan", async () => {

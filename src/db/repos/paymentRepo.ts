@@ -14,7 +14,7 @@ import { compareSessionsChronologically, isBillableSession } from "./sessionRepo
 import { isValidCurrencyAmount } from "../../lib/money";
 import { defaultInvoiceDueAt, invoiceDueAt, isValidYmd } from "../../lib/finance";
 import { tanggalPembayaran } from "../../lib/paymentHistory";
-import { ensureReportExplicitlyConfirmed } from "./reportRepo";
+import { ensureReportExplicitlyConfirmed, reportPeriodOf } from "./reportRepo";
 
 // Re-export types for convenience
 export type { ExpenseCategory, IaEeMilestone };
@@ -288,6 +288,9 @@ async function syncReportPaymentRecord(
       reportId: report.id,
       periodStart: report.periodStart,
       periodEnd: report.periodEnd,
+      // Pemilik 2026-12-30: nilai uang harus sama — baris otomatis UNPAID yang
+      // diadopsi mengikuti total laporan (K6: hanya otomatis UNPAID yang diselaraskan).
+      totalCost: report.totalCost,
       ...(adoptedDueAt && unlinkedMonthPayment.dueAt !== adoptedDueAt ? { dueAt: adoptedDueAt } : {}),
     });
     return unlinkedMonthPayment.id;
@@ -987,7 +990,11 @@ const PAYMENT_DISCARD_ACTION: AuditAction = "payment.discard";
  * "Pulihkan" tidak pernah muncul untuk snapshot yang sudah hilang.
  */
 export async function listInvoiceCancellations(): Promise<InvoiceCancellation[]> {
-  const entries = await db.auditLog.where("entityType").equals("payment").toArray();
+  const [entries, students] = await Promise.all([
+    db.auditLog.where("entityType").equals("payment").toArray(),
+    db.students.toArray(),
+  ]);
+  const existingStudentIds = new Set(students.map((student) => student.id));
   const restoredSnapshotIds = new Set<string>();
   const discardedSnapshotIds = new Set<string>();
   for (const entry of entries) {
@@ -1028,6 +1035,9 @@ export async function listInvoiceCancellations(): Promise<InvoiceCancellation[]>
         duplicateCorrection: snapshot.duplicateCorrection === true,
       }];
     })
+    // Pemilik 2026-12-30: tidak ada pembayaran yatim. Snapshot milik murid yang
+    // sudah dihapus tidak ditawarkan lagi untuk dipulihkan.
+    .filter((item) => existingStudentIds.has(item.studentId))
     .sort((a, b) => b.cancelledAt.localeCompare(a.cancelledAt));
 }
 
@@ -1232,6 +1242,14 @@ export async function restoreCancelledInvoice(
     const reportMissing = Boolean(report) && !currentReport;
     const orphan = snapshot.orphan === true || (kind === "report" && !report) || (kind === "report" && reportMissing);
 
+    // G7 (semua jenis) — murid tagihan harus masih ada. Sebelumnya hanya paket
+    // yang diperiksa, sehingga tagihan manual bisa dipulihkan untuk murid yang
+    // sudah dihapus dan menjadi pembayaran yatim.
+    const currentStudent = await db.students.get(payment.studentId);
+    if (!currentStudent) {
+      throw new Error("Tidak dapat dipulihkan: murid tagihan ini sudah dihapus");
+    }
+
     // G6 — sesi yang dicakup harus masih ada, dan isinya harus sama.
     const sessionRows = sessionIds.length > 0 ? await db.sessions.bulkGet(sessionIds) : [];
     if (sessionIds.length > 0) {
@@ -1288,12 +1306,7 @@ export async function restoreCancelledInvoice(
       }
     }
 
-    let currentStudent: Student | undefined;
-
     if (kind === "package") {
-      // G7 — murid yang wajib dipulihkan harus masih ada.
-      currentStudent = await db.students.get(payment.studentId);
-      if (!currentStudent) throw new Error("Tidak dapat dipulihkan: murid tagihan ini sudah dihapus");
       // G8 — siklus murid tidak boleh berubah setelah pembatalan.
       if (!sameBillingSnapshot(snapshot.studentAfterCancel, billingSnapshotOf(currentStudent))) {
         throw new Error("Tidak dapat dipulihkan: siklus tagihan murid sudah berubah setelah pembatalan");
@@ -1315,7 +1328,25 @@ export async function restoreCancelledInvoice(
     }
 
     if (kind === "report" && !orphan && currentReport) {
-      // G4 — laporan snapshot harus ada dan cakupannya tidak berubah.
+      // G4 — laporan snapshot harus ada, masih final, dan periode/total/cakupannya
+      // tidak berubah. Sebelumnya hanya sessionIds yang diperiksa, sehingga
+      // laporan yang sudah dibuka kunci (draft) atau diubah periodenya tetap bisa
+      // menerima pemulihan invoice lama.
+      if (reportStatus(currentReport) !== "confirmed") {
+        throw new Error("Tidak dapat dipulihkan: laporan untuk tagihan ini sudah tidak final");
+      }
+      if (report) {
+        const currentPeriod = reportPeriodOf(currentReport);
+        const snapshotPeriod = reportPeriodOf(report);
+        const identityChanged = currentReport.month !== report.month
+          || currentPeriod.periodStart !== snapshotPeriod.periodStart
+          || currentPeriod.periodEnd !== snapshotPeriod.periodEnd
+          || currentReport.totalCost !== report.totalCost
+          || currentReport.totalHours !== report.totalHours;
+        if (identityChanged) {
+          throw new Error("Tidak dapat dipulihkan: periode atau total laporan sudah berubah");
+        }
+      }
       if (!sameInvoiceSessionIds(currentReport.sessionIds, sessionIds)) {
         throw new Error("Tidak dapat dipulihkan: cakupan sesi laporan sudah berubah");
       }
@@ -1766,10 +1797,10 @@ export async function getCashSummary(months: string[]): Promise<MonthCashSummary
     const monthSessions = sessions.filter((s) => s.date >= start && s.date <= end);
     const sesi = monthSessions.length;
     const jam = monthSessions.reduce((sum, s) => sum + s.durationHours, 0);
-    // Cash follows the actual payment date. Legacy PAID rows without paidAt fall
-    // back to their invoice month so old data does not disappear from reports.
+    // Cash follows the actual payment date in WIB. Legacy PAID rows without
+    // paidAt fall back to their invoice month so old data does not disappear.
     const realisasi = payments
-      .filter((p) => p.status === "PAID" && (p.paidAt?.slice(0, 7) ?? p.month) === month)
+      .filter((p) => p.status === "PAID" && (tanggalPembayaran(p.paidAt)?.slice(0, 7) ?? p.month) === month)
       .reduce((sum, p) => sum + p.totalCost, 0);
     const pendapatan = pendapatanByMonth.get(month) ?? 0;
     const piutang = piutangByMonth.get(month) ?? 0;

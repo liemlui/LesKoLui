@@ -27,7 +27,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AiCostModal } from "../components/AiCostModal";
-import { catatPanggilanAi, pemakaianAiBulanIni, type AiFeature, type PemakaianAiBulan } from "./aiUsage";
+import { bolehCatatBiayaAi, catatPanggilanAi, pemakaianAiBulanIni, type AiFeature, type PemakaianAiBulan } from "./aiUsage";
 import { getSettings } from "../db/repos";
 
 export interface AiActionRequest {
@@ -44,8 +44,17 @@ export interface AiActionRequest {
   tokenNote?: string;
   /** Isi tambahan di modal, mis. pemilih gaya penulisan. */
   extraContent?: React.ReactNode;
-  /** Pekerjaan yang dijalankan setelah tutor menyetujui biayanya. */
-  aksi: () => Promise<void>;
+  /**
+   * Pekerjaan yang dijalankan setelah tutor menyetujui biayanya.
+   * Kembalikan `false` bila tidak ada panggilan AI yang benar-benar berhasil,
+   * supaya hook tidak mencatat biaya untuk percobaan yang gagal.
+   */
+  aksi: () => Promise<boolean | void>;
+  /**
+   * `true` bila aksi sudah mencatat biaya sendiri (mis. jalur Catat Sesi lewat
+   * `catatBiaya`). Default `false`: hook yang mencatat sesudah aksi selesai.
+   */
+  biayaDicatatAksi?: boolean;
 }
 
 export interface UseAiActionResult {
@@ -123,15 +132,18 @@ export function useAiAction(): UseAiActionResult {
     sedangJalan.current = true;
     setSibuk(true);
     try {
-      await sedang.aksi();
+      const hasil = await sedang.aksi();
       // Dicatat SESUDAH berhasil: kalau dicatat lebih dulu, pemakaian naik
-      // padahal panggilannya gagal.
-      await catatPanggilanAi({
-        fitur: sedang.fitur,
-        biayaIdr: sedang.estimatedIDR,
-        perkiraanIdr: sedang.estimatedIDR,
-        keterangan: sedang.title,
-      });
+      // padahal panggilannya gagal. Aksi yang sudah mencatat sendiri (Catat
+      // Sesi) tidak dicatat lagi di sini agar tidak dobel.
+      if (bolehCatatBiayaAi(hasil, sedang.biayaDicatatAksi === true)) {
+        await catatPanggilanAi({
+          fitur: sedang.fitur,
+          biayaIdr: sedang.estimatedIDR,
+          perkiraanIdr: sedang.estimatedIDR,
+          keterangan: sedang.title,
+        });
+      }
     } finally {
       sedangJalan.current = false;
       setSibuk(false);

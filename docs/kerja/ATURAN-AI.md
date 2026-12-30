@@ -290,6 +290,21 @@ Pengecek baca-saja untuk populasi data nyata (tagihan dobel, yatim, laporan stat
 | F12-A | **"Hapus Semua Data" membersihkan cache/rahasia aplikasi di `localStorage`, tetap menyimpan kata sandi enkripsi backup.** | `jalankanResetSemuaData()` menghapus `RESET_LOCAL_STORAGE_KEYS` di `src/screens/settings/dangerZoneActions.ts`: pengingat backup terakhir, `leskolui_relay_secret`, `leskolui_drive_auto`, `leskolui:ai-pricing:v1`, `leskolui:ai-kurs:v1`, `leskolui-last-seen-version`, `leskolui_nag_snooze_until`, `leskolui_install_snooze_until`, `leskolui_update_dismissed_until`, `attention_inbox_collapsed`, `pin_lockout`. `leskolui_drive_pass` dan `leskolui_pin_reset_pending` dipertahankan; teks `DangerZoneSection.tsx` wajib sama dengan perilaku. |
 | F7-A | **Papan pipeline mengenali laporan/tagihan paket lintas bulan.** | Pengecualian §3 dibuka terbatas hanya untuk `buildStudentPipeline` di `src/lib/financePipeline.ts`: laporan dikenali bila `month` sama atau `sessionIds`-nya beririsan dengan sesi billable bulan terpilih; tagihan dikenali bila `month` sama atau `reportId`-nya milik laporan itu. Murid bulanan/manual tidak berubah; tanpa perubahan skema/UI. |
 
+### 4.17 Keputusan pemilik 2026-12-30 (audit laporan → distribusi → invoice → pelunasan)
+
+> Bagian **baru di akhir §4**, bukan sisipan — nomor §4.1–§4.16 dan §5–§9 tidak bergeser.
+
+| Nomor | Keputusan | Akibat yang mengikat |
+|---|---|---|
+| M1 | **Nilai uang laporan dan invoice harus sama.** | Invoice otomatis UNPAID lama yang diadopsi untuk sebuah laporan mengikuti `report.totalCost`; tagihan manual/PAID tetap tidak diubah otomatis (K6). |
+| M2 | **Dokumen invoice orang tua boleh memuat nomor invoice dan tanggal terbit; jatuh tempo tidak perlu dicetak.** | Baris internal "Status laporan" dihapus dari dokumen orang tua. Nomor invoice deterministik dari bulan + ID (`INV-YYYYMM-XXXXXX`); tanggal terbit dari `createdAt` (WIB) bila ada. `invoicePresentation.ts` dan `waBilling.ts` tidak diubah. |
+| M3 | **Yang sudah lunas itu sah dan tidak bisa diubah.** | Laporan yang tagihannya PAID tetap tidak bisa dibuka kunci. "Tandai sudah dibagikan" meminta konfirmasi dan menulis audit `report.share`; setelah ditandai, teks & tampilan terkunci. |
+| M4 | **Ekspor laporan hanya setelah final.** | Tombol JPG/PNG/PDF tidak tampil untuk draft dan `doExport` menolak draft. Ekspor tetap tidak menandai "sudah dibagikan". |
+| M5 | **Gerbang layar uang sudah cukup.** | Aksi di dalam `/payments` (tandai lunas, ubah nominal, terbitkan invoice) tidak perlu PIN ulang; PIN tetap untuk batal/hapus/pulihkan/jatuh tempo/buka kunci laporan. |
+| M6 | **Biaya AI tidak perlu dicatat dari token nyata.** | Pencatatan tetap memakai perkiraan (`ai.call`), tetapi hanya sekali per panggilan sukses: kegagalan/offline tidak mencatat biaya, dan jalur Catat Sesi tidak dicatat ganda oleh `useAiAction`. |
+| M7 | **Pembayaran pasti pas.** | Tidak perlu dukungan pembayaran sebagian, cicilan, lebih bayar, atau alokasi lintas invoice; model `Payment` tetap `UNPAID|PAID`. |
+| Tetap | **Temuan audit 2026-12-30 yang tidak menyentuh keputusan di atas diperbaiki sebagai bug.** | Guard pemulihan invoice (laporan harus masih final & periode/total sama; murid masih ada untuk semua jenis), `markSessionDone` menolak sesi non-terjadwal/final, `paidAt` ISO dinormalkan ke WIB, `costOverride: 0` dianggap otomatis saat reprice, Teks Laporan shared gagal dengan pesan, nama berkas Rincian Les dibersihkan, validasi backup memeriksa status laporan/pembayaran. |
+
 ---
 
 ## 5. Fakta kode yang mengikat

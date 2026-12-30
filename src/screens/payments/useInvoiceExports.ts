@@ -8,12 +8,13 @@ import { loadHtmlToImage, loadJsPdf } from "../../lib/exportDeps";
 import { downloadBlob } from "../../lib/download";
 import { escapeCsvCell } from "../../lib/csv";
 import { INVOICE_ORIGIN_LABEL, invoiceOriginOf } from "../../lib/invoicePresentation";
+import { namaBerkasRincianLes } from "../../lib/invoiceDocument";
 import type { MessageSetter } from "./useSessionCountBilling";
 import type { BillRow } from "./useInvoiceFilters";
 
 /** Nama berkas "Rincian Les" — PDF dan JPG memakai pola yang sama. */
 function rincianLesFileName(target: { payment: Payment; student: Student }, ext: string): string {
-  return `rincian-les-${target.student.name.replace(/\s+/g, "-")}-${target.payment.month}.${ext}`;
+  return namaBerkasRincianLes(target.student.name, target.payment.month, ext);
 }
 
 interface UseInvoiceExportsArgs {

@@ -98,6 +98,12 @@ for (const layoutName of REPRESENTATIVE_LAYOUTS) {
     await pilihMuridDanTungguSiap(page, andiId);
     await page.getByRole("button", { name: /Buat Laporan|Update Laporan/ }).click();
     await expect(page.locator("[data-report-page]").first()).toBeVisible({ timeout: 10_000 });
+    // Pemilik 2026-12-30: ekspor hanya untuk laporan final; finalkan bila masih draft.
+    const finalizeBtn = page.getByRole("button", { name: "Finalkan Laporan" });
+    if (await finalizeBtn.isVisible().catch(() => false)) {
+      await finalizeBtn.click();
+      await expect(page.getByRole("button", { name: "Update Laporan" })).toBeVisible({ timeout: 10_000 });
+    }
 
     // ── Ganti layout via chip susunan di panel desain ───────────────────
     // Chip susunan hanya terlihat setelah panel `<details>` terbuka DAN chip

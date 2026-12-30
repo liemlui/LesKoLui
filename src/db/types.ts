@@ -544,6 +544,8 @@ export type AuditAction =
   | "report.confirm"
   /** Laporan baru difinalkan (bukan materialisasi laporan lama tanpa status). */
   | "report.finalize"
+  /** Laporan ditandai sudah dibagikan ke orang tua (mengunci teks & tampilan). */
+  | "report.share"
   | "student.delete"
   | "payment.paid"
   | "payment.unpaid"

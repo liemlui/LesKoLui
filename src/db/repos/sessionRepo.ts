@@ -250,6 +250,19 @@ export async function markSessionDone(
 ): Promise<void> {
   const session = await db.sessions.get(id);
   if (!session) throw new Error("Session not found");
+  if (session.status !== "SCHEDULED") {
+    throw new Error("Hanya sesi terjadwal yang bisa dicatat selesai");
+  }
+  // Penjaga yang sama dengan `updateSession`/`deleteSession`: sesi yang sudah
+  // masuk laporan final tidak boleh berubah lewat jalur mana pun (D6).
+  const claimedByFinal = await db.reports
+    .filter((report) => reportStatus(report) === "confirmed" && (report.sessionIds ?? []).includes(id))
+    .first();
+  if (claimedByFinal) {
+    throw new Error(
+      "Sesi ini sudah masuk laporan final. Batalkan tagihannya lalu buka kunci laporan bila perlu diperbaiki.",
+    );
+  }
   if (data.durationHours !== undefined) {
     assertDurationWithinBounds(data.durationHours);
   }

@@ -504,6 +504,23 @@ export async function upsertReport(report: ReportWrite): Promise<string> {
           ? { ...normalized, confirmedAt: now }
           : normalized;
         await db.reports.update(existing.id, { ...saved, createdAt: existing.createdAt });
+        // Transisi final → sudah dibagikan dicatat di audit (pemilik 2026-12-30:
+        // status dibagikan tetap terkunci setelah lunas, jadi jejaknya wajib ada).
+        const nowShared = Boolean(saved.sharedAt || saved.pdfGeneratedAt);
+        if (!wasShared && nowShared) {
+          await db.auditLog.add({
+            id: crypto.randomUUID(),
+            action: "report.share",
+            entityType: "report",
+            entityId: existing.id,
+            timestamp: now,
+            details: JSON.stringify({
+              sharedAt: saved.sharedAt ?? saved.pdfGeneratedAt ?? now,
+              totalCost: saved.totalCost,
+              totalHours: saved.totalHours,
+            }),
+          });
+        }
         if (finalizingDraft) {
           await db.auditLog.add({
             id: crypto.randomUUID(),

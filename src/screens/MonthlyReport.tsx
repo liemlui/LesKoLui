@@ -131,6 +131,7 @@ export default function MonthlyReportPage() {
   // G3-04: satu jalur panggilan AI berbiaya. Modal biayanya datang dari hook ini.
   const ai = useAiAction();
   // Buka kunci laporan final → draft (konfirmasi → PIN → aksi).
+  const [shareConfirmOpen, setShareConfirmOpen] = useState(false);
   const [unlockConfirmOpen, setUnlockConfirmOpen] = useState(false);
   const [unlockPinOpen, setUnlockPinOpen] = useState(false);
   const [unlockBusy, setUnlockBusy] = useState(false);
@@ -793,6 +794,7 @@ export default function MonthlyReportPage() {
     setOpenNarasi(false);
     setOpenTeks(false);
     setOpenPlan(false);
+    setShareConfirmOpen(false);
     setUndoStack([]);
     setCoverPage(false);
     setShowCustomBuilder(false);
@@ -1117,7 +1119,8 @@ export default function MonthlyReportPage() {
   });
   const scopeChip = scopeChipLabel(filteredSessions.length, reportSessions.length, Boolean(subjectFilter));
   const aiAvailable = Boolean(settings?.ai?.enabled && settings.ai.apiKey);
-  const showExport = Boolean(report && reportData);
+  // Pemilik 2026-12-30: ekspor hanya untuk laporan yang sudah final.
+  const showExport = Boolean(report && reportData && reportStatus(report) === "confirmed");
   // Tombol laporan mati menyebut alasannya di bilah tetap (G3-05 butir 1 & 4):
   // belum ada sesi yang bisa direkap ≠ periode tidak tersedia.
   const noReportSessionsReason = mode === "jumlah"
@@ -1254,7 +1257,7 @@ export default function MonthlyReportPage() {
               }))}
               olderUnpaidCount={olderUnpaidPayments.length}
               olderUnpaidTotal={olderUnpaidTotal}
-              onMarkShared={() => void handleMarkReportShared()}
+              onMarkShared={() => setShareConfirmOpen(true)}
               onUnlockReport={askUnlockReport}
               unlockBusy={unlockBusy}
               onOpenBilling={handleOpenBilling}
@@ -1494,6 +1497,22 @@ export default function MonthlyReportPage() {
         onCancelDecision={cancelInvoiceDecision}
         onConfirmLink={() => void confirmInvoiceLink()}
         onCancelLink={cancelInvoiceLink}
+      />
+
+      {/* Tandai sudah dibagikan: konfirmasi dulu karena mengunci teks & tampilan. */}
+      <ConfirmSheet
+        open={shareConfirmOpen}
+        title="Tandai laporan sudah dibagikan?"
+        message={
+          `Laporan ${student?.name ?? "murid"} periode ${periodLabel(periodStart, periodEnd) || monthLabel(month)} akan ditandai sudah dibagikan ke orang tua.\n\n`
+          + "Setelah ditandai, teks dan tampilan laporan terkunci. "
+          + (payment?.status === "PAID"
+            ? "Tagihannya sudah lunas, jadi laporan ini sah dan tidak dapat dibuka kunci lagi."
+            : "Bila perlu diperbaiki, buka kunci lewat PIN setelah tagihannya belum lunas dibatalkan.")
+        }
+        confirmLabel="Tandai sudah dibagikan"
+        onCancel={() => setShareConfirmOpen(false)}
+        onConfirm={() => { setShareConfirmOpen(false); void handleMarkReportShared(); }}
       />
 
       {/* Buka kunci laporan final: konfirmasi → PIN Keuangan → aksi (D4). */}

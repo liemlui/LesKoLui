@@ -246,6 +246,22 @@ describe("repricing eksplisit (D1(c))", () => {
     expect(details.perSession).toBe(true);
   });
 
+  it("costOverride 0 berarti otomatis: ikut dihitung ulang saat reprice retroaktif", async () => {
+    const sid = await createStudent(makeStudent("monthly"));
+    const id = await createSession({
+      studentId: sid, date: "2026-05-22", durationHours: 2,
+      subjects: ["Math"], shortNote: "", status: "DONE",
+    });
+    // Data lama: 0 tersimpan sebagai costOverride (menurut kontrak = otomatis).
+    await db.sessions.update(id, { costOverride: 0 });
+
+    await updateStudent(sid, { hourlyRate: NEW_RATE }, { repriceUnbilledSessions: true });
+
+    const s = (await db.sessions.get(id))!;
+    expect(s.cost).toBe(Math.round(2 * NEW_RATE));
+    expect(s.rateSnapshot).toBe(NEW_RATE);
+  });
+
   it("idempoten: menyimpan ulang tarif yang sama tidak menulis apa pun", async () => {
     const sid = await createStudent(makeStudent("monthly"));
     const sessionId = await createSession({

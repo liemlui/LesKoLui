@@ -97,4 +97,10 @@ describe("RingkasanTab konteks piutang & kas", () => {
     expect(ringkasanTabSrc).not.toMatch(/p\.paidAt\s*===\s*todayStr/);
     expect(ringkasanTabSrc).not.toMatch(/p\.paidAt\s*>=\s*currentWeek\[0\]/);
   });
+
+  it("laba yang dikirim ke AI memakai laba akrual, bukan sisa kas", () => {
+    // Satu basis dengan previousAvg.laba (akrual): currentAccrual.laba, bukan cash.laba.
+    expect(ringkasanTabSrc).toContain("laba: currentAccrual?.laba ?? cash.laba");
+    expect(ringkasanTabSrc).not.toMatch(/laba:\s*cash\.laba\s*,/);
+  });
 });

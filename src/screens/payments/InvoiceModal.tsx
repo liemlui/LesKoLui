@@ -2,8 +2,9 @@ import { useLiveQuery } from "dexie-react-hooks";
 import type { RefObject } from "react";
 import { listInvoiceSessions } from "../../db/repos";
 import type { Payment, Student, Settings, Session, MonthlyReport } from "../../db/types";
-import { reportDisplayStatus } from "../../db/types";
+import { manualSessionCost } from "../../db/types";
 import { formatRupiah, periodLabel, monthLabel } from "../../lib/format";
+import { nomorInvoice, tanggalTerbitInvoice } from "../../lib/invoiceDocument";
 import { Z } from "../../lib/zIndex";
 import { ClipboardIcon } from "../../components/icons";
 
@@ -70,7 +71,7 @@ function ringkasInvoice(
   const tagihanPerPaket = basisTagihan.startsWith("Paket");
   const tarif = sessions[0]?.rateSnapshot;
   const tarifSeragam = totalPertemuan > 0
-    && sessions.every((s) => s.rateSnapshot === tarif && s.costOverride == null);
+    && sessions.every((s) => s.rateSnapshot === tarif && manualSessionCost(s) === undefined);
 
   let rincianTagihan: string;
   if (totalPertemuan === 0 || tarif == null) {
@@ -87,12 +88,6 @@ function ringkasInvoice(
 
   return { totalHours, totalPertemuan, basisTagihan, tagihanPerPaket, rincianTagihan };
 }
-
-const REPORT_STATUS_LABEL: Record<ReturnType<typeof reportDisplayStatus>, string> = {
-  draft: "Draft",
-  final: "Final",
-  shared: "Sudah dibagikan",
-};
 
 export default function InvoiceModal({
   payment, student, settings, report, invoiceRef, exporting, jpgExporting, onExport, onExportJpg, onOpenReport, onClose,
@@ -192,6 +187,14 @@ function InvoiceContent({
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
           <tbody>
             <tr>
+              <td style={{ padding: "2px 0", color: "#6b7280" }}>No. invoice</td>
+              <td style={{ padding: "2px 0", textAlign: "right", fontWeight: 700 }}>{nomorInvoice(payment)}</td>
+            </tr>
+            <tr>
+              <td style={{ padding: "2px 0", color: "#6b7280" }}>Tanggal terbit</td>
+              <td style={{ padding: "2px 0", textAlign: "right", fontWeight: 700 }}>{tanggalTerbitInvoice(payment) ?? "—"}</td>
+            </tr>
+            <tr>
               <td style={{ padding: "2px 0", color: "#6b7280" }}>Cara hitung</td>
               <td style={{ padding: "2px 0", textAlign: "right", fontWeight: 700 }}>{basisTagihan}</td>
             </tr>
@@ -202,12 +205,6 @@ function InvoiceContent({
             <tr>
               <td style={{ padding: "2px 0", color: "#6b7280" }}>Bulan les</td>
               <td style={{ padding: "2px 0", textAlign: "right", fontWeight: 700 }}>{monthLabel(payment.month)}</td>
-            </tr>
-            <tr>
-              <td style={{ padding: "2px 0", color: "#6b7280" }}>Status laporan</td>
-              <td style={{ padding: "2px 0", textAlign: "right", fontWeight: 700 }}>
-                {report ? REPORT_STATUS_LABEL[reportDisplayStatus(report)] : "Belum dibuat"}
-              </td>
             </tr>
           </tbody>
         </table>
@@ -373,6 +370,14 @@ function InvoiceExportContent({
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
               <tbody>
                 <tr>
+                  <td style={{ padding: "2px 0", color: "#6b7280" }}>No. invoice</td>
+                  <td style={{ padding: "2px 0", textAlign: "right", fontWeight: 700 }}>{nomorInvoice(payment)}</td>
+                </tr>
+                <tr>
+                  <td style={{ padding: "2px 0", color: "#6b7280" }}>Tanggal terbit</td>
+                  <td style={{ padding: "2px 0", textAlign: "right", fontWeight: 700 }}>{tanggalTerbitInvoice(payment) ?? "—"}</td>
+                </tr>
+                <tr>
                   <td style={{ padding: "2px 0", color: "#6b7280" }}>Cara hitung</td>
                   <td style={{ padding: "2px 0", textAlign: "right", fontWeight: 700 }}>{basisTagihan}</td>
                 </tr>
@@ -383,12 +388,6 @@ function InvoiceExportContent({
                 <tr>
                   <td style={{ padding: "2px 0", color: "#6b7280" }}>Bulan les</td>
                   <td style={{ padding: "2px 0", textAlign: "right", fontWeight: 700 }}>{monthLabel(payment.month)}</td>
-                </tr>
-                <tr>
-                  <td style={{ padding: "2px 0", color: "#6b7280" }}>Status laporan</td>
-                  <td style={{ padding: "2px 0", textAlign: "right", fontWeight: 700 }}>
-                    {report ? REPORT_STATUS_LABEL[reportDisplayStatus(report)] : "Belum dibuat"}
-                  </td>
                 </tr>
               </tbody>
             </table>

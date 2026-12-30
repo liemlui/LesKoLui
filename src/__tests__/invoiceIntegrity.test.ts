@@ -351,6 +351,25 @@ describe("penerbitan bersamaan", () => {
   });
 });
 
+describe("adopsi invoice otomatis lama (pemilik 2026-12-30: nilai uang harus sama)", () => {
+  it("menyelaraskan totalCost invoice auto UNPAID yang diadopsi ke total laporan", async () => {
+    const { studentId, report } = await seedReport({ status: "confirmed" });
+    const legacyId = crypto.randomUUID();
+    await db.payments.add({
+      id: legacyId, studentId, month: "2026-06", totalCost: 150_000,
+      status: "UNPAID", source: "auto", createdAt: "2026-06-15T00:00:00.000Z",
+    });
+
+    const result = await issueReportInvoice(report.id);
+
+    expect(result).toEqual({ status: "created", reportId: report.id, paymentId: legacyId });
+    const adopted = await db.payments.get(legacyId);
+    expect(adopted?.reportId).toBe(report.id);
+    expect(adopted?.totalCost).toBe(report.totalCost);
+    expect(await db.payments.count()).toBe(1);
+  });
+});
+
 describe("penolakan keputusan tanpa UI", () => {
   it("sync melempar keputusan saat ada tagihan manual belum terhubung", async () => {
     const { studentId, report } = await seedReport({ status: "confirmed" });

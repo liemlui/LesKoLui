@@ -378,6 +378,28 @@ describe("validateBackupData payments", () => {
     expect(result.valid).toBe(false);
     expect(result.errors.some((e) => e.field === "reportId" && e.message.includes("payments.p1.reportId"))).toBe(true);
   });
+
+  it("menolak pembayaran tanpa status", () => {
+    const data = paymentDataWith();
+    delete data.payments[0].status;
+    const result = validateBackupData(data, db.verno);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.table === "payments" && e.field === "status")).toBe(true);
+  });
+
+  it("menolak status laporan yang tidak dikenal", () => {
+    const data = paymentDataWith();
+    data.reports[0].status = "banana";
+    const result = validateBackupData(data, db.verno);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.table === "reports" && e.field === "status")).toBe(true);
+  });
+
+  it("memberi peringatan untuk tagihan yang reportId-nya tidak ada (yatim)", () => {
+    const result = validateBackupData(paymentDataWith({ reportId: "tidak-ada" }), db.verno);
+    expect(result.valid).toBe(true);
+    expect(result.warnings.some((w) => w.table === "payments" && w.field === "reportId")).toBe(true);
+  });
 });
 
 // ── Cross-table relations ─────────────────────────────────────────

@@ -156,7 +156,7 @@ export default function RingkasanTab({
   const totalBilled = monthPayments.reduce((s, p) => s + p.totalCost, 0);
   const invoicePaid = monthPayments.filter((p) => p.status === "PAID").reduce((s, p) => s + p.totalCost, 0);
   const cashIn = payments
-    .filter((p) => p.status === "PAID" && (p.paidAt?.slice(0, 7) ?? p.month) === month)
+    .filter((p) => p.status === "PAID" && (tanggalPembayaran(p.paidAt)?.slice(0, 7) ?? p.month) === month)
     .reduce((sum, p) => sum + p.totalCost, 0);
   const expenseTotal = monthExpenses.reduce((sum, e) => sum + e.amount, 0);
 
@@ -308,13 +308,13 @@ export default function RingkasanTab({
     });
   };
 
-  const handleGenerateInsights = async () => {
+  const handleGenerateInsights = async (): Promise<boolean> => {
     if (!financialAiConfigured) {
       setMessage("Aktifkan AI dan masukkan DeepSeek API Key di Pengaturan.");
-      return;
+      return false;
     }
-    if (!financialInsightDataReady || aiInsightLoading) return;
-    if (!navigator.onLine) { setMessage("Offline."); return; }
+    if (!financialInsightDataReady || aiInsightLoading) return false;
+    if (!navigator.onLine) { setMessage("Offline."); return false; }
 
     const targetMonth = month;
     const requestId = ++aiInsightRequestRef.current;
@@ -324,10 +324,12 @@ export default function RingkasanTab({
       const prevMonths = getLast12Months(targetMonth)
         .filter((previousMonth) => previousMonth < targetMonth)
         .slice(-3);
-      const [prev, previousSessionGroups] = await Promise.all([
-        getCashSummary(prevMonths),
+      const [cashRows, previousSessionGroups] = await Promise.all([
+        getCashSummary([...prevMonths, targetMonth]),
         Promise.all(prevMonths.map((previousMonth) => listBillableSessionsForMonth(previousMonth))),
       ]);
+      const prev = cashRows.filter((row) => row.month !== targetMonth);
+      const currentAccrual = cashRows.find((row) => row.month === targetMonth);
       const avg = calculateFinancialHistoryAverage(prev.map((row, index) => ({
         // potensi di sini = volume bisnis bulan tsb; pendapatan akrual mewakilinya.
         potensi: row.pendapatan,
@@ -341,7 +343,10 @@ export default function RingkasanTab({
         current: {
           potensi: cash.potensi, tagihan: cash.tagihan, terbayar: cash.lunas,
           piutang: cash.piutang, realisasi: cash.realisasi, pengeluaran: cash.pengeluaran,
-          laba: cash.laba, jam: cash.hours, sesi: monthSessions.length,
+          // `laba` harus satu basis dengan `previousAvg.laba` (akrual: pendapatan −
+          // pengeluaran). `cash.laba` lokal adalah sisa kas, bukan laba akrual.
+          laba: currentAccrual?.laba ?? cash.laba,
+          jam: cash.hours, sesi: monthSessions.length,
           muridAktif: new Set(monthSessions.map((s) => s.studentId)).size,
         },
         piutangDetail: piutangRows.map((r) => ({
@@ -370,13 +375,15 @@ export default function RingkasanTab({
           today: todayStr,
         }),
       });
-      if (aiInsightRequestRef.current !== requestId) return;
+      if (aiInsightRequestRef.current !== requestId) return false;
       setAiInsightResult({ month: targetMonth, data: result });
       setMessage(`Analisis AI ${monthLabel(targetMonth)} selesai ✓`);
+      return true;
     } catch (e) {
       if (aiInsightRequestRef.current === requestId) {
         setMessage("Gagal: " + (e as Error).message);
       }
+      return false;
     } finally {
       if (aiInsightRequestRef.current === requestId) {
         setAiInsightLoadingMonth(null);

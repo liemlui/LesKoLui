@@ -120,9 +120,11 @@ export default function useAiFill({
         previousNote, draftText: shortNote.trim() || undefined,
         followUps, durationHours: duration,
       });
-      if (res.note) setAiNoteDraft(res.note);
-      // Biaya dicatat hanya setelah balasan benar-benar diterima.
-      catatBiaya("Draft catatan", biayaIdr, "Draft Catatan dengan AI");
+      if (res.note) {
+        setAiNoteDraft(res.note);
+        // Biaya dicatat hanya setelah balasan berisi benar-benar diterima.
+        catatBiaya("Draft catatan", biayaIdr, "Draft Catatan dengan AI");
+      }
       setAiRetry(null);
     } catch (e) { tandaiGagalAi(e, onAiNoteConfirm, biayaIdr); }
     finally { setAiNoteLoading(false); }
@@ -133,8 +135,10 @@ export default function useAiFill({
     setAiWaLoading(true); setAiError("");
     try {
       const res = await polishWhatsApp({ original: originalWaMessage, studentName: student.name, tutorName });
-      if (res.message) setAiWaText(res.message);
-      catatBiaya("Poles pesan WA", biayaIdr, "Poles WA AI");
+      if (res.message) {
+        setAiWaText(res.message);
+        catatBiaya("Poles pesan WA", biayaIdr, "Poles WA AI");
+      }
       setAiRetry(null);
     } catch (e) { tandaiGagalAi(e, onPolishWa, biayaIdr); }
     finally { setAiWaLoading(false); }

@@ -13,20 +13,38 @@
  * tidak punya `paidAt` jatuh ke `month`, jadi tidak ada yang hilang dari daftar.
  */
 import type { Payment } from "../db/types";
+import { dateInWIB } from "./format";
 
-/** Bulan tempat transaksi ini dihitung: bulan uang masuk, cadangan bulan invoice. */
+/** Bulan tempat transaksi ini dihitung: bulan uang masuk (WIB), cadangan bulan invoice. */
 export function bulanTransaksi(payment: Pick<Payment, "paidAt" | "month">): string {
-  return payment.paidAt?.slice(0, 7) ?? payment.month;
+  return tanggalPembayaran(payment.paidAt)?.slice(0, 7) ?? payment.month;
 }
 
 /**
- * Tanggal kas ternormalisasi (YYYY-MM-DD) dari `paidAt`. `paidAt` bisa berupa
- * tanggal biasa maupun timestamp ISO (mis. `2026-06-30T10:00:00.000Z`); keduanya
- * dibandingkan sebagai tanggal kalender, bukan string mentah. Tanpa `paidAt`
- * hasilnya `undefined` — pemanggil memakai fallback bulannya masing-masing.
+ * Tanggal kas ternormalisasi (YYYY-MM-DD) dari `paidAt`.
+ *
+ * `paidAt` bisa berupa tanggal biasa (`2026-06-30`) atau timestamp ISO
+ * (`2026-06-30T18:00:00.000Z` = 1 Juli 01.00 WIB). Tanggal biasa dipakai apa
+ * adanya; timestamp ISO dibaca sebagai instant lalu dikonversi ke tanggal WIB
+ * supaya pembayaran dini hari tanggal 1 tidak jatuh ke bulan sebelumnya.
+ * Tanpa `paidAt` hasilnya `undefined` — pemanggil memakai fallback bulannya.
+ * (Keputusan pemilik 2026-12-30: waktu & bulan uang mengikuti WIB.)
  */
 export function tanggalPembayaran(paidAt: string | undefined): string | undefined {
-  return paidAt ? paidAt.slice(0, 10) : undefined;
+  if (!paidAt) return undefined;
+  if (!paidAt.includes("T")) return paidAt.slice(0, 10);
+  return dateInWIB(paidAt) ?? paidAt.slice(0, 10);
+}
+
+/**
+ * Argumen untuk mengembalikan status PAID lewat tombol "Urungkan" setelah
+ * "Tandai belum dibayar" — `paidAt` dan `method` asli dipertahankan, bukan
+ * diganti tanggal hari ini / "transfer".
+ */
+export function argumenPelunasanKembali(
+  payment: Pick<Payment, "paidAt" | "method">,
+): { method: string; paidAt: string | undefined } {
+  return { method: payment.method ?? "transfer", paidAt: payment.paidAt };
 }
 
 export interface KelompokPembayaranBulan {

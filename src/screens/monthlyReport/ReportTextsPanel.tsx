@@ -47,23 +47,36 @@ export default function ReportTextsPanel({
   const [editing, setEditing] = useState<ReportTextField | null>(null);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-  useEffect(() => { setEditing(null); setDraft(""); setBusy(false); }, [scopeKey]);
+  useEffect(() => { setEditing(null); setDraft(""); setBusy(false); setError(""); }, [scopeKey]);
 
   const beginEdit = (field: ReportTextField, value?: string) => {
     setDraft(value ?? "");
+    setError("");
     setEditing(field);
   };
 
   const save = async (field: ReportTextField) => {
     setBusy(true);
+    setError("");
     try {
       await onSaveField(field, draft);
       setEditing(null);
+    } catch (e) {
+      // Laporan yang sudah ditandai dibagikan menolak perubahan teks; jangan
+      // biarkan gagal diam-diam tanpa pesan dan tanpa draf yang bisa diperbaiki.
+      setError("Gagal menyimpan: " + (e as Error).message);
     } finally {
       setBusy(false);
     }
   };
+
+  const pesanGalat = (field: ReportTextField) => (
+    error && editing === field
+      ? <p role="alert" className="mt-1 text-xs font-semibold text-[var(--ink-danger)]">{error}</p>
+      : null
+  );
 
   const anyAiWritten = (["summaryText", "teacherNote", "quote"] as const)
     .some((field) => isAiWritten(report, field));
@@ -137,6 +150,7 @@ export default function ReportTextsPanel({
               aiMarked={isAiWritten(report, "summaryText")}
               hint={busy && editing === "summaryText" ? <span className="text-xs text-[var(--ink-muted)]">Menyimpan…</span> : undefined}
             />
+            {pesanGalat("summaryText")}
             {tombolPerkuat("summaryText")}
           </div>
 
@@ -154,6 +168,7 @@ export default function ReportTextsPanel({
               onCancel={() => setEditing(null)}
               aiMarked={isAiWritten(report, "teacherNote")}
             />
+            {pesanGalat("teacherNote")}
             {tombolPerkuat("teacherNote")}
           </div>
 
@@ -173,6 +188,7 @@ export default function ReportTextsPanel({
               italic
               singleLine
             />
+            {pesanGalat("quote")}
             {tombolPerkuat("quote")}
             {/* Tombol perkuat Kutipan dipasang kembali 2026-10-19 (D18),
                 menggantikan bagian D11 yang menghapusnya: permintaan pemilik

@@ -281,11 +281,11 @@ export function useReportGeneration(deps: ReportGenerationDeps) {
   const runAiForSessions = async (
     _requested: readonly Session[],
     opts: { withSummary: boolean },
-  ) => {
+  ): Promise<boolean> => {
     const { student, reportSessions, prevAvgEngagement, periodStart, periodEnd, month, ensureReport, setMessage, setOpenTeks, setOpenPlan } = deps;
-    if (!student) return;
-    if (reportSessions.length === 0) { setMessage(AI_NO_SESSION_HINT); return; }
-    if (!navigator.onLine) { setMessage(AI_OFFLINE_HINT); return; }
+    if (!student) return false;
+    if (reportSessions.length === 0) { setMessage(AI_NO_SESSION_HINT); return false; }
+    if (!navigator.onLine) { setMessage(AI_OFFLINE_HINT); return false; }
     const requestId = ++aiRequestRef.current;
     const period = periodLabel(periodStart, periodEnd) || monthLabel(month);
     const isian: readonly AiReportFieldKey[] = ["summaryText", "teacherNote", "nextMonthPlan"];
@@ -294,7 +294,7 @@ export function useReportGeneration(deps: ReportGenerationDeps) {
     let firstError: string | undefined;
     try {
       const draft = await ensureReport();
-      if (!draft || requestId !== aiRequestRef.current) return;
+      if (!draft || requestId !== aiRequestRef.current) return false;
       // Snapshot untuk Undo — diambil SEBELUM ada isian yang ditimpa.
       const prevReport = {
         summaryText: draft.summaryText,
@@ -317,17 +317,17 @@ export function useReportGeneration(deps: ReportGenerationDeps) {
         } catch (e) {
           if (!firstError) firstError = (e as Error).message;
         }
-        if (requestId !== aiRequestRef.current) return;
+        if (requestId !== aiRequestRef.current) return false;
         setAiProgress({ done: 1, total: isian.length, step: `Menyusun ${LABEL_BAGIAN.teacherNote}…` });
       }
       for (const bagian of ["teacherNote", "nextMonthPlan"] as const) {
         if (bagian === "nextMonthPlan") {
           setAiProgress({ done: 2, total: isian.length, step: `Menyusun ${LABEL_BAGIAN.nextMonthPlan}…` });
         }
-        if (bagian === "teacherNote" && !opts.withSummary && requestId !== aiRequestRef.current) return;
+        if (bagian === "teacherNote" && !opts.withSummary && requestId !== aiRequestRef.current) return false;
         try {
           const out = await generateReportField(bagian, input);
-          if (requestId !== aiRequestRef.current) return;
+          if (requestId !== aiRequestRef.current) return false;
           if (bagian === "teacherNote") {
             const teks = out.teacherNote?.trim();
             if (teks) hasil.teacherNote = teks;
@@ -338,7 +338,7 @@ export function useReportGeneration(deps: ReportGenerationDeps) {
         } catch (e) {
           if (!firstError) firstError = (e as Error).message;
         }
-        if (requestId !== aiRequestRef.current) return;
+        if (requestId !== aiRequestRef.current) return false;
       }
 
       // Penanda "dibuat AI" hanya untuk isian yang benar-benar diisi AI.
@@ -369,7 +369,7 @@ export function useReportGeneration(deps: ReportGenerationDeps) {
           aiFieldHashes: markAiFields(draft.aiFieldHashes, written),
         });
       }
-      if (requestId !== aiRequestRef.current) return;
+      if (requestId !== aiRequestRef.current) return false;
 
       setAiResult({
         ok: berhasil.map((bagian) => ({ id: bagian, label: LABEL_BAGIAN[bagian] })),
@@ -384,7 +384,7 @@ export function useReportGeneration(deps: ReportGenerationDeps) {
 
       if (berhasil.length === 0) {
         setMessage(`Gagal: ${firstError ?? "tidak ada isian yang bisa disimpan."}`);
-        return;
+        return false;
       }
       setPrevTexts(prevReport);
       setMessage(gagal.length === 0
@@ -392,8 +392,10 @@ export function useReportGeneration(deps: ReportGenerationDeps) {
         : `Isi AI sebagian ✓ ${berhasil.map((bagian) => LABEL_BAGIAN[bagian]).join(" & ")} terisi · gagal: ${gagal.map((bagian) => LABEL_BAGIAN[bagian]).join(" & ")}`);
       setOpenTeks(true);
       setOpenPlan(true);
+      return berhasil.length > 0;
     } catch (e) {
       if (requestId === aiRequestRef.current) setMessage("Gagal: " + (e as Error).message);
+      return false;
     } finally {
       if (requestId === aiRequestRef.current) {
         setAiLoading(false);
@@ -403,8 +405,8 @@ export function useReportGeneration(deps: ReportGenerationDeps) {
   };
 
   /** SATU tombol AI: mengisi Ringkasan, Catatan Guru, dan Rencana depan (D11). */
-  const handleGenerateAll = async () => {
-    await runAiForSessions(deps.reportSessions, { withSummary: true });
+  const handleGenerateAll = async (): Promise<boolean> => {
+    return runAiForSessions(deps.reportSessions, { withSummary: true });
   };
 
   /**
@@ -415,9 +417,9 @@ export function useReportGeneration(deps: ReportGenerationDeps) {
    * narasi sesi. Isian yang sudah berhasil ditimpa dengan hasil baru; itu aman
    * karena tombol "↩ Undo Hasil AI" memulihkan seluruhnya.
    */
-  const retryFailedAi = async () => {
+  const retryFailedAi = async (): Promise<boolean> => {
     setAiResult(null);
-    await runAiForSessions(deps.reportSessions, { withSummary: true });
+    return runAiForSessions(deps.reportSessions, { withSummary: true });
   };
 
   /** Generate narasi sesi GRATIS dari data yang sudah ada (tanpa AI). */
@@ -544,17 +546,17 @@ export function useReportGeneration(deps: ReportGenerationDeps) {
    * Isian lain hanya ditulis sebagai nilai yang sudah ada (`?? draft.…`) supaya
    * `upsertReport` tidak pernah mengosongkannya.
    */
-  const handlePerkuatBagian = async (bagian: AiReportFieldKey) => {
+  const handlePerkuatBagian = async (bagian: AiReportFieldKey): Promise<boolean> => {
     const { student, reportSessions, prevAvgEngagement, periodStart, periodEnd, month, ensureReport, setMessage } = deps;
-    if (!student) return;
-    if (reportSessions.length === 0) { setMessage(AI_NO_SESSION_HINT); return; }
-    if (!navigator.onLine) { setMessage(AI_OFFLINE_HINT); return; }
+    if (!student) return false;
+    if (reportSessions.length === 0) { setMessage(AI_NO_SESSION_HINT); return false; }
+    if (!navigator.onLine) { setMessage(AI_OFFLINE_HINT); return false; }
     const requestId = ++aiRequestRef.current;
     setAiLoading(true);
     setAiProgress({ done: 0, total: 1, step: `Memperkuat ${LABEL_BAGIAN[bagian]}…` });
     try {
       const draft = await ensureReport();
-      if (!draft || requestId !== aiRequestRef.current) return;
+      if (!draft || requestId !== aiRequestRef.current) return false;
 
       // Kesimpulan memakai ringkasan bertahap bila sesinya banyak; isian lain dan
       // laporan kecil tetap satu panggilan seperti sebelumnya.
@@ -566,10 +568,10 @@ export function useReportGeneration(deps: ReportGenerationDeps) {
             reportSessions,
             prevAvgEngagement,
           ));
-      if (requestId !== aiRequestRef.current) return;
+      if (requestId !== aiRequestRef.current) return false;
 
       const tulisan = isiBagian(bagian, out);
-      if (!tulisan) { setMessage(`Gagal: AI tidak mengembalikan ${LABEL_BAGIAN[bagian]}. Coba lagi.`); return; }
+      if (!tulisan) { setMessage(`Gagal: AI tidak mengembalikan ${LABEL_BAGIAN[bagian]}. Coba lagi.`); return false; }
 
       const prev = {
         summaryText: draft.summaryText,
@@ -590,11 +592,13 @@ export function useReportGeneration(deps: ReportGenerationDeps) {
         ...(bagian === "summaryText" ? { summaryHash: reportSummaryFingerprint(draft, reportSessions) } : {}),
         aiFieldHashes: markAiFields(draft.aiFieldHashes, { [bagian]: tulisan }),
       });
-      if (requestId !== aiRequestRef.current) return;
+      if (requestId !== aiRequestRef.current) return false;
       setPrevTexts(prev);
       setMessage(`${LABEL_BAGIAN[bagian]} diperkuat dengan AI ✓`);
+      return true;
     } catch (e) {
       if (requestId === aiRequestRef.current) setMessage(`Gagal memperkuat ${LABEL_BAGIAN[bagian]}: ${(e as Error).message}`);
+      return false;
     } finally {
       if (requestId === aiRequestRef.current) { setAiLoading(false); setAiProgress(null); }
     }

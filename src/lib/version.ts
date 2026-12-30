@@ -11,6 +11,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.140.0",
+    date: "2026-12-30",
+    title: "Audit laporan–distribusi–invoice–pelunasan (keputusan M1–M7): adopsi invoice menyamakan nominal, dokumen invoice bernomor + tanggal terbit tanpa status internal/jatuh tempo, 'Tandai Sudah Dibagikan' berkonfirmasi + audit, ekspor hanya setelah final, biaya AI dicatat sekali saat sukses, dan penjagaan pemulihan invoice/sesi final/tanggal WIB/validasi backup",
+    items: [
+      "**Uang & dokumen invoice (M1–M2):** invoice otomatis UNPAID lama yang diadopsi untuk sebuah laporan kini mengikuti `totalCost` laporan (tidak ada lagi invoice tertaut bernominal beda). Dokumen orang tua menampilkan **No. invoice** deterministik (`INV-YYYYMM-XXXXXX`) dan **Tanggal terbit** (WIB, dari `createdAt`), baris internal \"Status laporan\" dihapus, dan jatuh tempo tidak dicetak; nama berkas `rincian-les-…` dibersihkan dari karakter tidak sah.",
+      "**Status, penguncian & ekspor (M3–M4):** \"Tandai Sudah Dibagikan\" meminta konfirmasi dan menulis audit `report.share`; laporan yang tagihannya sudah lunas tetap sah dan tidak dapat dibuka kunci. Tombol ekspor JPG/PNG/PDF hanya muncul untuk laporan final dan `doExport` menolak draft; spec e2e terkait menekan Finalkan lebih dulu.",
+      "**Biaya AI (M6):** `useAiAction` hanya mencatat `ai.call` bila aksi tidak gagal (`bolehCatatBiayaAi`) dan tidak mencatat ulang bila aksi sudah mencatat sendiri (`biayaDicatatAksi`). Jalur Catat Sesi tidak lagi tercatat ganda, dan kegagalan/offline/laporan shared tidak menambah pemakaian. M5 (PIN cukup di gerbang layar Uang) dan M7 (pembayaran pasti pas, tanpa cicilan) tidak mengubah perilaku.",
+      "**Penjagaan data & bug audit lain:** `restoreCancelledInvoice` mewajibkan murid ada untuk semua jenis tagihan, laporan masih `confirmed`, dan bulan/periode/total sama dengan snapshot; snapshot milik murid terhapus tidak ditawarkan lagi. `markSessionDone` menolak sesi non-`SCHEDULED` atau yang dirujuk laporan final. Timestamp ISO `paidAt` dibaca sebagai tanggal/bulan WIB; tombol \"Urungkan\" pelunasan mempertahankan `paidAt` & `method`; `costOverride: 0` dianggap otomatis saat reprice; simpan Teks Laporan pada laporan shared menampilkan galat; `backupValidation` menolak `report.status`/`payment.status` tak sah dan memperingatkan `payment.reportId` yatim; input AI keuangan memakai laba akrual.",
+      "**Pemeriksaan:** tes fokus lulus; `npm run test:sandbox` 151 berkas / 2.020 tes lulus; `npx tsc -b`, `npx eslint .`, `npm run build`, `npm run check:docs` lulus; `npm run e2e` 120 lulus / 0 gagal / 6 skip, `npm run e2e:uiux` 72 lulus / 0 gagal, `npm run e2e:pwa` lulus. Skema tetap v16; tanpa pustaka/migrasi baru; berkas terlarang §3 tidak disentuh.",
+    ],
+  },
+  {
     version: "v1.139.0",
     date: "2026-12-29",
     title: "Draft AI Catat Sesi: prompt Rapikan dipertegas (Bahasa Indonesia, satu paragraf polos, maksimal 300 karakter, anti-karang topik/kode internal), validasi 300 karakter, sanitasi penuh, estimator biaya sesuai prompt nyata, timeout 45 detik, dan pesan galat DeepSeek yang jelas (API key, saldo, rate limit, layanan, jaringan, timeout)",

@@ -8,6 +8,7 @@ import {
   listAllReports, listSessionCountBillingProgress, getCashSummary,
 } from "../db/repos";
 import { todayWIB, monthLabel } from "../lib/format";
+import { tanggalPembayaran } from "../lib/paymentHistory";
 import { buildTagihanRows, hitungBarisButuhAksi } from "../lib/financeRows";
 import { buildFinanceOverview } from "../lib/financeOverview";
 import UangBeranda from "./uang/UangBeranda";
@@ -136,7 +137,7 @@ export default function PaymentsPage() {
   // dipakai Pengeluaran untuk menghitung sisa kas, bukan untuk mengulang
   // kartu ringkasan yang sudah ada di sub-layar analitik.
   const cashInMonth = (payments ?? [])
-    .filter((p) => p.status === "PAID" && (p.paidAt?.slice(0, 7) ?? p.month) === month)
+    .filter((p) => p.status === "PAID" && (tanggalPembayaran(p.paidAt)?.slice(0, 7) ?? p.month) === month)
     .reduce((sum, p) => sum + p.totalCost, 0);
 
   // ── Ringkasan cepat untuk header ──

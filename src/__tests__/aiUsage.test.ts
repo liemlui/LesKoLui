@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   biayaEntri,
+  bolehCatatBiayaAi,
   bulanBerjalan,
   bulanDari,
   hitungPemakaian,
@@ -88,6 +89,22 @@ describe("biayaEntri", () => {
     // Kalau keduanya dijumlahkan, pemakaian akan tampak dua kali lipat dan
     // batas belanja terpicu jauh lebih awal dari seharusnya.
     expect(biayaEntri({ costIdr: 120, estimatedIdr: 100 })).not.toBe(220);
+  });
+});
+
+describe("bolehCatatBiayaAi", () => {
+  it("tidak mencatat bila aksi menyatakan tidak ada panggilan sukses", () => {
+    expect(bolehCatatBiayaAi(false, false)).toBe(false);
+  });
+
+  it("tidak mencatat dobel bila aksi sudah mencatat sendiri", () => {
+    expect(bolehCatatBiayaAi(true, true)).toBe(false);
+    expect(bolehCatatBiayaAi(undefined, true)).toBe(false);
+  });
+
+  it("mencatat bila aksi selesai tanpa sinyal gagal dan belum dicatat", () => {
+    expect(bolehCatatBiayaAi(true, false)).toBe(true);
+    expect(bolehCatatBiayaAi(undefined, false)).toBe(true);
   });
 });
 

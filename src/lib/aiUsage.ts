@@ -127,6 +127,19 @@ export async function riwayatPanggilanAi(limit = 50): Promise<AuditEntry[]> {
 }
 
 /**
+ * Apakah `useAiAction` boleh mencatat biaya setelah aksinya selesai?
+ *
+ * - `false` bila aksi mengembalikan `false` (tidak ada panggilan AI yang sukses,
+ *   mis. offline/galat/validasi gagal) — kegagalan tidak boleh menaikkan pemakaian.
+ * - `false` bila aksi sudah mencatat sendiri (`biayaDicatatAksi: true`, mis. jalur
+ *   Catat Sesi) — mencegah satu panggilan tercatat dua kali.
+ * - `true` bila aksi selesai tanpa sinyal gagal dan biayanya belum dicatat.
+ */
+export function bolehCatatBiayaAi(hasil: boolean | void, dicatatOlehAksi: boolean): boolean {
+  return !dicatatOlehAksi && hasil !== false;
+}
+
+/**
  * Catat satu panggilan AI.
  *
  * Dipanggil **sesudah** panggilan berhasil, bukan sebelum: kalau dicatat lebih

@@ -6,18 +6,20 @@
  * pemilik 4.2). Yang dibersihkan hanya karakter yang tidak sah sebagai nama
  * berkas; teks yang terlihat tutor tidak berubah.
  */
+/** Satu segmen nama berkas yang aman untuk semua sistem berkas; fallback bila kosong. */
+export function segmenNamaBerkas(teks: string, fallback: string): string {
+  const bersih = [...teks]
+    .filter((ch) => ch.charCodeAt(0) > 31)
+    .join("")
+    .normalize("NFC")
+    .replace(/[\\/:*?"<>|]+/g, "-")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .trim();
+  return bersih || fallback;
+}
+
 export function namaBerkasLaporan(namaMurid: string, periode: string): string {
-  const bersih = (teks: string) =>
-    [...teks]
-      .filter((ch) => ch.charCodeAt(0) > 31)
-      .join("")
-      .normalize("NFC")
-      .replace(/[\\/:*?"<>|]+/g, "-")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "")
-      .trim();
-  const nama = bersih(namaMurid) || "Murid";
-  const masa = bersih(periode) || "periode";
-  return `Laporan-${nama}-${masa}`;
+  return `Laporan-${segmenNamaBerkas(namaMurid, "Murid")}-${segmenNamaBerkas(periode, "periode")}`;
 }

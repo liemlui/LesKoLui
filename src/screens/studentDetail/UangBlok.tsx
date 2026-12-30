@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { Session, Student } from "../../db/types";
+import { manualSessionCost, type Session, type Student } from "../../db/types";
 import MaskedMoney from "../../components/ui/MaskedMoney";
 import { PencilIcon, LockIcon } from "../../components/icons";
 import { MAX_HOURLY_RATE, clampCurrencyAmount } from "../../lib/money";
@@ -94,7 +94,7 @@ export default function UangBlok({
     for (const s of billableSessions) {
       total += s.cost;
       hours += s.durationHours;
-      if (s.costOverride != null) manual += 1;
+      if (manualSessionCost(s) !== undefined) manual += 1;
     }
     return { total, hours, count: billableSessions.length, manual };
   }, [moneyVisible, billableSessions]);

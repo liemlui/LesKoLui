@@ -60,6 +60,7 @@ export const AUDIT_LABEL: Record<AuditAction, string> = {
   "report.unlock": "Buka kunci laporan final",
   "report.confirm": "Finalkan laporan lama",
   "report.finalize": "Finalkan laporan",
+  "report.share": "Tandai laporan dibagikan",
   "student.delete": "Hapus murid",
   "payment.paid": "Tagihan ditandai lunas",
   "payment.unpaid": "Batal lunas",

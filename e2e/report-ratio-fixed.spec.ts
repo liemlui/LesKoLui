@@ -116,6 +116,13 @@ test("catatan sesi panjang tidak terpotong (halaman bertinggi otomatis)", async 
   // ikut dihapus sehingga `boxH` tidak lagi relevan. Yang tetap berlaku — dan
   // justru inilah yang penting bagi tutor — adalah tidak ada isi yang terpotong.
 
+  // Pemilik 2026-12-30: ekspor hanya untuk laporan final; finalkan bila masih draft.
+  const finalizeBtn = page.getByRole("button", { name: "Finalkan Laporan" });
+  if (await finalizeBtn.isVisible().catch(() => false)) {
+    await finalizeBtn.click();
+    await expect(page.getByRole("button", { name: "Update Laporan" })).toBeVisible({ timeout: 10_000 });
+  }
+
   // Export JPG tetap berhasil (halaman bertinggi otomatis, bukan kotak potret).
   const downloadPromise = page.waitForEvent("download", { timeout: 60_000 });
   await page.getByRole("button", { name: /JPG/ }).click();

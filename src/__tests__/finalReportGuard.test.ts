@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../db/db";
 import { createStudent } from "../db/repos/studentRepo";
-import { createSession, deleteSession, updateSession } from "../db/repos/sessionRepo";
+import { createSession, deleteSession, markSessionDone, scheduleSession, updateSession } from "../db/repos/sessionRepo";
 import { discardReport, upsertReport } from "../db/repos/reportRepo";
 import { applyAiNarrativeBatch } from "../db/repos/aiRepo";
 import {
@@ -124,6 +124,51 @@ describe("guard laporan/tagihan final (audit 2026-12-13)", () => {
     const { s1, s2 } = await seedReport();
     await expect(updateSession(s1, { durationHours: 2 })).rejects.toThrow("sudah masuk laporan final");
     await expect(deleteSession(s2)).rejects.toThrow("sudah masuk laporan final");
+  });
+
+  it("markSessionDone menolak sesi DONE dan sesi yang sudah masuk laporan final", async () => {
+    const sid = await createStudent({
+      name: "Guard Selesai",
+      level: "MYP",
+      subjects: ["Math"],
+      parentContact: { phone: "0800000000" },
+      hourlyRate: RATE,
+      billingPolicy: "monthly",
+      active: true,
+      enrolledAt: "2026-01-01",
+    });
+    const id = await scheduleSession({ studentId: sid, date: "2026-07-01", durationHours: 2 });
+    await markSessionDone(id, { shortNote: "pertama", durationHours: 2 });
+    await expect(markSessionDone(id, { shortNote: "kedua", durationHours: 4 }))
+      .rejects.toThrow("Hanya sesi terjadwal");
+    expect((await db.sessions.get(id))?.durationHours).toBe(2);
+
+    const id2 = await scheduleSession({ studentId: sid, date: "2026-07-02", durationHours: 2 });
+    const totalCost = ((await db.sessions.get(id))?.cost ?? 0) + ((await db.sessions.get(id2))?.cost ?? 0);
+    await upsertReport({
+      id: crypto.randomUUID(), studentId: sid, month: "2026-07",
+      periodStart: "2026-07-01", periodEnd: "2026-07-31", status: "confirmed",
+      billingMode: "monthly", sessionIds: [id, id2],
+      templateKey: { themeId: "blue", layoutId: "cards" }, summaryText: "",
+      totalHours: 4, totalCost, createdAt: "2026-07-31T00:00:00.000Z",
+    });
+    await expect(markSessionDone(id2, { shortNote: "basi", durationHours: 4 }))
+      .rejects.toThrow("sudah masuk laporan final");
+    expect((await db.sessions.get(id2))?.status).toBe("SCHEDULED");
+  });
+
+  it("menandai sudah dibagikan menulis audit report.share sekali, tanpa menggandakan saat disimpan ulang", async () => {
+    const { rid } = await seedReport();
+    const current = (await db.reports.get(rid))!;
+    const sharedAt = "2026-07-01T00:00:00.000Z";
+    await upsertReport({ ...current, sharedAt, pdfGeneratedAt: sharedAt });
+
+    const shares = async () => (await db.auditLog.toArray()).filter((e) => e.action === "report.share");
+    expect(await shares()).toHaveLength(1);
+    expect((await shares())[0]).toMatchObject({ action: "report.share", entityType: "report", entityId: rid });
+
+    await upsertReport({ ...(await db.reports.get(rid))! });
+    expect(await shares()).toHaveLength(1);
   });
 
   it("AI boleh menulis sebelum dibagikan, tetapi tidak setelah ditandai dibagikan", async () => {

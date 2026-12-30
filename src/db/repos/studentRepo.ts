@@ -2,7 +2,7 @@
 
 import { db } from "../db";
 import type { Student, Session } from "../types";
-import { billingPolicyOf } from "../types";
+import { billingPolicyOf, manualSessionCost } from "../types";
 import { isBillableSession, sessionCost, listSessionsByStudent } from "./sessionRepo";
 import { logAudit } from "./auditRepo";
 import { packageCoveredSessionIds } from "./helpers";
@@ -86,7 +86,8 @@ async function repriceUnbilledSessions(
   const sessionIds: string[] = [];
   const rateFromHistogram: Record<string, number> = {};
   for (const session of unbilled) {
-    if (session.costOverride != null) continue;
+    // Satu predikat nominal manual: `null`/`undefined`/0 berarti otomatis (D20/§5).
+    if (manualSessionCost(session) !== undefined) continue;
     const nextCost = sessionCost(rate, session.durationHours, perSession);
     if (session.rateSnapshot === rate && session.cost === nextCost) continue;
     const previousRate = String(session.rateSnapshot);

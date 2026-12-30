@@ -1579,6 +1579,9 @@ export default function CaptureSession() {
                         : "Textbox kosong — AI akan membuat catatan baru.",
                       dataSent: "Nama, level dan kelas murid; mapel, topik, jenis dan durasi sesi, mood, area perhatian, prediksi nilai tutor, Situasi Hari Ini, indikator engagement, label perilaku dan respons, catatan sesi lalu, tindak lanjut, dan isi textbox. Data opsional disertakan bila tersedia; AI hanya boleh mengulang prediksi tutor, skor engagement numerik tidak dikirim, dan AI tidak boleh menaksir atau menghitung nilai/skor.",
                       aksi: () => onAiNoteConfirm(est.idrCost),
+                      // Biaya dicatat oleh useAiFill sesudah balasan benar-benar
+                      // diterima; hook tidak boleh mencatat kedua kalinya.
+                      biayaDicatatAksi: true,
                     });
                   }}
                   className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-accent)] bg-[var(--accent-tint)] hover:bg-[var(--accent-tint)] border border-[var(--border-accent)] px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50">
@@ -1864,6 +1867,8 @@ export default function CaptureSession() {
               description: "Poles pesan WhatsApp jadi lebih hangat dan personal",
               dataSent: "Pesan awal sesi: nama murid dan tutor, tanggal, mapel, durasi, catatan sesi, topik, dan tindak lanjut yang tercantum dalam pesan.",
               aksi: () => onPolishWa(est),
+              // Biaya dicatat oleh useAiFill; jangan dobel lewat useAiAction.
+              biayaDicatatAksi: true,
             });
           }}
           aiWaEnabled={Boolean(settings?.ai?.enabled && settings.ai.apiKey)}

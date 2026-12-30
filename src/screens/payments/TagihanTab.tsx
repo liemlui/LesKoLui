@@ -10,6 +10,7 @@ import {
 import type { InvoiceCancellation } from "../../db/repos";
 import type { Payment, Student, Settings, Session, MonthlyReport } from "../../db/types";
 import { formatRupiah, todayWIB, periodLabel, monthLabel, dayLabel } from "../../lib/format";
+import { argumenPelunasanKembali } from "../../lib/paymentHistory";
 import { MAX_PAYMENT_AMOUNT, isValidCurrencyAmount, parseCurrencyDigits } from "../../lib/money";
 import { invoiceAgeDays, ageBucket, AGE_BUCKET_LABEL, type AgeBucket } from "../../lib/finance";
 import { db } from "../../db/db";
@@ -530,6 +531,9 @@ export default function TagihanTab({
    * kedua fungsi itu saling membalikkan (status + `paidAt` + alokasi sesi/tagihan).
    */
   const togglePaid = async (payment: Payment, wasPaid: boolean) => {
+    // Simpan argumen asli sebelum status diubah: "Urungkan" harus mengembalikan
+    // paidAt & method yang sama, bukan tanggal hari ini / "transfer".
+    const sebelumnya = argumenPelunasanKembali(payment);
     try {
       if (wasPaid) await markPaymentUnpaidById(payment.id);
       else await markPaymentTransferredById(payment.id);
@@ -544,7 +548,10 @@ export default function TagihanTab({
       toast.show(
         `Pelunasan dibatalkan · uang masuk −${nominal}`,
         "info", 8000,
-        { label: "Urungkan", onClick: () => void markPaymentTransferredById(payment.id) },
+        {
+          label: "Urungkan",
+          onClick: () => void markPaymentTransferredById(payment.id, sebelumnya.method, sebelumnya.paidAt),
+        },
       );
     } else {
       toast.show(

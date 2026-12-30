@@ -50,6 +50,14 @@ test("buat laporan lalu export JPG dan PDF berhasil tanpa error", async ({ page 
   await page.getByRole("button", { name: /Buat Laporan|Update Laporan/ }).click();
   await expect(page.locator("[data-report-page]").first()).toBeVisible({ timeout: 10_000 });
 
+  // Pemilik 2026-12-30: ekspor hanya untuk laporan final. Bila laporan baru
+  // masih draft, finalkan dulu sebelum tombol ekspor tersedia.
+  const finalizeBtn = page.getByRole("button", { name: "Finalkan Laporan" });
+  if (await finalizeBtn.isVisible().catch(() => false)) {
+    await finalizeBtn.click();
+    await expect(page.getByRole("button", { name: "Update Laporan" })).toBeVisible({ timeout: 10_000 });
+  }
+
   // Regression: export harus memakai preview yang terlihat. Render tersembunyi
   // berlebar tetap pernah membuat rasio kotak foto berubah dan crop jadi parah.
   const exportRoot = page.locator("[data-report-export-root]");

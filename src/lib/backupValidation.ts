@@ -217,6 +217,9 @@ function validateReport(
       pushError(errors, "reports", `reports.${id}.periodStart (${row.periodStart}) > periodEnd (${row.periodEnd}).`, id, "periodStart");
     }
   }
+  if (row.status !== undefined && row.status !== null && row.status !== "draft" && row.status !== "confirmed") {
+    pushError(errors, "reports", `reports.${id}.status tidak dikenal (${String(row.status)}).`, id, "status");
+  }
   if (row.sessionIds !== undefined && row.sessionIds !== null && !Array.isArray(row.sessionIds)) {
     pushError(errors, "reports", `reports.${id}.sessionIds harus berupa daftar.`, id, "sessionIds");
   }
@@ -246,7 +249,7 @@ function validatePayment(
     }
   }
   validateNumbers(errors, "payments", row, id, "totalCost");
-  if (row.status !== undefined && row.status !== null && !PAYMENT_STATUSES.has(row.status as string)) {
+  if (!PAYMENT_STATUSES.has(row.status as string)) {
     pushError(errors, "payments", `payments.${id}.status tidak dikenal (${String(row.status)}).`, id, "status");
   }
   if (row.dueAt !== undefined && row.dueAt !== null) {
@@ -425,6 +428,16 @@ function validateRelations(
   for (const row of data.studyNotes) checkStudentRef("studyNotes", row, String(row.id ?? ""), "studentId");
 
   // Cross-reference check: report <-> payment must not point to different students
+  const reportIds = new Set(data.reports.map((report) => report.id as string));
+  for (const p of data.payments) {
+    const rid = p.reportId;
+    if (typeof rid === "string" && rid && !reportIds.has(rid)) {
+      pushWarning(
+        warnings, "payments", String(p.id ?? ""), "reportId",
+        `payments.${String(p.id)}.reportId menunjuk laporan ${rid} yang tidak ada (tagihan yatim).`,
+      );
+    }
+  }
   const paymentsByReportId = new Map<string, Record<string, unknown>>();
   for (const p of data.payments) {
     const rid = p.reportId;

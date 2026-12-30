@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { bulanTransaksi, kelompokkanPerBulan, tanggalPembayaran, totalPembayaran } from "../lib/paymentHistory";
+import {
+  argumenPelunasanKembali, bulanTransaksi, kelompokkanPerBulan, tanggalPembayaran, totalPembayaran,
+} from "../lib/paymentHistory";
 import type { Payment } from "../db/types";
 
 function makePayment(id: string, overrides: Partial<Payment> = {}): Payment {
@@ -40,6 +42,25 @@ describe("tanggalPembayaran", () => {
 
   it("mengembalikan undefined bila paidAt tidak ada", () => {
     expect(tanggalPembayaran(undefined)).toBeUndefined();
+  });
+
+  it("timestamp ISO dini hari WIB tanggal 1 masuk tanggal WIB, bukan tanggal UTC", () => {
+    // 2026-06-30T18:00Z = 2026-07-01 01:00 WIB.
+    expect(tanggalPembayaran("2026-06-30T18:00:00.000Z")).toBe("2026-07-01");
+    expect(bulanTransaksi(makePayment("p1", { month: "2026-06", paidAt: "2026-06-30T18:00:00.000Z" }))).toBe("2026-07");
+    // 16:59Z masih 30 Juni 23:59 WIB.
+    expect(tanggalPembayaran("2026-06-30T16:59:00.000Z")).toBe("2026-06-30");
+  });
+});
+
+describe("argumenPelunasanKembali", () => {
+  it("mempertahankan paidAt dan method asli untuk Urungkan", () => {
+    expect(argumenPelunasanKembali(makePayment("p1", { paidAt: "2026-05-31", method: "cash" })))
+      .toEqual({ method: "cash", paidAt: "2026-05-31" });
+  });
+
+  it("jatuh ke method transfer dan paidAt undefined bila data lama tidak punya", () => {
+    expect(argumenPelunasanKembali(makePayment("p1"))).toEqual({ method: "transfer", paidAt: undefined });
   });
 });
 

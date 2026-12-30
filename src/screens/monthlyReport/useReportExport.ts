@@ -11,7 +11,7 @@ import { useCallback, useRef, useState } from "react";
 import { exportJpeg, exportPng, exportPdf, deliverFiles, downloadFile } from "../../lib/exportReport";
 import { namaBerkasLaporan } from "../../lib/reportFileName";
 import { upsertReport } from "../../db/repos";
-import type { MonthlyReport, Student } from "../../db/types";
+import { reportStatus, type MonthlyReport, type Student } from "../../db/types";
 import type { ReportData } from "../../template/types";
 
 export type ExportFormat = "jpg" | "png" | "pdf";
@@ -52,9 +52,13 @@ export function useReportExport(deps: {
   const handleMarkReportShared = async () => {
     const { report, setMessage } = deps;
     if (!report) return;
-    const now = new Date().toISOString();
-    await upsertReport({ ...report, sharedAt: now, pdfGeneratedAt: now });
-    setMessage("Laporan ditandai sudah dibagikan ✓");
+    try {
+      const now = new Date().toISOString();
+      await upsertReport({ ...report, sharedAt: now, pdfGeneratedAt: now });
+      setMessage("Laporan ditandai sudah dibagikan ✓");
+    } catch (e) {
+      setMessage("Gagal menandai laporan dibagikan: " + (e as Error).message);
+    }
   };
 
   /** Unduh satu berkas sisa (tiap ketukan = satu gestur sah bagi peramban). */
@@ -70,6 +74,12 @@ export function useReportExport(deps: {
   const doExport = async (type: ExportFormat) => {
     const { student, report, reportData, periodLabel, setMessage } = deps;
     if (!student || !report || !reportData || exporting) return;
+    // Pemilik 2026-12-30: ekspor laporan hanya setelah final. Draft tidak boleh
+    // dikirim ke orang tua sebagai laporan.
+    if (reportStatus(report) !== "confirmed") {
+      setMessage("Finalkan laporan dulu sebelum mengekspor.");
+      return;
+    }
     setExporting(type);
     setExportStage("menyiapkan-halaman");
     setMessage("");
