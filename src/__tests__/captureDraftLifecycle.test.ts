@@ -4,6 +4,8 @@ import type { CaptureDraft, Student } from "../db/types";
 import {
   createSessionWithCloseoutDraft,
   deleteStudent,
+  markSessionDoneWithCloseoutDraft,
+  scheduleSession,
 } from "../db/repos";
 
 const student: Student = {
@@ -65,6 +67,34 @@ describe("capture draft lifecycle", () => {
     await expect(db.captureDrafts.get(draft.draftId)).resolves.toMatchObject({
       phase: "closeout",
       savedSessionId: result.id,
+      revision: 2,
+    });
+  });
+
+  it("commits a scheduled session and closeout draft together", async () => {
+    // Regresi rilis v1.140.0: `markSessionDone` membaca `db.reports` (penjaga
+    // laporan final), sedangkan transaksi wizard hanya memuat students, sessions,
+    // captureDrafts. Akibatnya simpan sesi terjadwal gagal dengan NotFoundError
+    // "The specified object store was not found" karena `reports` di luar cakupan.
+    const id = await scheduleSession({ studentId: student.id, date: "2026-09-05", durationHours: 1 });
+    const draft = makeDraft();
+    await db.captureDrafts.add(draft);
+
+    const result = await markSessionDoneWithCloseoutDraft(
+      id,
+      { shortNote: "Mengerjakan persamaan" },
+      draft,
+      [{ id: "follow-up-1", text: "Latihan lagi" }],
+    );
+
+    expect(result.id).toBe(id);
+    expect(await db.sessions.get(id)).toMatchObject({
+      status: "DONE",
+      shortNote: "Mengerjakan persamaan",
+    });
+    await expect(db.captureDrafts.get(draft.draftId)).resolves.toMatchObject({
+      phase: "closeout",
+      savedSessionId: id,
       revision: 2,
     });
   });

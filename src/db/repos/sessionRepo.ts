@@ -303,7 +303,10 @@ export async function markSessionDoneWithCloseoutDraft(
   draft: CaptureDraft,
   followUps: DraftCloseout["followUps"],
 ): Promise<{ id: string; session: DraftCloseout["session"] }> {
-  return db.transaction("rw", db.students, db.sessions, db.captureDrafts, async () => {
+  // `reports` wajib ikut: `markSessionDone` membaca laporan final di dalam
+  // transaksi (penjaga D6). Tanpa ini Dexie melempar NotFoundError
+  // "objectStore ... was not found" dan simpan sesi terjadwal selalu gagal.
+  return db.transaction("rw", db.students, db.sessions, db.reports, db.captureDrafts, async () => {
     await markSessionDone(id, data);
     const saved = await db.sessions.get(id);
     if (!saved) throw new Error("Sesi tidak ditemukan setelah disimpan.");

@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.140.1",
+    date: "2027-01-02",
+    title: "Perbaikan simpan sesi terjadwal: transaksi `markSessionDoneWithCloseoutDraft` kini memuat `reports`, menutup `NotFoundError` 'object store was not found' yang muncul sejak v1.140.0",
+    items: [
+      "**Bug yang diperbaiki (laporan pemilik 2027-01-02):** menyimpan sesi **terjadwal** lewat wizard Catat Sesi (`?scheduleId=`) gagal dengan pesan `Simpan gagal: Failed to execute 'objectStore' on 'IDBTransaction': The specified object store was not found`. Penyebabnya: penjaga laporan final yang ditambahkan ke `markSessionDone` pada v1.140.0 membaca `db.reports`, sedangkan `markSessionDoneWithCloseoutDraft` membuka transaksi `rw` hanya untuk `students`, `sessions`, dan `captureDrafts` — `reports` di luar cakupan transaksi. `db.reports` kini ikut dibuka; penjaga laporan final tetap berlaku di dalam transaksi.",
+      "**Cakupan:** sesi baru tanpa jadwal (`createSessionWithCloseoutDraft`) tidak terpengaruh dan tidak diubah. Tes regresi `src/__tests__/captureDraftLifecycle.test.ts` (\"commits a scheduled session and closeout draft together\") terbukti gagal dengan `NotFoundError` ketika perbaikan dilepas dan lulus sesudahnya. Skema tetap v16; tanpa migrasi/pustaka baru; tidak menyentuh berkas terlarang §3.",
+      "**Pemeriksaan:** tes fokus `captureDraftLifecycle.test.ts` + `finalReportGuard.test.ts` 14/14 lulus; `npx tsc -b` exit 0; `npm run test:sandbox` **151 berkas / 2.021 tes lulus**; `npx eslint .` exit 0; `npm run build` exit 0 (142 entri precache; sinkron versi v1.140.1); `npm run check:docs` exit 0 (45 butir ✅44 ⏭1; 80 md; 349 tautan; 0 rusak). E2E tidak dijalankan.",
+    ],
+  },
+  {
     version: "v1.140.0",
     date: "2026-12-30",
     title: "Audit laporan–distribusi–invoice–pelunasan (keputusan M1–M7): adopsi invoice menyamakan nominal, dokumen invoice bernomor + tanggal terbit tanpa status internal/jatuh tempo, 'Tandai Sudah Dibagikan' berkonfirmasi + audit, ekspor hanya setelah final, biaya AI dicatat sekali saat sukses, dan penjagaan pemulihan invoice/sesi final/tanggal WIB/validasi backup",
