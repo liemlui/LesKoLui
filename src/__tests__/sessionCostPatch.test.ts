@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bacaBiayaSesi, patchBiayaSesi } from "../screens/studentDetail/sessionCostPatch";
+import { bacaBiayaSesi, biayaTeksAwal, patchBiayaSesi } from "../screens/studentDetail/sessionCostPatch";
 
 /**
  * Dua bug nyata yang dilaporkan pemilik 2026-10-14 sesudah memeriksa butir 44
@@ -86,5 +86,14 @@ describe("patchBiayaSesi — perubahan apa yang dikirim ke updateSession", () =>
     const patch = patchBiayaSesi({ mode: "auto" }, 300_000);
     expect(patch?.costOverride).toBeNull();
     expect(patch?.costOverride).not.toBeUndefined();
+  });
+
+  it("costOverride 0 adalah otomatis (D20), bukan nominal manual", () => {
+    // Data lama bisa menyimpan 0. Menyimpan catatan tanpa mengubah biaya tidak
+    // boleh menghasilkan patch yang menghitung ulang cost.
+    expect(patchBiayaSesi({ mode: "auto" }, 0)).toBeNull();
+    expect(biayaTeksAwal(0)).toBe("");
+    expect(biayaTeksAwal(null)).toBe("");
+    expect(biayaTeksAwal(175_000)).toBe("175000");
   });
 });

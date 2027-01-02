@@ -13,7 +13,7 @@ import {
   decodeInvoiceCancelSnapshot,
   deleteManualPayment, discardInvoiceCancellation, listInvoiceCancellations, listInvoiceSnapshotPoints,
   listSessionCountBillingProgress, restoreCancelledInvoice, syncReportPayment, updatePaymentAmountById,
-  updatePaymentDueAt, upsertReport, updateStudent,
+  markPaymentTransferredById, updatePaymentDueAt, upsertReport, updateStudent,
 } from "../db/repos";
 import { frozenReportTotals, reportTotalsDrifted } from "../db/repos/reportRepo";
 import type { MonthlyReport, Session, Student } from "../db/types";
@@ -460,6 +460,20 @@ describe("titik pemulihan (timeline)", () => {
     await expect(restoreCancelledInvoice(snapshotId)).resolves.toEqual({ status: "restored", kind: "manual" });
     expect((await db.payments.get(paymentId))!.totalCost).toBe(120_000);
     expect((await db.auditLog.toArray()).filter((entry) => entry.action === "payment.restore")).toHaveLength(2);
+  });
+
+  it("menolak menimpa tagihan PAID dari titik pemulihan (keputusan pemilik 2027-01-02)", async () => {
+    const { paymentId, snapshotId } = await cancelManual("tl-paid", 150_000);
+    // Pulihkan dulu ke keadaan UNPAID, lalu uangnya diterima.
+    await restoreCancelledInvoice(snapshotId);
+    await markPaymentTransferredById(paymentId, "transfer", "2026-04-02");
+
+    await expect(restoreCancelledInvoice(snapshotId))
+      .rejects.toThrow(/sudah lunas/);
+    const payment = (await db.payments.get(paymentId))!;
+    expect(payment.status).toBe("PAID");
+    expect(payment.totalCost).toBe(150_000);
+    expect(payment.paidAt).toBe("2026-04-02");
   });
 });
 

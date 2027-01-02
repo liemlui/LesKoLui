@@ -51,10 +51,10 @@ export default function ChangelogModal() {
         <div className="bg-gradient-to-br from-[var(--brand-solid)] to-[var(--accent-solid)] px-5 pt-6 pb-4 text-[var(--on-strong)]">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-2xl">✨</span>
-            <p className="text-xs font-semibold tracking-wide opacity-80">{entry.date}</p>
+            <p className="text-xs font-semibold tracking-wide">{entry.date}</p>
           </div>
           <p className="font-bold text-xl leading-tight">{entry.title}</p>
-          <p className="text-sm opacity-80 mt-1">Versi {entry.version}</p>
+          <p className="text-sm mt-1">Versi {entry.version}</p>
         </div>
 
         {/* Items — overlay gradien menandakan masih ada konten di bawah (audit V-13) */}

@@ -1,5 +1,5 @@
 import Skeleton from "./Skeleton";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { countUnbilledBillableSessions } from "../db/repos";
 import type { StudentBillingUpdateOptions } from "../db/repos";
@@ -93,6 +93,9 @@ export default function StudentForm({ initial, onSave, onCancel }: Props) {
   /** D1(c): retroaktif HANYA setelah tutor mencentang, tidak pernah otomatis. */
   const [repriceUnbilledSessions, setRepriceUnbilledSessions] = useState(false);
   const [saveError, setSaveError] = useState("");
+  /** Cegah dua klik Simpan sebelum await onSave selesai → dua baris murid. */
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
   const [active,  setActive]  = useState(initial?.active ?? true);
   const [notes,   setNotes]   = useState(initial?.notes ?? "");
   /**
@@ -138,6 +141,7 @@ export default function StudentForm({ initial, onSave, onCancel }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingRef.current) return;
     if (!name.trim() || !phone.trim()) return;
     if (!isValidCurrencyAmount(hourlyRate, MAX_HOURLY_RATE)) return;
     const billingSessionCount = Number(billingSessionCountInput);
@@ -150,6 +154,8 @@ export default function StudentForm({ initial, onSave, onCancel }: Props) {
     }
     setBillingSessionCountError("");
     setSaveError("");
+    savingRef.current = true;
+    setSaving(true);
     try {
       const data: Omit<Student, "id"> = {
         name: name.trim(),
@@ -199,6 +205,9 @@ export default function StudentForm({ initial, onSave, onCancel }: Props) {
       });
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Profil murid gagal disimpan.");
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
@@ -587,7 +596,9 @@ export default function StudentForm({ initial, onSave, onCancel }: Props) {
       </div>
 
       <div className="flex gap-3">
-        <button type="submit" className="btn-primary flex-1">Simpan</button>
+        <button type="submit" className="btn-primary flex-1" disabled={saving}>
+          {saving ? "Menyimpan..." : "Simpan"}
+        </button>
         {onCancel && <button type="button" className="btn-secondary" onClick={onCancel}>Batal</button>}
       </div>
       {saveError && <p role="alert" className="text-sm font-medium text-[var(--ink-danger)]">{saveError}</p>}

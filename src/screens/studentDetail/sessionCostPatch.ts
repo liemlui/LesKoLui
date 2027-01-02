@@ -24,6 +24,8 @@
  * apakah nominal manualnya dipasang, diubah, atau dilepas.
  */
 
+import { manualSessionCost } from "../../db/types";
+
 /** Apa yang dibaca dari kolom isian: nominal manual, atau "kembali otomatis". */
 export type BiayaSesiInput =
   | { mode: "auto" }
@@ -52,6 +54,17 @@ export function bacaBiayaSesi(teks: string): BiayaSesiInput {
 }
 
 /**
+ * Isi awal kolom Biaya: hanya nominal manual sah yang ditampilkan.
+ * `costOverride` 0/negatif/NaN adalah data lama yang menurut D20 berarti
+ * otomatis, jadi kolomnya harus kosong — bukan "0" yang tampak seperti
+ * nominal manual (audit 2027-01-02).
+ */
+export function biayaTeksAwal(override: number | null | undefined): string {
+  const manual = manualSessionCost({ costOverride: override });
+  return manual === undefined ? "" : String(manual);
+}
+
+/**
  * Perubahan nominal yang perlu dikirim ke `updateSession`, atau `null` bila
  * memang tidak ada yang berubah (supaya menyimpan catatan tidak menyentuh uang
  * tanpa alasan).
@@ -63,7 +76,10 @@ export function patchBiayaSesi(
   input: BiayaSesiInput,
   overrideAsli: number | null | undefined,
 ): { cost: number; costOverride: number | null } | null {
-  const asli = overrideAsli ?? null;
+  // 0/negatif/NaN = otomatis (D20). Sebelumnya `?? null` membuat 0 dianggap
+  // nominal manual, sehingga sekadar menyimpan catatan menghasilkan patch
+  // {cost: 0, costOverride: null} dan memicu hitung ulang (audit 2027-01-02).
+  const asli = manualSessionCost({ costOverride: overrideAsli }) ?? null;
 
   if (input.mode === "auto") {
     // Belum ada nominal manual → tidak ada yang perlu dilepas.

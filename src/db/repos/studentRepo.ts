@@ -3,13 +3,12 @@
 import { db } from "../db";
 import type { Student, Session } from "../types";
 import { billingPolicyOf, manualSessionCost } from "../types";
-import { isBillableSession, sessionCost, listSessionsByStudent } from "./sessionRepo";
+import { isBillableSession, sessionCost } from "./sessionRepo";
 import { logAudit } from "./auditRepo";
 import { packageCoveredSessionIds } from "./helpers";
 import { listReportsByStudent } from "./reportRepo";
 import { listPaymentsByStudent } from "./paymentRepo";
 import { listIaEeProjects } from "./iaeeRepo";
-import { listPendingFollowUps } from "./followUpRepo";
 import { getStudyNote } from "./studyNotesRepo";
 
 export async function listStudents(activeOnly?: boolean): Promise<Student[]> {
@@ -217,22 +216,26 @@ export interface StudentDeleteSummary {
  */
 export async function studentDeleteSummary(studentId: string): Promise<StudentDeleteSummary> {
   const [sessions, reports, payments, raporGrades, iaee, followUps, note, drafts] = await Promise.all([
-    listSessionsByStudent(studentId),
+    // deleteStudent menghapus SEMUA sesi dan SEMUA follow-up murid, jadi
+    // ringkasan wajib menghitung semuanya — bukan hanya sesi DONE/follow-up
+    // aktif. Sebelumnya dialog menghitung lebih sedikit daripada yang benar-
+    // benar dihapus (pelanggaran D23, audit 2027-01-02).
+    db.sessions.where({ studentId }).count(),
     listReportsByStudent(studentId),
     listPaymentsByStudent(studentId),
     listRaporGrades(studentId),
     listIaEeProjects(studentId),
-    listPendingFollowUps(studentId),
+    db.followUps.where({ studentId }).count(),
     getStudyNote(studentId),
     db.captureDrafts.where({ studentId }).count(),
   ]);
   return {
-    sessions: sessions.length,
+    sessions,
     reports: reports.length,
     payments: payments.length,
     raporGrades: raporGrades.length,
     iaee: iaee.length,
-    followUps: followUps.length,
+    followUps,
     studyNote: note ? 1 : 0,
     captureDrafts: drafts,
   };

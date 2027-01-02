@@ -1,6 +1,6 @@
 # 01 — Panduan Cepat Tagihan (Cheat-Sheet)
 
-> **Sekilas** · Jenis: panduan fitur (cheat-sheet) · Diperbarui: 2026-09-30 · Status: **aktif**
+> **Sekilas** · Jenis: panduan fitur (cheat-sheet) · Diperbarui: 2027-01-02 · Status: **aktif**
 > **Untuk siapa:** tutor/pemilik app yang mengurus tagihan murid.
 > **Baca kalau:** ingin tahu kapan sesi ditagih, kenapa sebuah sesi (tidak) muncul di tagihan, atau apa arti tiap status tagihan.
 > **Isi:** 3 siklus tagihan murid (bagian 1) · hubungan laporan ↔ tagihan (bagian 2) · tarif & pembekuan (bagian 5–6) · pembatalan/pemulihan + batas R1 (bagian 7) · jatuh tempo (bagian 8).
@@ -11,7 +11,7 @@ Satu murid punya **satu siklus tagihan** (bisa diubah kapan saja). Laporan & tag
 
 | Siklus | Cara kerja | Kapan dipakai |
 |---|---|---|
-| **Bulanan** | Laporan Perkembangan disahkan → invoice diterbitkan dari tahap **Siap Ditagih** di sub-layar Tagihan (layar Uang → **Rincian tagihan**) | Murid reguler yang ditagih per bulan kalender |
+| **Bulanan** | Laporan Perkembangan difinalkan → invoice diterbitkan dari tahap **Siap Ditagih** di sub-layar Tagihan (layar Uang → **Rincian tagihan**) | Murid reguler yang ditagih per bulan kalender |
 | **Paket per N pertemuan** | Tagihan dibuat setiap N pertemuan (8, 10, 12, dst). Sesi **tertua** ditagih lebih dulu | Murid yang bayar per paket/batch |
 | **Manual** | Invoice nominal bebas, tidak mengambil sesi otomatis | Pembayaran khusus / di luar siklus |
 
@@ -20,9 +20,9 @@ Satu murid punya **satu siklus tagihan** (bisa diubah kapan saja). Laporan & tag
 ## 2. Cara menagih per siklus
 
 ### Bulanan
-1. Buka **Keuangan → Tagihan**.
-2. Pilih bulan.
-3. **Tutup Bulan** → invoice otomatis dibuat untuk semua murid Bulanan.
+1. Buka **Laporan**, pilih murid dan periode bulanannya, isi narasi, lalu tekan **Finalkan Laporan**.
+2. Buka **Keuangan → Tagihan** (mis. lewat pintasan **Rincian tagihan**), pilih bulan, lalu periksa baris **Siap Ditagih**.
+3. Tekan **Terbitkan Invoice** pada baris murid itu. Satu laporan menghasilkan satu invoice.
 
 ### Paket per N pertemuan
 1. Buka **Keuangan → Tagihan → "Tagihan per Pertemuan"**.
@@ -36,11 +36,11 @@ Satu murid punya **satu siklus tagihan** (bisa diubah kapan saja). Laporan & tag
 
 Kalau murid baru mulai, mis. **minggu ke-4 September**, dan mau ditagih sekaligus **September + Oktober**:
 
-1. Murid tetap **Bulanan**; **jangan** Tutup Buku September (biarkan terbuka).
+1. Murid tetap **Bulanan**; pastikan belum ada laporan final untuk sesi yang sama.
 2. **Laporan → Mode "Rentang"** → tanggal awal = sesi pertama (mis. 22 Sep), akhir = 31 Okt.
-3. **Sahkan** → laporan rentang menjadi **Siap Ditagih**. Di **Keuangan → Tagihan**, periksa nominalnya lalu pilih **Terbitkan Invoice**; satu invoice akan mencakup sesi Sep (minggu ke-4) + seluruh Okt.
+3. **Finalkan Laporan** → laporan rentang menjadi **Siap Ditagih**. Di **Keuangan → Tagihan**, periksa nominalnya lalu pilih **Terbitkan Invoice**; satu invoice akan mencakup sesi Sep (minggu ke-4) + seluruh Okt.
 
-⚠️ Buat laporan rentang **sebelum** menutup Oktober. Bulan yang sudah **Tutup Buku** tidak bisa dimasukkan ke laporan/rentang baru.
+⚠️ Buat laporan rentang **sebelum** memfinalkan laporan bulanan yang mencakup sesi yang sama. Sesi yang sudah masuk laporan final terkunci dan tidak bisa direkap lagi lewat laporan lain.
 
 ## 4. Mengubah siklus murid — dua pengaman
 
@@ -73,7 +73,7 @@ Aturan yang dipegang saat repricing:
 - **Jalur perbaikan laporan final** (bukan diam-diam). Pilih sesuai jenis kesalahannya:
   - **Yang salah tagihannya** (nominal) → rapikan nominalnya langsung di **Keuangan → Tagihan**.
   - **Yang salah laporannya** (sesi/periodenya) → **batalkan dulu tagihannya** (kalau belum lunas) di **Keuangan → Tagihan**, lalu tekan **🔓 Buka kunci laporan** di layar **Laporan** → perbaiki sesi/periode → **finalkan lagi** → terbitkan tagihan baru. Membatalkan tagihan **tanpa** membuka kunci tidak menolong: laporan final membekukan totalnya, jadi tagihannya akan sama.
-  - **Sesinya menyusul setelah kirim** → terbitkan **laporan susulan**, jangan buka kunci.
+  - **Sesinya menyusul setelah kirim** → jangan tutup-tutupi: buka kunci laporan bila syaratnya terpenuhi (belum lunas, belum diedit manual), atau pilih periode yang belum tercakup untuk laporan terpisah. Sesi yang sudah masuk laporan final tidak otomatis masuk ke laporan ini.
 
 ### Buka kunci laporan (mengembalikan final → draft)
 
@@ -87,7 +87,7 @@ Yang **tetap** ditolak, walaupun sudah menekan tombol:
 
 - tagihan laporan itu **sudah lunas** (uangnya sudah diterima) atau **nominalnya sudah diedit manual** — angkanya sudah dipakai;
 - laporan **paket per pertemuan** — buka kuncinya dari **Keuangan → Tagihan per Pertemuan** (sesi kembali ke antrean, lalu terbitkan paket yang benar);
-- laporan yang sudah punya **laporan susulan** — perbaiki lewat laporan susulan itu agar sesinya tidak terhitung dua kali;
+- laporan yang sudah punya **laporan susulan** dari versi lama — buka kuncinya ditolak agar sesinya tidak terhitung dua kali; koreksi lewat laporan periode terpisah;
 - laporan yang sudah ditandai **dibagikan** butuh konfirmasi tambahan. Saat kunci dibuka, tanda "sudah dibagikan" **dilepas** supaya versi lama tidak terbaca sebagai versi yang sudah dikirim.
 
 Setelah dibuka, laporan kembali menghitung ulang dari sesi terbaru (draft), jadi angka hasil perbaikan itulah yang dipakai saat difinalkan lagi. Semua pembukaan kunci tercatat di **Pengaturan → Riwayat Aktivitas** (`report.unlock`) beserta total dan status "sudah dibagikan" sebelumnya.
@@ -109,7 +109,7 @@ Yang **tidak** bisa dibatalkan: tagihan `PAID`, tagihan yang nominalnya sudah di
 
 - Pemulihan memakai catatan lokal di perangkat ini (**R1**). Catatan itu **tidak ikut backup**, **hilang** saat **Hapus Semua Data**, dan tidak berpindah perangkat.
 - Jadi **R1 bukan pengganti backup.** Untuk salinan permanen, pakai **Pengaturan → Backup & Restore → Backup ke File** sebelum melakukan pembatalan besar.
-- Pemulihan **ditolak** (tanpa menimpa apa pun) bila setelah pembatalan: sesi sudah dihapus, laporan/cakupan sesi berubah, paket pengganti sudah terbit, invoice laporan sudah terbit ulang, siklus murid berubah, atau sudah ada tagihan manual lain pada murid+bulan yang sama. Pesannya menyebut alasannya.
+- Pemulihan **ditolak** (tanpa menimpa apa pun) bila setelah pembatalan: sesi sudah dihapus, laporan/cakupan sesi berubah, paket pengganti sudah terbit, invoice laporan sudah terbit ulang, siklus murid berubah, sudah ada tagihan manual lain pada murid+bulan yang sama, atau tagihannya **sudah lunas** (uang yang sudah diterima tidak dikembalikan ke keadaan lama). Pesannya menyebut alasannya.
 - Memulihkan dua kali tidak menimpa apa-apa: bila seluruh data pasangan sudah identik, aksinya berhenti sebagai **no-op**.
 
 ## 8. Mengubah jatuh tempo
@@ -121,7 +121,7 @@ Yang **tidak** bisa dibatalkan: tagihan `PAID`, tagihan yang nominalnya sudah di
 ## 9. Istilah penting
 
 
-- **Draft** = laporan belum sah, bisa dihapus. **Sahkan** = laporan final masuk antrean **Siap Ditagih**; invoice diterbitkan setelah nominal diperiksa.
+- **Draft** = laporan belum sah, bisa dihapus. **Finalkan Laporan** = laporan final masuk antrean **Siap Ditagih**; invoice diterbitkan setelah nominal diperiksa.
 - **Jatuh tempo** = invoice baru diberi tenggat tujuh hari kalender sejak diterbitkan. Umur piutang dibaca dari tenggat ini; data lama tetap memakai akhir periode tagihan.
 - **FIFO** = antrean paket menagih sesi tertua lebih dulu (sesi lama tidak boleh terdampar).
-- **Tutup Buku** = mengunci bulan; sesi di bulan itu tidak bisa direkap/ditagih lagi lewat jalur lain.
+- **Laporan final** = snapshot sesi yang terkunci; sesi yang sudah tercakup tidak bisa direkap lagi lewat laporan lain.

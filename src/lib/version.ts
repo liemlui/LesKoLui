@@ -11,6 +11,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "v1.141.0",
+    date: "2027-01-03",
+    title: "Audit menyeluruh 10 dimensi: tolak pemulihan menimpa invoice PAID, ringkasan hapus murid akurat, draf ganda & costOverride 0 ditutup, teks K9 dibersihkan, klik ganda murid & konfirmasi Pengaturan, draf lintas pintu, bilah simpan, kontras/fokus/44 px, dan K29 CI tetap aktif",
+    items: [
+      "**Uang & data:** `restoreCancelledInvoice` menolak menimpa tagihan berstatus PAID (kecuali identik → no-op) dengan pesan jelas; `studentDeleteSummary` kini menghitung semua sesi dan follow-up yang benar-benar dihapus `deleteStudent` (D23), label dialog tidak lagi menyebut 'aktif'; `saveCaptureDraft` menolak `draftId` lain untuk `scopeKey` yang sama (multi-tab); `SessionNoteEditModal`/`sessionCostPatch` memperlakukan `costOverride: 0` sebagai otomatis (D20) — menyimpan catatan tidak lagi memicu hitung ulang diam-diam; label '+ Tagihan Manual (tanpa laporan)' dan panduan tagihan bebas dari 'Tutup Bulan/Tutup Buku/laporan susulan' (K9).",
+      "**Alur:** `StudentForm` punya penjaga re-entransi (`savingRef` + tombol nonaktif) sehingga klik ganda Simpan tidak membuat murid ganda; `/capture` menawarkan draf Catat Sesi terbaru lintas murid (berlabel nama + langkah) dan membuka scope aslinya; `Settings` memakai `useBlocker` + sheet tiga pilihan (Simpan/Buang/Batal) saat pindah layar dengan perubahan belum disimpan; bilah Simpan Pengaturan tidak lagi tertutup bottom-nav.",
+      "**Aksesibilitas:** placeholder memakai `--ink-muted`, teks sumbu grafik memakai `--ink-muted` (bukan `--border-strong`), label Rincian Les `#9ca3af` → `#4b5563`, header Catatan perubahan tanpa `opacity-80`; fokus global outline 3 px solid dan `.input:focus` tidak mematikan outline; tombol aksi utama Catat Sesi dan Tambah Murid minimal 44 px.",
+      "**Keputusan & dokumentasi:** K29 (2027-01-03) — CI GitHub tetap aktif dan izin 2026-12-29 untuk CI/penjaga build/`vite.config.ts` precache dicatat di `ATURAN-AI` §4.18; register kode, PEKERJAAN, SERAH-TERIMA, README, panduan tagihan, dan laporan audit `docs/kerja/AUDIT-MENYELURUH-2027-01-02.md` diselaraskan; prompt sesi berikutnya diganti.",
+      "**Penjaga & pemeriksaan:** tes baru `invoiceRecovery` (PAID), `studentDelete`, `captureDraftRepo` (scope), `sessionCostPatch` (override 0), `deadBillingText`, `a11ySourceGuard`; e2e baru `student-double-submit`, `capture-draft-offer`, `settings-unsaved-guard`, `a11y-audit-2027` (6 tes × chromium+mobile lulus); 6 mutasi penjaga terbukti gagal sebagai assertion. Gate: `npx tsc -b` 0; `npm run test:sandbox` **154 berkas / 2.044 tes lulus**; `npm run build` 0 (137 berkas; 4,40 MB/2,43 MB gzip; precache 142 entri; versi sinkron v1.141.0); `npx eslint .` 0; `npm run check:docs` 0 (45 butir ✅44 ⏭1; 81 md; 357 tautan). `e2e:uiux` 72 lulus (36+36); `e2e`/`e2e:pwa` penuh tidak dijalankan. Skema tetap v16; tanpa pustaka/migrasi baru; berkas terlarang §3 tidak disentuh; data asli tidak dipakai.",
+    ],
+  },
+  {
     version: "v1.140.1",
     date: "2027-01-02",
     title: "Perbaikan simpan sesi terjadwal: transaksi `markSessionDoneWithCloseoutDraft` kini memuat `reports`, menutup `NotFoundError` 'object store was not found' yang muncul sejak v1.140.0",

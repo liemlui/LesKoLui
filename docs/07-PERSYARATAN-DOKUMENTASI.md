@@ -7,7 +7,7 @@
 > pekerjaan membacanya tidak berulang, rangkum setingkat maksimal agar efisien, tata ulang struktur
 > sesuai kenyataan"* — lalu dikunci sebagai keputusan **Q-9…Q-17 opsi A** dan **A20**. Keputusan bernomor itu
 > dulu hidup di bagian 9 `kerja/ATURAN-AI.md`; **bagian itu sudah tidak ada** setelah berkas itu disusun ulang
-> 2026-10-07 (sekarang berakhir di bagian 8). Rujukan nomor bagiannya sengaja tidak dipakai lagi di sini —
+> 2026-10-07 (sekarang berakhir di bagian 9). Rujukan nomor bagiannya sengaja tidak dipakai lagi di sini —
 > isi keputusannya ada di `kerja/ATURAN-AI.md` bagian 2 dan bagian 4.
 
 Aturan ini **berlaku** karena dokumentasi sebelumnya gagal dengan cara yang terukur (§1). Setiap
@@ -45,7 +45,7 @@ putaran kerja menuntut **menyunting angka di belasan tempat** — pekerjaan yang
 | **P8** | **Semua tautan hidup.** Dokumen yang dipindah wajib memperbaiki tautan masuk **dan** tautan di dalamnya. | `npm run check:docs` (bagian `check-md-links`) |
 | **P9** | **Dokumen aktif wajib punya blok "Sekilas"** (jenis · status · untuk siapa · baca kalau). | tinjauan baris atas tiap berkas aktif |
 | **P10** | **Berkas yatim tidak boleh menetap.** Dokumen yang sudah digantikan tapi tidak diarsipkan = utang; catat di `PEKERJAAN.md` §4. | tinjauan |
-| **P11** | **Aturan yang menang tidak boleh jadi yang paling basi.** Kalau A menang atas B (§2.3 `ATURAN-AI`), isi A wajib mutakhir atau pindah ke dokumen yang mutakhir. | tinjauan; kasus 2026-10-05: `arsitektur/11` dipatok v1.75.1 → kontraknya dinaikkan ke `ATURAN-AI` §1 & §3 |
+| **P11** | **Aturan yang menang tidak boleh jadi yang paling basi.** Kalau A menang atas B (`ATURAN-AI`), isi A wajib mutakhir atau pindah ke dokumen yang mutakhir. | tinjauan; kasus 2026-10-05: `arsitektur/11` dipatok v1.75.1 → kontraknya dinaikkan ke `ATURAN-AI` §1 & §3 |
 
 ## 3. Struktur yang berlaku sekarang
 

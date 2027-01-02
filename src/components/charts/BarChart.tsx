@@ -160,7 +160,7 @@ export default function BarChart({
                 <line x1={padding.left} x2={chartW - padding.right} y1={y} y2={y}
                   stroke="#e2e8f0" strokeWidth={i === 0 ? 1 : 0.5} />
                 <text x={padding.left - 6} y={y + 4} textAnchor="end"
-                  fontSize={UKURAN_SUMBU} fill="var(--border-strong)" fontFamily="system-ui">{formatValue(val)}</text>
+                  fontSize={UKURAN_SUMBU} fill="var(--ink-muted)" fontFamily="system-ui">{formatValue(val)}</text>
               </g>
             );
           })}
@@ -215,7 +215,7 @@ export default function BarChart({
                 {/* X-axis label — nama murid utuh di `title`, label sumbu boleh dipendekkan. */}
                 {showAxes && (
                   <text x={x + barWidth / 2} y={chartH - 6} textAnchor="middle"
-                    fontSize={UKURAN_SUMBU} fill="var(--border-strong)" fontFamily="system-ui">
+                    fontSize={UKURAN_SUMBU} fill="var(--ink-muted)" fontFamily="system-ui">
                     <title>{label}</title>
                     {label.length > 12 ? label.slice(0, 11) + "…" : label}
                   </text>

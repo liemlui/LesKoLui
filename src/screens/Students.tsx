@@ -314,7 +314,7 @@ export default function Students() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Murid</h1>
         <button
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-[var(--brand-solid)] text-[var(--on-strong)] shadow transition-colors"
+          className="flex min-h-[44px] items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-[var(--brand-solid)] text-[var(--on-strong)] shadow transition-colors"
           onClick={() => { setEditing(null); setShowForm(true); }}
         >
           <span className="text-base leading-none">+</span>

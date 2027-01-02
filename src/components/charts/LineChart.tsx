@@ -139,7 +139,7 @@ export default function LineChart({
               <line x1={padding.left} x2={chartW - padding.right} y1={y} y2={y}
                 stroke="#e2e8f0" strokeWidth={0.5} />
               <text x={padding.left - 6} y={y + 4} textAnchor="end"
-                fontSize={UKURAN_SUMBU} fill="var(--border-strong)" fontFamily="system-ui">{formatY(val)}</text>
+                fontSize={UKURAN_SUMBU} fill="var(--ink-muted)" fontFamily="system-ui">{formatY(val)}</text>
             </g>
           );
         })}
@@ -174,7 +174,7 @@ export default function LineChart({
                   aria-label={`${s.label} · ${label}: ${(formatTooltip ?? formatY)(p.val)}`} />
                 {showAxes && (
                   <text x={toX(allLabels.indexOf(label))} y={chartH - 6}
-                    textAnchor="middle" fontSize={UKURAN_SUMBU} fill="var(--border-strong)" fontFamily="system-ui">
+                    textAnchor="middle" fontSize={UKURAN_SUMBU} fill="var(--ink-muted)" fontFamily="system-ui">
                     <title>{label}</title>
                     {dateXAxis ? shortDateLabel(label) : (label.length > 12 ? label.slice(0, 11) + "…" : label)}
                   </text>
@@ -228,7 +228,7 @@ export default function LineChart({
         {/* X-axis labels */}
         {showAxes && allLabels.length <= 14 && allLabels.map((label, li) => (
           <text key={`xl-${li}`} x={toX(li)} y={chartH - 6} textAnchor="middle"
-            fontSize={UKURAN_SUMBU} fill="var(--border-strong)" fontFamily="system-ui">
+            fontSize={UKURAN_SUMBU} fill="var(--ink-muted)" fontFamily="system-ui">
             <title>{label}</title>
             {dateXAxis ? shortDateLabel(label) : (label.length > 12 ? label.slice(0, 11) + "…" : label)}
           </text>

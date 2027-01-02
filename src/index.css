@@ -224,6 +224,11 @@ a, button, input, select, textarea {
      Tailwind v4) bisa menang. Inilah satu-satunya perubahan perilaku G2-01. */
   button, input, select, textarea { font: inherit; }
 
+  /* Placeholder adalah teks petunjuk, bukan dekorasi: Tailwind memakai 50%
+     currentcolor (±3,3:1) yang gagal WCAG AA untuk teks normal 14 px.
+     `--ink-muted` = slate-600 (6,74:1 di permukaan terang). */
+  ::placeholder { color: var(--ink-muted); opacity: 1; }
+
   button:active:not(:disabled) {
     transform: scale(0.97);
     transition: transform 0.1s;
@@ -234,7 +239,7 @@ a, button, input, select, textarea {
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 3px solid rgba(37, 99, 235, 0.35);
+    outline: 3px solid var(--brand-solid);
     outline-offset: 2px;
   }
 }
@@ -251,9 +256,9 @@ a, button, input, select, textarea {
     color: var(--text);
   }
   .input:focus {
-    outline: none;
-    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
-    border-color: transparent;
+    /* Jangan hapus outline: fokus keyboard harus terlihat (WCAG 2.4.7).
+       Sebelumnya ring 15% biru ≈1,2:1 dan border dibuat transparan. */
+    border-color: var(--border-brand);
   }
   .btn {
     padding: 0.625rem 1rem;

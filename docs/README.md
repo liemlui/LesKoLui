@@ -27,8 +27,9 @@
 |---|---|---|
 | Memulai pekerjaan apa pun | [`kerja/ATURAN-AI.md`](kerja/ATURAN-AI.md) | Pintu masuk wajib. Aturan kerja, keputusan final pemilik, berkas yang dilarang disentuh, perintah, dan jebakan. **Sebelum langkah pertama: baca §1.1 — goal dan todos wajib dibuat untuk setiap pekerjaan.** |
 | Melihat daftar pekerjaan beserta spesifikasi lengkapnya | [`kerja/PEKERJAAN.md`](kerja/PEKERJAAN.md) | Satu-satunya daftar pekerjaan. Kode pekerjaan kanonik: `PK-001`…`PK-999`. |
-| Memetakan kode pekerjaan lama ke skema kanonik | [`kerja/REGISTER-KODE.md`](kerja/REGISTER-KODE.md) | Register tunggal: `G3-xx`/`T1–T4`/`F-x`/`A–E` → `PK-*`; keputusan pemilik tetap `D/K/B/Q`. |
+| Memetakan kode pekerjaan lama ke skema kanonik | [`kerja/REGISTER-KODE.md`](kerja/REGISTER-KODE.md) | Register tunggal: `G3-xx`/`T1–T4`/`F-x`/`A–E` → `PK-*`; keputusan pemilik tetap `D/K/B/Q`, ditambah `K18–K29`, `M1–M7`, `F12-A`/`F7-A`. |
 | Tahu keadaan terakhir dan apa yang belum selesai | [`kerja/SERAH-TERIMA.md`](kerja/SERAH-TERIMA.md) | Keadaan repository, temuan sesi terakhir, dan langkah berikutnya. |
+| Melihat hasil audit menyeluruh 10 dimensi | [`kerja/AUDIT-MENYELURUH-2027-01-02.md`](kerja/AUDIT-MENYELURUH-2027-01-02.md) | Laporan A–J: temuan, bukti, keputusan pemilik, gelombang perbaikan, sisa terbuka. |
 | Melihat jangkar kode, jebakan, dan perintah verifikasi sebuah tugas | [`kerja/CHEATSHEET.md`](kerja/CHEATSHEET.md) | Catatan teknis per tugas. Daftar pekerjaan dan spesifikasinya tetap di `PEKERJAAN.md`. |
 | Tahu aturan struktur dokumentasi | [`07-PERSYARATAN-DOKUMENTASI.md`](07-PERSYARATAN-DOKUMENTASI.md) | Dijaga `npm run check:docs`. |
 | Tahu cara aplikasi dibangun dan apa yang dilarang disentuh | [`06-ARSITEKTUR-KODE.md`](06-ARSITEKTUR-KODE.md) | Peta kode. Seri lama ada di [`arsip/arsitektur/`](arsip/arsitektur/README.md). |
@@ -66,7 +67,7 @@ dengan banner + satu baris inventaris.
 
 | Pola nama | Letak | Arti |
 |---|---|---|
-| `NN-<JUDUL>.md` | `docs/` | dokumen operasional, urutan baca `01`…`06` (`06` = peta kode/arsitektur) |
+| `NN-<JUDUL>.md` | `docs/` | dokumen operasional, urutan baca `01`…`07` (`06` = peta kode/arsitektur, `07` = persyaratan dokumentasi) |
 | `README.md` | tiap folder | router/pintu masuk folder itu |
 | `TASK-NN-<slug>.md` | `docs/arsip/` | dokumen tugas lama, dibekukan (lihat `arsip/TASK-02` untuk format historis) |
 | `ATURAN-AI.md` | `docs/kerja/` | **pintu masuk wajib** agen: kontrak, keputusan terkunci, larangan (pendek & padat) |

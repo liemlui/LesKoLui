@@ -1,6 +1,6 @@
 # REGISTER-KODE — satu skema kode pekerjaan dan peta alias lama
 
-> **Sekilas.** Jenis: register rujukan. Status: berlaku sejak 2026-12-15.
+> **Sekilas.** Jenis: register rujukan. Status: berlaku; diperbarui 2027-01-03.
 > Untuk siapa: agen AI dan manusia yang membaca dokumen aktif maupun arsip.
 > Baca kalau: menemukan kode pekerjaan lama di arsip, riwayat rilis, atau komentar kode.
 > **Bukan daftar pekerjaan** — daftar kerja aktif tetap [`PEKERJAAN.md`](PEKERJAAN.md).
@@ -20,7 +20,7 @@
 | `PK-121`–`PK-128` | Temuan audit data/uang 2026-12-10 | Dulu `F1`–`F8` (hanya arsip) |
 
 **Bukan kode pekerjaan (tidak diubah):**
-- **Keputusan pemilik** — `B1`–`B4`, `D1`–`D29`, `K1`–`K17`, `Q1`–`Q45`, `1A`/`2A`/`3B`/`4A`/`5B`/`6`/`7`/`8B`. Ini rujukan hukum di `ATURAN-AI.md` §4 dan dipakai di tes/riwayat; tetap seperti aslinya.
+- **Keputusan pemilik** — `B1`–`B4`, `D1`–`D29`, `K1`–`K29`, `M1`–`M7`, `F12-A`, `F7-A`, `Q1`–`Q45`, `1A`/`2A`/`3B`/`4A`/`5B`/`6`/`7`/`8B`. Ini rujukan hukum di `ATURAN-AI.md` §4 dan dipakai di tes/riwayat; tetap seperti aslinya.
 - **Tingkat keparahan** — `S0`–`S4` → dibaca sebagai `SEV-0`–`SEV-4` (severity). Ini bukan nomor pekerjaan.
 - **Aturan dokumentasi** — `P1`–`P11` di `07-PERSYARATAN-DOKUMENTASI.md` dan `R1`–`R3` di `scripts/check-docs.mjs`; lokal pada berkasnya masing-masing.
 - **ID matriks audit lama** — `F1`–`F8`, `D1`–`D8`, `U1`–`U9`, `S1`–`S8`, `A1`–`A4`, `T1`–`T2` pada `AUDIT-2026-12-10`; dibekukan di arsip.
@@ -47,7 +47,10 @@ Alias `PK-` juga dipakai di dokumen aktif untuk semua rujukan di atas; dokumen a
 | `Q1`–`Q45` | Keputusan pemilik gelombang awal | `arsip/GELOMBANG-*`, `arsip/RIWAYAT-PEKERJAAN-2026-10.md`, `ATURAN-AI.md` §4.2 |
 | `B1`–`B4` | Konstitusi produk | `ATURAN-AI.md` §4.1, dokumen aktif |
 | `D1`–`D29` | Keputusan pemilik 2026-10-05 s.d. 2026-12-11 | `ATURAN-AI.md` §4.3–§4.11, `SERAH-TERIMA.md`, `RIWAYAT-RILIS.md` |
-| `K1`–`K17` | Keputusan pemilik 2026-12-13/15 | `ATURAN-AI.md` §4.12–§4.13, `PEKERJAAN.md` |
+| `K1`–`K28` | Keputusan pemilik 2026-12-13/15 | `ATURAN-AI.md` §4.12–§4.15, `PEKERJAAN.md` |
+| `K29` | Keputusan pemilik 2027-01-03 (penegasan CI/penjaga build/`vite.config.ts` 2026-12-29) | `ATURAN-AI.md` §4.18 |
+| `M1`–`M7` | Keputusan pemilik 2026-12-30 | `ATURAN-AI.md` §4.17, `SERAH-TERIMA.md` §4.36 |
+| `F12-A`, `F7-A` | Keputusan pemilik 2026-12-28 | `ATURAN-AI.md` §4.16 |
 | `G1-xx`, `G2-xx`, `G3-xx` | Tugas per gelombang | aktif: sudah dinormalisasi ke `PK-*`; arsip tetap |
 | `T1`–`T4` | Tahap alur Laporan↔Tagihan↔Uang | aktif: sudah `PK-016`–`PK-019`; arsip |
 | `A`–`E` | Area cockpit | arsip `RENCANA-COCKPIT.md`; aktif memakai `PK-011`–`PK-015` |

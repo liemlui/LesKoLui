@@ -43,7 +43,11 @@ export default function SettingsSaveBar({
      */
     <div
       className="sticky bottom-0 -mx-4 mt-4 border-t border-[var(--border)] bg-[var(--surface-strong)]/95 px-4 pt-3 backdrop-blur"
-      style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
+      // Bottom-nav (z-50, tinggi var(--bottom-nav-h)) duduk di bawah layar.
+      // Tanpa offset ini bilah simpan menempel di belakang nav dan tombolnya
+      // tidak bisa diklik sampai halaman digulir mentok (audit 2027-01-02,
+      // D-07). `--bottom-nav-h` sudah termasuk padding safe-area (box-sizing).
+      style={{ bottom: "var(--bottom-nav-h)", paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
       data-bagian="bilah-simpan"
     >
       <div

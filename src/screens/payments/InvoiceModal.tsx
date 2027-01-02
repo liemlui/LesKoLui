@@ -183,7 +183,7 @@ function InvoiceContent({
       </div>
 
       <div style={{ marginBottom: 14 }}>
-        <p style={{ fontSize: 10, color: "#9ca3af", fontWeight: 700, letterSpacing: 1, margin: "0 0 4px" }}>KETERANGAN</p>
+        <p style={{ fontSize: 10, color: "#4b5563", fontWeight: 700, letterSpacing: 1, margin: "0 0 4px" }}>KETERANGAN</p>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
           <tbody>
             <tr>
@@ -232,7 +232,7 @@ function InvoiceContent({
       </div>
 
       <div style={{ marginBottom: 14 }}>
-        <p style={{ fontSize: 10, color: "#9ca3af", fontWeight: 700, letterSpacing: 1, margin: "0 0 4px" }}>NAMA MURID</p>
+        <p style={{ fontSize: 10, color: "#4b5563", fontWeight: 700, letterSpacing: 1, margin: "0 0 4px" }}>NAMA MURID</p>
         <p style={{ fontWeight: 700, margin: 0 }}>{student.name}</p>
         {student.school && <p style={{ color: "#6b7280", margin: "2px 0 0" }}>{student.school}</p>}
       </div>
@@ -245,7 +245,7 @@ function InvoiceContent({
         </div>
       ) : (
         <>
-          <p style={{ fontSize: 10, color: "#9ca3af", fontWeight: 700, letterSpacing: 1, margin: "0 0 4px" }}>RINCIAN PERTEMUAN</p>
+          <p style={{ fontSize: 10, color: "#4b5563", fontWeight: 700, letterSpacing: 1, margin: "0 0 4px" }}>RINCIAN PERTEMUAN</p>
           <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 10 }}>
             <thead>
               <tr style={{ background: "#eff6ff" }}>
@@ -259,7 +259,7 @@ function InvoiceContent({
             </thead>
             <tbody>
               {sessions.length === 0 ? (
-                <tr><td colSpan={tagihanPerPaket ? 3 : 4} style={{ padding: "10px 8px", color: "#9ca3af", textAlign: "center", fontSize: 11 }}>Sesi laporan tidak tersedia</td></tr>
+                <tr><td colSpan={tagihanPerPaket ? 3 : 4} style={{ padding: "10px 8px", color: "#4b5563", textAlign: "center", fontSize: 11 }}>Sesi laporan tidak tersedia</td></tr>
               ) : (
                 sessions.map((s, i) => (
                   <tr key={s.id} style={{ background: i % 2 === 0 ? "#fff" : "#f9fafb", borderBottom: "1px solid #f3f4f6" }}>
@@ -316,11 +316,11 @@ function InvoiceContent({
           {bank.mandiri && <p style={{ margin: "2px 0", fontSize: 11 }}>Mandiri {bank.mandiri}</p>}
           {bank.bsi     && <p style={{ margin: "2px 0", fontSize: 11 }}>BSI {bank.bsi}</p>}
           {bank.ewallet && <p style={{ margin: "2px 0", fontSize: 11 }}>E-wallet {bank.ewallet}</p>}
-          {bank.accountName && <p style={{ margin: "2px 0", fontSize: 11, color: "#9ca3af" }}>a.n. {bank.accountName}</p>}
+          {bank.accountName && <p style={{ margin: "2px 0", fontSize: 11, color: "#4b5563" }}>a.n. {bank.accountName}</p>}
         </div>
       )}
 
-      <p style={{ textAlign: "center", color: "#9ca3af", fontSize: 10, marginTop: 16 }}>Thank you 😇</p>
+      <p style={{ textAlign: "center", color: "#4b5563", fontSize: 10, marginTop: 16 }}>Thank you 😇</p>
     </div>
   );
 }
@@ -351,7 +351,7 @@ function InvoiceExportContent({
   const standaloneManual = payment.source === "manual" && !payment.reportId;
   const periodLbl = payment.periodStart && payment.periodEnd ? periodLabel(payment.periodStart, payment.periodEnd) : "";
   const paid = payment.status === "PAID";
-  const labelGaya = { fontSize: 10, color: "#9ca3af", fontWeight: 700, letterSpacing: 1, margin: "0 0 4px" } as const;
+  const labelGaya = { fontSize: 10, color: "#4b5563", fontWeight: 700, letterSpacing: 1, margin: "0 0 4px" } as const;
 
   return (
     <div ref={refProp} style={{ width: 720, boxSizing: "border-box", background: "#fff", padding: "28px 32px", fontFamily: "sans-serif", fontSize: 12, color: "#111827" }}>
@@ -407,7 +407,7 @@ function InvoiceExportContent({
               {bank.mandiri && <p style={{ margin: "2px 0", fontSize: 11 }}>Mandiri {bank.mandiri}</p>}
               {bank.bsi     && <p style={{ margin: "2px 0", fontSize: 11 }}>BSI {bank.bsi}</p>}
               {bank.ewallet && <p style={{ margin: "2px 0", fontSize: 11 }}>E-wallet {bank.ewallet}</p>}
-              {bank.accountName && <p style={{ margin: "2px 0", fontSize: 11, color: "#9ca3af" }}>a.n. {bank.accountName}</p>}
+              {bank.accountName && <p style={{ margin: "2px 0", fontSize: 11, color: "#4b5563" }}>a.n. {bank.accountName}</p>}
             </div>
           )}
         </div>
@@ -435,7 +435,7 @@ function InvoiceExportContent({
                 </thead>
                 <tbody>
                   {sessions.length === 0 ? (
-                    <tr><td colSpan={tagihanPerPaket ? 3 : 4} style={{ padding: "10px 8px", color: "#9ca3af", textAlign: "center", fontSize: 11 }}>Sesi laporan tidak tersedia</td></tr>
+                    <tr><td colSpan={tagihanPerPaket ? 3 : 4} style={{ padding: "10px 8px", color: "#4b5563", textAlign: "center", fontSize: 11 }}>Sesi laporan tidak tersedia</td></tr>
                   ) : (
                     sessions.map((s, i) => (
                       <tr key={s.id} style={{ background: i % 2 === 0 ? "#fff" : "#f9fafb", borderBottom: "1px solid #f3f4f6" }}>
@@ -484,7 +484,7 @@ function InvoiceExportContent({
         </div>
       </div>
 
-      <p style={{ textAlign: "center", color: "#9ca3af", fontSize: 10, margin: "18px 0 0" }}>Thank you 😇</p>
+      <p style={{ textAlign: "center", color: "#4b5563", fontSize: 10, margin: "18px 0 0" }}>Thank you 😇</p>
     </div>
   );
 }

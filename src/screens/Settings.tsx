@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from "react";
+import { useBlocker } from "react-router-dom";
 import { saveSettings, purgeCancelledSessions } from "../db/repos";
 import { useToastCtx } from "../components/ToastProvider";
 import { compressPhoto } from "../lib/foto";
 import { settingsLoadGate } from "../lib/settingsPresentation";
 import { PESAN_TINGGALKAN_HALAMAN, harusDitahan, perluBeforeUnload } from "../lib/settingsSaveBar";
 import SettingsSaveBar from "./settings/SettingsSaveBar";
+import SettingsUnsavedSheet from "./settings/SettingsUnsavedSheet";
 import { useSettingsQuery } from "../hooks/useSettingsQuery";
 import SettingsLoadError from "../components/SettingsLoadError";
 import { ReceiptIcon } from "../components/icons";
@@ -117,10 +119,16 @@ export default function SettingsPage() {
    */
   const dirtyRef = useRef(false);
   const savingRef = useRef(false);
-  const handleSaveRef = useRef<(() => Promise<void>) | null>(null);
+  const handleSaveRef = useRef<(() => Promise<boolean>) | null>(null);
   dirtyRef.current = dirty;
   savingRef.current = saving;
   const toastCtx = useToastCtx();
+  // Navigasi SPA (nav bawah, tombol kembali di layar lain) tidak memicu
+  // beforeunload. Blocker ini menahan perpindahan layar saat ada perubahan
+  // belum disimpan; pengguna memilih Simpan / Buang / Batal. Wajib dipanggil
+  // SEBELUM gerbang `settingsView !== "ready"` (aturan hook React).
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    dirty && !saving && currentLocation.pathname !== nextLocation.pathname);
   /**
    * Aksi ber-PIN yang sedang diminta **beserta argumennya**.
    *
@@ -352,8 +360,8 @@ export default function SettingsPage() {
     setDirty(true);
   };
 
-  const handleSave = async () => {
-    if (!form) return;
+  const handleSave = async (): Promise<boolean> => {
+    if (!form) return false;
     setSaving(true);
     setSimpanGagal(null);
     try {
@@ -364,12 +372,14 @@ export default function SettingsPage() {
       setDirty(false);
       setSavedAt(new Date().toISOString());
       toastCtx.success("Pengaturan disimpan ✓");
+      return true;
     } catch (e) {
       const pesan = "Gagal menyimpan: " + ((e as Error).message || "terjadi kesalahan.");
       // Dicatat di keadaan, bukan hanya di toast: toast hilang sendiri, sedangkan
       // tutor perlu tahu bahwa perubahannya MASIH belum tersimpan.
       setSimpanGagal(pesan);
       toastCtx.error(pesan);
+      return false;
     } finally {
       setSaving(false);
     }
@@ -686,6 +696,17 @@ export default function SettingsPage() {
       />
 
       {showExitModal && <ExitAppModal onClose={() => setShowExitModal(false)} />}
+
+      <SettingsUnsavedSheet
+        open={blocker.state === "blocked"}
+        saving={saving}
+        onCancel={() => blocker.reset?.()}
+        onDiscard={() => blocker.proceed?.()}
+        onSave={() => void (async () => {
+          const ok = await handleSave();
+          if (ok) blocker.proceed?.();
+        })()}
+      />
 
       <SettingsSaveBar
         dirty={dirty}

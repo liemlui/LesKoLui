@@ -31,7 +31,7 @@ export default function ManualInvoiceForm({
           gagal penjaga "kontrol interaktif < 24 px" begitu sub-layar Tagihan masuk
           cakupan D4. Ia satu-satunya kontrol di layar itu yang jatuh di bawah ambang. */}
       <button type="button" onClick={toggle} className="flex min-h-11 w-full items-center justify-between py-2 text-sm font-semibold text-[var(--ink-muted)]">
-        <span>+ Tagihan Manual (di luar tutup bulan)</span>
+        <span>+ Tagihan Manual (tanpa laporan)</span>
         <span>{open ? "▾" : "▸"}</span>
       </button>
       {open && (

@@ -87,7 +87,7 @@ Berkas berikut memuat rumus, teks keluar, atau data yang sudah dibekukan. Tugas 
 - `STEP_META` di `src/screens/captureSession/constants.ts`
 - prompt di `src/lib/aiClient.ts`
 
-**Perbuatan yang dilarang tanpa keputusan pemilik:** menambah pustaka baru, mengubah `playwright.config.ts` atau `vite.config.ts`, mengubah jumlah langkah wizard dari enam, menghidupkan mode gelap, dan mengaktifkan integrasi berkelanjutan di GitHub.
+**Perbuatan yang dilarang tanpa keputusan pemilik:** menambah pustaka baru, mengubah `playwright.config.ts` atau `vite.config.ts`, mengubah jumlah langkah wizard dari enam, menghidupkan mode gelap, dan mengubah status integrasi berkelanjutan di GitHub. **Pengecualian yang sudah dibuka:** `playwright.config.ts` bagian `webServer` (D10) dan perubahan `vite.config.ts`/CI sesuai K29 (2027-01-03).
 
 ---
 
@@ -125,12 +125,14 @@ Keputusan lama bernomor Q1 sampai Q45 (2026-09-25 sampai 2026-10-04) sudah final
 | Cakupan perintah pemeriksaan kebocoran uang | Folder `src/screens/payments/` dikecualikan, karena isinya hanya bisa dirender setelah gerbang PIN lolos. |
 | Ukuran sasaran sentuh | Empat puluh empat piksel untuk kontrol utama. Chip dan kontrol sekunder boleh dua puluh empat sampai tiga puluh enam piksel. |
 | Batas waktu satu test Playwright | Enam puluh detik. Jangan dinaikkan lagi tanpa alasan terukur. |
-| Integrasi berkelanjutan | Tidak diaktifkan. Gate lokal adalah satu-satunya penjaga. Jangan menawarkannya lagi. |
+| Integrasi berkelanjutan | **Aktif** — ditegaskan oleh K29 (2027-01-03, menegaskan izin 2026-12-29): `.github/workflows/ci.yml` berjalan di push/PR. Gate lokal tetap wajib dan tetap penjaga utama; jangan menonaktifkan/menghapus/mengubah workflow tanpa keputusan pemilik baru. |
 | Nama berkas laporan | Nama murid dipertahankan di dalam nama berkas. |
 | Folder usulan tampilan | `docs/mockups/` dipertahankan, tidak diarsipkan, paling tidak sampai tugas Laporan selesai. |
 | Katalog topik mapel | Dikerjakan agen, bukan pengetahuan pemilik. Cari topik sebanyak mungkin, topik yang sama boleh dipakai lintas mapel yang serupa. |
 | Verifikasi dua build aplikasi web progresif | Dikerjakan pemilik lewat Vercel. Bukan tugas agen. Jangan diangkat lagi. |
 | Tampilan emoji | Dilonggarkan pada 2026-10-05. Emoji boleh dipakai kalau tampilannya bagus di HP pemilik. Ketidakkonsistenan antarperanti bukan masalah. Penjaga yang menuntut nol emoji tidak lagi wajib. |
+
+> **Catatan 2027-01-03:** konflik antara baris lama "CI tidak diaktifkan" dan workflow yang ada sudah diputuskan pemilik: CI tetap aktif dan izin 2026-12-29 dicatat sebagai K29 di §4.18. Tidak ada perubahan pada workflow.
 
 ### 4.3 Keputusan pemilik 2026-10-05 (putaran terakhir)
 
@@ -169,7 +171,7 @@ Pertanyaan baru ke pemilik hanya sah untuk tiga hal: mengubah uang, mengubah per
 | D11 | **"Isi Semua dengan AI" di laporan bulanan hanya menulis Ringkasan · Catatan Guru · Rencana depan — tidak menulis ulang catatan atau narasi sesi.** Alasan pemilik: *"orang tua juga males bacanya"*. | Tombol itu **tidak** memanggil `generateNarratives` lagi; narasi sesi tetap apa adanya. Tombol perkuat **Kutipan** dihapus dari layar. Batas panjang wajib: ringkasan **maks 4 kalimat**, catatan guru **maks 3 kalimat**, rencana **maks 3 prioritas**. |
 | D12 | **Prompt di `src/lib/aiClient.ts` boleh diubah untuk menegakkan batas panjang D11** — dan hanya untuk itu. | Ini keputusan yang membuka larangan §3 untuk berkas itu **pada bagian `PANDUAN_RINGKASAN`, `PANDUAN_CATATAN_GURU`, dan `PANDUAN_RENCANA`**. Bukan izin mengubah prompt fitur lain (draft catatan, poles WA, analisis keuangan) tanpa keputusan baru. |
 | D13 | **Satu butir daftar periksa manual = satu tanda.** Tanda yang sah hanya `✅` (ditutup dengan bukti) dan `⏭` (dilewati atas keputusan pemilik). | Tanda `⏳` **dihapus** dari daftar periksa. Kalimat penghitung ("dua puluh dua butir sudah bertanda") **dihapus** dari dokumen — penghitungnya mesin. Pemeriksa + self-test dipasang di `npm run check:docs`. |
-| D14 | Butir **39** (reset total) tetap **dilewati** atas keputusan pemilik, dan butir **42** tetap **tanpa tanda** karena bagian (b)-nya belum dibuktikan di perangkat. | Jangan menjalankan reset total, dan jangan mencentang butir 42. Keduanya **tidak boleh ditanyakan lagi**. |
+| D14 | Butir **39** (reset total) tetap **dilewati** atas keputusan pemilik. Butir **42** pada 2026-10-15 tetap tanpa tanda karena bagian (b)-nya belum dibuktikan di perangkat; **pemilik melaporkan butir 42 LULUS pada 2026-12-11 (P5)**, tanda ✅ ada di `PEKERJAAN.md` §5 butir 42. | Jangan menjalankan reset total. Keduanya **tidak boleh ditanyakan lagi**; laporan pemilik 2026-12-11 menggantikan syarat pembuktian bagian (b) butir 42. |
 | D15 | Temuan **dua mapel → daftar topik** dinyatakan pemilik **sudah sesuai**; yang diminta tinggal penjaganya. | Yang dikerjakan adalah **tes penjaga** (dua mapel → topik kedua mapel ikut muncul), bukan perbaikan perilaku. |
 | D16 | **"Batalkan sesi" dan "Hapus" harus dibedakan jelas** di antarmuka — pemilik menyebut keduanya *"membinggungkan"*. | Teks akibat tiap aksi wajib menyebut bedanya: batalkan = tetap terlihat di riwayat, tidak masuk tagihan; hapus = hilang dari jadwal **dan** riwayat, tidak bisa dikembalikan. |
 | D17 | Jadwalkan ulang **tidak** meneruskan nominal manual, tetapi **memberi tahu tutor** bahwa nominalnya dilepas (pilihan (b) pemilik). | `rescheduleSession` tidak meneruskan `costOverride`; konfirmasi menyebutnya lebih dulu. Dilarang mengubah angka yang ditagih tanpa pemberitahuan. |
@@ -305,6 +307,14 @@ Pengecek baca-saja untuk populasi data nyata (tagihan dobel, yatim, laporan stat
 | M7 | **Pembayaran pasti pas.** | Tidak perlu dukungan pembayaran sebagian, cicilan, lebih bayar, atau alokasi lintas invoice; model `Payment` tetap `UNPAID|PAID`. |
 | Tetap | **Temuan audit 2026-12-30 yang tidak menyentuh keputusan di atas diperbaiki sebagai bug.** | Guard pemulihan invoice (laporan harus masih final & periode/total sama; murid masih ada untuk semua jenis), `markSessionDone` menolak sesi non-terjadwal/final, `paidAt` ISO dinormalkan ke WIB, `costOverride: 0` dianggap otomatis saat reprice, Teks Laporan shared gagal dengan pesan, nama berkas Rincian Les dibersihkan, validasi backup memeriksa status laporan/pembayaran. |
 
+### 4.18 Keputusan pemilik 2027-01-03 (penegasan izin 2026-12-29: CI, penjaga build, `vite.config.ts`)
+
+> Bagian **baru di akhir §4**, bukan sisipan — nomor §4.1–§4.17 dan §5–§9 tidak bergeser.
+
+| Nomor | Keputusan | Akibat yang mengikat |
+|---|---|---|
+| K29 | **CI GitHub tetap aktif; izin pemilik 2026-12-29 untuk CI, penjaga build, dan perubahan `vite.config.ts` (precache/ikon PWA) dicatat resmi di kontrak.** Pemilik memilih opsi B atas laporan audit 2027-01-02. | `.github/workflows/ci.yml` tidak dihapus/dinonaktifkan: dua job (lint+test+build+audit+docs, e2e) berjalan di push/PR `main`/`master`. Gate lokal tetap wajib dan tetap penjaga utama. `scripts/verify-production-build.mjs`, `verify-bundle-budget.mjs`, `check-version-sync.mjs` dan `vite.config.ts` (precache/ikon PWA) boleh dirawat atas dasar izin 2026-12-29; perubahan `vite.config.ts` di luar precache/ikon, atau perubahan workflow di luar perawatan rutin, tetap butuh keputusan pemilik. Kegagalan CI karena tagihan/akun GitHub adalah tugas pemilik. |
+
 ---
 
 ## 5. Fakta kode yang mengikat
@@ -333,6 +343,8 @@ npm run e2e:uiux              penjaga tampilan, butuh izin sandbox penuh
 ```
 
 > **`npm run release-check` tidak ada di `package.json` dan tidak pernah ada di riwayat git.** Perintah itu dicantumkan di berkas ini dan di laporan TASK-06 sebagai gate yang lulus. Artinya gate itu **tidak bisa dibuktikan pernah berjalan**. Rilis di repo ini memang dikerjakan manual atas tiga berkas sekaligus: `package.json` (versi), `src/lib/version.ts` (entri `CHANGELOG`), dan `docs/RIWAYAT-RILIS.md` (baris riwayat rilis). Kalau konsistensi ketiganya mau dijaga mesin, itu **penjaga baru** — dan §1 butir 4 melarang menambah penjaga tanpa keputusan pemilik. Sampai ada keputusan, jangan mengutip `release-check` sebagai bukti gate.
+>
+> **Catatan 2027-01-03:** `scripts/check-version-sync.mjs` sudah ada dan dipanggil `npm run build` sejak v1.138.0; izinnya kini tercatat di §4.18 (K29). `release-check` tetap tidak ada dan tidak boleh dikutip.
 
 **Lingkungan sandbox.** Di mesin ini Vite memanggil perintah sistem lewat pipa yang dilarang sandbox, sehingga `npm test`, `npm run test:sandbox`, dan `npm run build` gagal dengan galat `spawn EPERM` sebelum satu tes pun berjalan.
 

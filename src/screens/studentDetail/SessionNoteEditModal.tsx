@@ -7,7 +7,7 @@ import { Z } from "../../lib/zIndex";
 import SignaturePad from "../../components/SignaturePad";
 import MaskedMoney from "../../components/ui/MaskedMoney";
 import { CameraIcon, ImageIcon, PencilIcon } from "../../components/icons";
-import { bacaBiayaSesi, patchBiayaSesi } from "./sessionCostPatch";
+import { bacaBiayaSesi, biayaTeksAwal, patchBiayaSesi } from "./sessionCostPatch";
 
 /** Pilihan durasi cepat, sama dengan yang dipakai layar Catat Sesi. */
 const DURATIONS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
@@ -96,7 +96,7 @@ export default function SessionNoteEditModal({
    * otomatis" — aturannya ada di `studentDetail/sessionCostPatch.ts` dan dijaga
    * `sessionCostPatch.test.ts`.
    */
-  const [biayaTeks, setBiayaTeks]         = useState<string>(session.costOverride != null ? String(session.costOverride) : "");
+  const [biayaTeks, setBiayaTeks]         = useState<string>(biayaTeksAwal(session.costOverride));
   const [duration, setDuration]           = useState(session.durationHours);
   const [isEditingCost, setIsEditingCost] = useState(false);
 

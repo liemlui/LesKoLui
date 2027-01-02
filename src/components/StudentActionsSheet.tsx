@@ -175,7 +175,7 @@ export default function StudentActionsSheet({
                 {deleteSummary.sessions > 0 && <li>• {deleteSummary.sessions} sesi</li>}
                 {deleteSummary.reports > 0 && <li>• {deleteSummary.reports} laporan</li>}
                 {deleteSummary.payments > 0 && <li>• {deleteSummary.payments} tagihan</li>}
-                {deleteSummary.followUps > 0 && <li>• {deleteSummary.followUps} follow-up aktif</li>}
+                {deleteSummary.followUps > 0 && <li>• {deleteSummary.followUps} follow-up</li>}
                 {deleteSummary.raporGrades > 0 && <li>• {deleteSummary.raporGrades} nilai rapor</li>}
                 {deleteSummary.iaee > 0 && <li>• {deleteSummary.iaee} proyek</li>}
                 {deleteSummary.studyNote > 0 && <li>• catatan belajar</li>}

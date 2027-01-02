@@ -32,7 +32,7 @@ npm.cmd run check:docs     # tautan md + fakta dokumentasi (versi/angka)
 npm.cmd run build          # tsc + vite build (WAJIB hijau sebelum dianggap selesai)
 npm.cmd run lint           # eslint (target: 0 error, 0 warning)
 npm.cmd run e2e            # Playwright E2E alur (Vite dev, SW mati) — butuh spawn browser
-npm.cmd run e2e:uiux       # guard metrik UI (7 layar × 2 project)
+npm.cmd run e2e:uiux       # guard metrik UI (9 layar × 2 project)
 npm.cmd run e2e:pwa        # Playwright E2E PWA — jalankan `npm run build` dulu (butuh dist/)
 ```
 

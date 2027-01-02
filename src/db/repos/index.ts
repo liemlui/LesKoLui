@@ -111,7 +111,7 @@ export { getStudyNote, saveStudyNote, listAllStudyNotes } from "./studyNotesRepo
 
 // Capture drafts (local device only; intentionally excluded from backup)
 export {
-  getCaptureDraft, getCaptureDraftByScope, saveCaptureDraft,
+  getCaptureDraft, getCaptureDraftByScope, getLatestCaptureDraft, saveCaptureDraft,
   deleteCaptureDraft, deleteCaptureDraftsForStudent, clearCaptureDrafts,
   CaptureDraftConflictError,
 } from "./captureDraftRepo";

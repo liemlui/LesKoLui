@@ -5,6 +5,7 @@ import {
   deleteCaptureDraft,
   getCaptureDraft,
   getCaptureDraftByScope,
+  getLatestCaptureDraft,
   saveCaptureDraft,
 } from "../db/repos/captureDraftRepo";
 import type { CaptureDraft } from "../db/types";
@@ -63,5 +64,22 @@ describe("capture draft repository", () => {
     expect((await getCaptureDraftByScope("student:student-1"))?.draftId).toBe("draft-1");
     await deleteCaptureDraft("draft-1");
     expect(await getCaptureDraft("draft-1")).toBeUndefined();
+  });
+
+  it("rejects a second draftId for a scope that already has a draft", async () => {
+    await saveCaptureDraft(draft(), 0);
+
+    await expect(saveCaptureDraft(draft({ draftId: "draft-2" }), 0))
+      .rejects.toBeInstanceOf(CaptureDraftConflictError);
+    expect(await db.captureDrafts.where("scopeKey").equals("student:student-1").count()).toBe(1);
+  });
+
+  it("returns the most recently updated draft across scopes", async () => {
+    await db.captureDrafts.bulkAdd([
+      { ...draft({ draftId: "draft-lama", scopeKey: "student:a", studentId: "a" }), revision: 1, updatedAt: "2026-01-01T00:00:00.000Z" },
+      { ...draft({ draftId: "draft-baru", scopeKey: "student:b", studentId: "b" }), revision: 1, updatedAt: "2026-01-02T00:00:00.000Z" },
+    ]);
+
+    expect((await getLatestCaptureDraft())?.draftId).toBe("draft-baru");
   });
 });

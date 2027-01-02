@@ -1393,6 +1393,16 @@ export async function restoreCancelledInvoice(
       if (paymentIdentical && reportIdentical && studentIdentical) {
         return { status: "noop", kind };
       }
+      // Keputusan pemilik 2027-01-02: uang yang sudah diterima (PAID) tidak
+      // boleh dikembalikan ke keadaan lama oleh titik pemulihan. Sebelumnya
+      // jalur ini menimpa baris PAID menjadi UNPAID tanpa guard. Laporan/titik
+      // yang berbeda tetap ditolak; yang identik sudah berhenti sebagai noop
+      // di atas.
+      if (existingPayment.status === "PAID") {
+        throw new Error(
+          "Tidak dapat dipulihkan: tagihan ini sudah lunas. Uang yang sudah diterima tidak dikembalikan ke keadaan lama; gunakan koreksi yang berlaku untuk tagihan lunas.",
+        );
+      }
       // Keadaan tagihan BERBEDA dari titik ini → kembalikan ke titik tersebut.
       // Inilah jalur "salah pulihkan lalu pilih titik lain": tagihan yang sudah
       // dipulihkan ke titik B bisa diarahkan lagi ke titik A yang lebih tua,

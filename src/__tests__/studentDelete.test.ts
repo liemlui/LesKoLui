@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../db/db";
 import { createStudent, deleteStudent, studentDeleteSummary } from "../db/repos/studentRepo";
-import { scheduleSession } from "../db/repos/sessionRepo";
+import { createSession, scheduleSession } from "../db/repos/sessionRepo";
 import type { Student } from "../db/types";
 
 /**
@@ -23,7 +23,7 @@ function makeStudent(): Omit<Student, "id"> {
 }
 
 beforeEach(async () => {
-  for (const t of [db.students, db.sessions, db.reports, db.payments, db.expenses, db.captureDrafts, db.auditLog]) {
+  for (const t of [db.students, db.sessions, db.reports, db.payments, db.expenses, db.followUps, db.captureDrafts, db.auditLog]) {
     await t.clear();
   }
 });
@@ -61,5 +61,28 @@ describe("pengeluaran setelah murid dihapus", () => {
     expect(sisa?.amount).toBe(50_000);
     expect(sisa?.studentId).toBeUndefined();
     expect(await db.sessions.count()).toBe(0);
+  });
+});
+
+describe("ringkasan counts what deleteStudent actually removes", () => {
+  it("counts non-DONE sessions and completed follow-ups too (D23)", async () => {
+    const sid = await createStudent(makeStudent());
+    await createSession({
+      studentId: sid, date: "2026-07-01", durationHours: 1,
+      subjects: ["Math"], shortNote: "", status: "DONE",
+    });
+    await scheduleSession({ studentId: sid, date: "2026-07-02", time: "15:00", durationHours: 1 });
+    await db.followUps.bulkAdd([
+      { id: "f1", studentId: sid, type: "continue-topic", text: "A", createdAt: "2026-07-01T00:00:00Z" },
+      { id: "f2", studentId: sid, type: "continue-topic", text: "B", createdAt: "2026-07-01T00:00:00Z", completedAt: "2026-07-02T00:00:00Z" },
+    ]);
+
+    const ringkas = await studentDeleteSummary(sid);
+    expect(ringkas.sessions).toBe(2);
+    expect(ringkas.followUps).toBe(2);
+
+    await deleteStudent(sid);
+    expect(await db.sessions.count()).toBe(0);
+    expect(await db.followUps.count()).toBe(0);
   });
 });

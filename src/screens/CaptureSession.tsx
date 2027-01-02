@@ -7,7 +7,7 @@ import { db } from "../db/db";
 import {
   listStudents, createSessionWithCloseoutDraft, recentShortNotes,
   createFollowUpBatch, listDoneSessionsForDate,
-  markSessionDoneWithCloseoutDraft, updateSession,
+  markSessionDoneWithCloseoutDraft, updateSession, getLatestCaptureDraft,
 } from "../db/repos";
 import SettingsLoadError from "../components/SettingsLoadError";
 import { useSettingsQuery } from "../hooks/useSettingsQuery";
@@ -269,6 +269,28 @@ export default function CaptureSession() {
     phase: showCloseOut ? "closeout" : "editing", savedSessionId: coSessionData?.id,
     form: draftForm, onRestore: restoreDraft,
   });
+
+  /**
+   * Draf milik murid lain yang ditawarkan saat pintu `/capture` polos dibuka
+   * (mis. tombol nav bawah). Tanpa ini draf `student:<id>` baru terlihat
+   * setelah murid yang sama dipilih kembali. Yang ditawarkan hanya tautan ke
+   * scope aslinya — draf tetap milik muridnya, tidak dipindahkan diam-diam.
+   */
+  const [draftLain, setDraftLain] = useState<CaptureDraft | null>(null);
+  const [draftLainDitutup, setDraftLainDitutup] = useState(false);
+  useEffect(() => {
+    let batal = false;
+    if (draftScopeKey !== "new" || draft.pending) {
+      setDraftLain(null);
+      return;
+    }
+    void getLatestCaptureDraft().then((d) => {
+      if (batal || !d || d.scopeKey === "new") return;
+      if (!d.studentId && !d.scheduleId) return;
+      setDraftLain(d);
+    }).catch(() => { /* draf opsional: kegagalan baca tidak boleh memblokir form */ });
+    return () => { batal = true; };
+  }, [draftScopeKey, draft.pending]);
 
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
@@ -790,6 +812,15 @@ export default function CaptureSession() {
     photo || signature || behaviorTags.length > 0 || responseTag || mood || engTouched,
   );
 
+  const drafLainStudent = draftLain?.studentId
+    ? students?.find((s) => s.id === draftLain.studentId)
+    : undefined;
+  const drafLainTarget = draftLain?.scheduleId
+    ? `/capture?scheduleId=${encodeURIComponent(draftLain.scheduleId)}`
+    : draftLain?.studentId
+      ? `/capture?studentId=${encodeURIComponent(draftLain.studentId)}`
+      : null;
+
   // ── Draf tertunda (C-06) ──
   // Bila form masih KOSONG: tahan dulu dan minta keputusan — tidak ada isian
   // yang bisa hilang, dan draf justru data yang berharga.
@@ -869,6 +900,28 @@ export default function CaptureSession() {
         <p className="mx-4 mb-2 text-xs text-[var(--ink-muted)]">
           Isian sesi ini tersimpan sebagai draf — boleh keluar kapan saja, kembali ke langkah yang sama.
         </p>
+      )}
+
+      {draftLain && drafLainTarget && !draftLainDitutup && !hasFormContent && (
+        <div className="mx-4 mb-3 rounded-xl border border-[var(--border-accent)] bg-[var(--brand-tint)] p-3 text-xs text-[var(--ink-brand)]">
+          <p className="font-semibold">
+            Ada draf Catat Sesi untuk {drafLainStudent?.name ?? "murid lain"} · langkah {draftLain.form.step} dari {STEPS.length}
+          </p>
+          <p className="mt-0.5">
+            Draf tersimpan {draftStamp(draftLain.updatedAt)}
+            {draftLain.form.shortNote.trim() ? ` · “${draftLain.form.shortNote.trim().slice(0, 60)}”` : ""}.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" onClick={() => { if (drafLainTarget) window.location.assign(drafLainTarget); }}
+              className="min-h-[44px] rounded-lg bg-[var(--brand-solid)] px-3 font-semibold text-[var(--on-strong)]">
+              Buka draf
+            </button>
+            <button type="button" onClick={() => setDraftLainDitutup(true)}
+              className="min-h-[44px] rounded-lg border border-[var(--border)] bg-[var(--surface-strong)] px-3 font-semibold text-[var(--ink-muted)]">
+              Sembunyikan
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Draf tertunda padahal form sudah terisi: jangan blokir, tetapi label
@@ -1791,7 +1844,7 @@ export default function CaptureSession() {
           <div className="flex items-center gap-2 max-w-md mx-auto h-full">
             {currentStep > 1 ? (
               <button onClick={goBack}
-                className="flex items-center gap-1 px-4 py-2.5 rounded-xl bg-[var(--bg-subtle)] text-[var(--ink-muted)] font-semibold text-sm hover:bg-[var(--bg-subtle)] transition-colors flex-shrink-0">
+                className="flex min-h-[44px] items-center gap-1 px-4 py-2.5 rounded-xl bg-[var(--bg-subtle)] text-[var(--ink-muted)] font-semibold text-sm hover:bg-[var(--bg-subtle)] transition-colors flex-shrink-0">
                 ← Kembali
               </button>
             ) : (
@@ -1799,7 +1852,7 @@ export default function CaptureSession() {
             )}
             {stepSkippable && (
               <button onClick={skipStep}
-                className="flex items-center gap-1 px-4 py-2.5 rounded-xl border border-[var(--border)] text-[var(--ink-muted)] font-semibold text-sm hover:bg-[var(--surface)] transition-colors flex-shrink-0">
+                className="flex min-h-[44px] items-center gap-1 px-4 py-2.5 rounded-xl border border-[var(--border)] text-[var(--ink-muted)] font-semibold text-sm hover:bg-[var(--surface)] transition-colors flex-shrink-0">
                 Lewati
               </button>
             )}
@@ -1808,12 +1861,12 @@ export default function CaptureSession() {
                 tombol ini tidak diulang di sana. */}
             {currentStep === 5 && canSaveFromStep(currentStep) && (
               <button onClick={saveFromStep5} disabled={saving}
-                className="flex items-center gap-1 px-4 py-2.5 rounded-xl border border-[var(--border-success)] bg-[var(--bg-success)] text-[var(--ink-success)] font-bold text-sm transition-colors disabled:opacity-50 flex-shrink-0">
+                className="flex min-h-[44px] items-center gap-1 px-4 py-2.5 rounded-xl border border-[var(--border-success)] bg-[var(--bg-success)] text-[var(--ink-success)] font-bold text-sm transition-colors disabled:opacity-50 flex-shrink-0">
                 Simpan Sesi
               </button>
             )}
             <button onClick={goNext} disabled={saving}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-sm text-[var(--on-strong)] transition-all disabled:opacity-50 shadow-md"
+              className="flex min-h-[44px] flex-1 items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-sm text-[var(--on-strong)] transition-all disabled:opacity-50 shadow-md"
               /* QA opsi B (2026-10-05): 5 nilai heks mentah diganti token. Kontras
                  teks putih diukur sebelum→sesudah: biasa 5,17→5,25:1 · langkah 6
                  **3,30→4,95:1** (sebelumnya GAGAL ambang 4,5) · menyimpan

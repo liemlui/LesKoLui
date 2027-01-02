@@ -45,7 +45,7 @@ Untuk perilaku hari ini: kode sumber + `CHANGELOG` di `src/lib/version.ts`.
 
 ## 3. Yang akan merusak data/uang kalau dilanggar
 
-Ini ringkasan §2.1 `kerja/ATURAN-AI.md`; daftar lengkap + alasannya ada di sana. Kalau tugas menuntut
+Ini ringkasan §3 `docs/kerja/ATURAN-AI.md`; daftar lengkap + alasannya ada di sana. Kalau tugas menuntut
 mengubah salah satu berkas ini, **tugasnya salah lingkup — berhenti dan tanya**.
 
 - **`src/db/db.ts`** — versi skema Dexie. Naikkan/mundurkan versi dengan salah = data pengguna nyata hilang.
